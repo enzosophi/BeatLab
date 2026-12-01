@@ -3,10 +3,10 @@ import { KIT } from '../data/kit.js';
 import { state, bank, on } from '../state.js';
 import { audition } from '../audio/sequencer.js';
 
-// Com samples já carregados, a explicação da síntese não vale: mostra de onde vem o som.
-function describe(k, ready) {
+// Para linhas com sample já carregado, a explicação da síntese não vale: mostra de onde vem o som.
+function describe(k, rows) {
   const b = bank();
-  return ready && b.f?.[k.k] ? `Sample da ${b.nome}.` : k.s;
+  return rows.includes(k.k) ? `Sample da ${b.nome}.` : k.s;
 }
 
 export function initKit() {
@@ -19,8 +19,8 @@ export function initKit() {
       <button class="btn" data-a="${k.k}">Ouvir</button>
     </div>`).join('');
   box.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) audition(b.dataset.a); });
-  on('bankstatus', ({ id, status }) => {
+  on('bankstatus', ({ id, rows }) => {
     if (id !== state.bank) return;
-    box.querySelectorAll('.syn').forEach((p, i) => (p.textContent = describe(KIT[i], status === 'ready')));
+    box.querySelectorAll('.syn').forEach((p, i) => (p.textContent = describe(KIT[i], rows)));
   });
 }

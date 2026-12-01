@@ -24,11 +24,16 @@
 .banks p{margin:0;font-size:14px;color:var(--pm)}
 
 .deck{background:var(--deck);border-radius:12px;padding:12px}
-.seq{display:grid;grid-template-columns:96px repeat(16,minmax(34px,1fr));gap:6px 5px;min-width:720px}
+.seq{display:grid;grid-template-columns:132px repeat(16,minmax(34px,1fr));gap:6px 5px;min-width:756px}
 .led{text-align:center;font:600 13px "Barlow Condensed",sans-serif;color:var(--pm);padding-bottom:2px}
 .led::after{content:"";display:block;width:8px;height:8px;border-radius:50%;margin:3px auto 0;background:#3a1a14}
 .led.now::after{background:var(--c1);box-shadow:0 0 8px var(--c1)}
-.lab{min-height:44px;text-align:left;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--pi);font:600 15px/1.1 "Barlow Condensed",sans-serif;cursor:pointer}
+.rowhead{display:grid;grid-template-columns:1fr auto;align-items:center;padding-right:8px}
+.rowhead input.low{grid-column:1/-1;height:22px;margin-left:8px;width:calc(100% - 8px)}
+.lowO{font:600 13px "Barlow Condensed",sans-serif;color:var(--pm);white-space:nowrap}
+.lowReset{align-self:end;justify-self:start;min-height:28px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--pm);font:600 14px "Barlow Condensed",sans-serif;cursor:pointer}
+.lowReset:hover{background:#2c2a27;color:var(--pi)}
+.lab{min-height:26px;text-align:left;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--pi);font:600 15px/1.1 "Barlow Condensed",sans-serif;cursor:pointer}
 .lab:hover{background:#2c2a27}
 .st{min-height:44px;border:0;border-radius:6px;background:#3a3733;box-shadow:inset 0 -5px 0 var(--gc);color:#1b1a18;font:700 14px "Barlow Condensed",sans-serif;cursor:pointer;padding:0}
 .st:hover{background:#46423d}

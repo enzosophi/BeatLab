@@ -3,7 +3,7 @@ import { STYLES } from './data/styles/index.js';
 import { ROWS } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'synth', edits: {} };
+export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'synth', low: {}, edits: {} }; // low: grave por linha, em dB
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -38,6 +38,17 @@ export function selectStyle(i) {
 export function selectBank(id) {
   state.bank = id;
   emit('bank');
+}
+
+export const LOW_MAX = 12; // dB
+export function setLow(row, db) {
+  state.low[row] = Math.max(-LOW_MAX, Math.min(LOW_MAX, db));
+  emit('low', row);
+}
+
+export function resetLows() {
+  state.low = {};
+  emit('low');
 }
 
 export function resetPattern() {

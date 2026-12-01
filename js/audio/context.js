@@ -1,8 +1,23 @@
 // Cria o AudioContext uma única vez (só depois de um clique, regra dos navegadores)
-// e monta a cadeia: vozes -> master (volume) -> filtro -> compressor -> saída.
+// e monta a cadeia: vozes -> canais (grave) -> master (volume) -> filtro -> compressor -> limitador -> saída.
 import { state, style, on } from '../state.js';
+import { buildChannels } from './channels.js';
 
-export const A = { ctx: null, master: null, filt: null, drive: null, noiseBuf: null };
+export const A = { ctx: null, master: null, filt: null, ch: null, noiseBuf: null };
+
+// Limitador suave: não mexe em nada até 0,85 e arredonda o resto até 1, para o grave alto não estalar.
+function limiter(ctx) {
+  const RANGE = 4, N = 4097, curve = new Float32Array(N), K = 0.85;
+  for (let i = 0; i < N; i++) {
+    const x = (i / (N - 1) * 2 - 1) * RANGE, a = Math.abs(x);
+    curve[i] = Math.sign(x) * (a < K ? a : K + (1 - K) * Math.tanh((a - K) / (1 - K)));
+  }
+  const pre = ctx.createGain(), shape = ctx.createWaveShaper();
+  pre.gain.value = 1 / RANGE; // a curva só aceita entrada entre -1 e 1
+  shape.curve = curve;
+  pre.connect(shape);
+  return { in: pre, out: shape };
+}
 
 export function initAudio() {
   if (A.ctx) { A.ctx.resume(); return A; }
@@ -18,16 +33,11 @@ export function initAudio() {
 
   A.master = ctx.createGain();
   A.master.gain.value = state.vol;
-  A.master.connect(A.filt).connect(comp).connect(ctx.destination);
+  const lim = limiter(ctx);
+  A.master.connect(A.filt).connect(comp).connect(lim.in);
+  lim.out.connect(ctx.destination);
 
-  // Saturação (tanh) para bumbo e 808: cria harmônicos que aparecem em caixas pequenas.
-  A.drive = ctx.createWaveShaper();
-  const curve = new Float32Array(1024);
-  for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(3 * x) / Math.tanh(3); }
-  A.drive.curve = curve;
-  const driveOut = ctx.createGain();
-  driveOut.gain.value = 0.75;
-  A.drive.connect(driveOut).connect(A.master);
+  A.ch = buildChannels(ctx, A.master);
 
   // 1 segundo de ruído branco, reaproveitado por caixa e palmas.
   A.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);

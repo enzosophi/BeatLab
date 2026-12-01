@@ -1,5 +1,5 @@
 // A grade de passos: desenha, responde a cliques e acende a coluna que está tocando.
-import { style, pattern, isOn, on } from '../state.js';
+import { state, style, pattern, isOn, on, setLow, resetLows, LOW_MAX } from '../state.js';
 import { ROWS, noteName } from '../data/rows.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 
@@ -12,13 +12,35 @@ function cellHTML(r, s, v) {
   return `<button class="st g${(s >> 2) + 1}${lit ? ' on' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${r.n}, passo ${s + 1}">${label}</button>`;
 }
 
+const lowText = db => (db > 0 ? '+' : db < 0 ? '−' : '') + Math.abs(db) + ' dB';
+
+// Nome da linha (ouvir) e o controle de grave dela.
+function labelHTML(r) {
+  const db = state.low[r.k] || 0;
+  return `<div class="rowhead">
+    <button class="lab" data-a="${r.k}" title="Ouvir ${r.n}">${r.n}</button>
+    <output class="lowO">${lowText(db)}</output>
+    <input class="low" type="range" min="${-LOW_MAX}" max="${LOW_MAX}" value="${db}" data-low="${r.k}"
+      aria-label="Grave: ${r.n}" aria-valuetext="${lowText(db)}" title="Grave: ${r.n} (duplo clique zera)">
+  </div>`;
+}
+
+function syncLow() {
+  seq.querySelectorAll('.low').forEach(i => {
+    const db = state.low[i.dataset.low] || 0;
+    i.value = db;
+    i.setAttribute('aria-valuetext', lowText(db));
+    i.previousElementSibling.textContent = lowText(db);
+  });
+}
+
 const collect = s => [...seq.querySelectorAll(`[data-s="${s}"]`)];
 
 function render() {
   const p = pattern();
-  let h = '<div></div>' + Array.from({ length: 16 }, (_, s) => `<div class="led" data-s="${s}">${s + 1}</div>`).join('');
+  let h = '<button class="lowReset" data-lowreset title="Voltar o grave de todos para 0 dB">Zerar graves</button>' + Array.from({ length: 16 }, (_, s) => `<div class="led" data-s="${s}">${s + 1}</div>`).join('');
   ROWS.forEach(r => {
-    h += `<button class="lab" data-a="${r.k}" title="Ouvir ${r.n}">${r.n}</button>`;
+    h += labelHTML(r);
     h += p[r.k].map((v, s) => cellHTML(r, s, v)).join('');
   });
   seq.innerHTML = h;
@@ -37,6 +59,7 @@ seq.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.a) return audition(b.dataset.a);
+  if ('lowreset' in b.dataset) return resetLows();
 
   const r = ROWS.find(x => x.k === b.dataset.r), s = +b.dataset.s, row = pattern()[r.k];
   if (r.k === 'bass') row[s] = row[s] === null ? 0 : null;
@@ -53,8 +76,20 @@ seq.addEventListener('click', e => {
   if (!isPlaying() && isOn(r.k, row[s])) audition(r.k, row[s]);
 });
 
+// Grave: arrastar, setas do teclado ou a roda do mouse em cima do controle. Duplo clique zera.
+seq.addEventListener('input', e => { const k = e.target.dataset.low; if (k) setLow(k, +e.target.value); });
+seq.addEventListener('change', e => { const k = e.target.dataset.low; if (k && !isPlaying()) audition(k); });
+seq.addEventListener('dblclick', e => { const k = e.target.dataset.low; if (k) setLow(k, 0); });
+seq.addEventListener('wheel', e => {
+  const k = e.target.dataset.low;
+  if (!k || !e.deltaY) return;
+  e.preventDefault(); // sem isto a página rolaria junto
+  setLow(k, (state.low[k] || 0) - Math.sign(e.deltaY));
+}, { passive: false });
+
 export function initGrid() {
   on('style', render);
   on('pattern', render);
   on('step', highlight);
+  on('low', syncLow);
 }

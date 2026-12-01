@@ -26,7 +26,8 @@ js/
   main.js                ponto de entrada: liga tudo
   state.js               estado (estilo, BPM, swing, edições) + eventos on/emit
   audio/
-    context.js           AudioContext e cadeia de saída (volume, filtro, compressor)
+    context.js           AudioContext e cadeia de saída (volume, filtro, compressor, limitador)
+    channels.js          um canal por linha: saturação e grave (low shelf)
     voices.js            os instrumentos (bumbo, caixa, palmas, chimbais, cowbell, 808)
     samples.js           bancos de samples: baixa, guarda e toca
     sequencer.js         relógio: agenda os passos e toca no tempo certo
@@ -47,7 +48,7 @@ js/
 ```
 
 Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos em `state.js`:
-`style` (trocou de estilo), `pattern` (grade mudou), `step` (passo tocando), `play` (play/parar), `volume`, `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto ou falhou).
+`style` (trocou de estilo), `pattern` (grade mudou), `step` (passo tocando), `play` (play/parar), `volume`, `low` (grave de uma linha), `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto, parcial ou falhou, com o motivo).
 
 ## Receitas
 
@@ -55,10 +56,10 @@ Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos 
 
 **Novo instrumento:**
 1. escreva a função em `js/audio/voices.js` e coloque no objeto `VOICES`;
-2. adicione `{ k: 'nome', n: 'Rótulo' }` em `js/data/rows.js`;
+2. adicione `{ k: 'nome', n: 'Rótulo', low: 400 }` em `js/data/rows.js` (`low` = até que Hz vai o grave) e ligue a voz em `A.ch.nome.in`;
 3. (opcional) um card em `js/data/kit.js`.
 
-**Novo banco de sons:** copie um item em `js/data/banks.js` e aponte cada linha para um arquivo em `.ogg` e `.m4a`. O servidor precisa permitir CORS. Linha sem arquivo, banco carregando ou falha de rede: toca o sintetizado.
+**Novo banco de sons:** copie um item em `js/data/banks.js` e aponte cada linha para um arquivo em `.ogg` e `.m4a`. Cada servidor em `bases` precisa permitir CORS; eles são tentados em ordem. Linha sem arquivo, banco carregando ou falha de rede: toca o sintetizado.
 
 **Nova seção na página:** HTML em `index.html`, estilo em `css/sections.css`, lógica num arquivo novo em `js/ui/` chamado em `main.js`.
 
