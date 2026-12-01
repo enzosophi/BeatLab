@@ -25,7 +25,7 @@ export function initControls() {
   $('clear').addEventListener('click', clearPattern);
 
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && !e.target.closest('input,button,textarea')) { e.preventDefault(); toggle(); }
+    if (e.code === 'Space' && !e.target.closest('input,button,select,textarea,[role=slider]')) { e.preventDefault(); toggle(); }
   });
 
   on('style', syncKnobs);

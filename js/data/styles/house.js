@@ -9,5 +9,6 @@ export default {
     clap: '....x.......x...',
     ch:   'oo.ooo.ooo.ooo.o',
     oh:   '..x...x...x...x.',
+    organ: '..a..a....b..b..',
   },
 };

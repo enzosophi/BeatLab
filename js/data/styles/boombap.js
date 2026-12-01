@@ -8,5 +8,6 @@ export default {
     kick:  'x.o....x..x.....',
     snare: '....x.......x..o',
     ch:    'x.o.x.o.x.o.x.o.',
+    scratch: '.....................x.x',
   },
 };

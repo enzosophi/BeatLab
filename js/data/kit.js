@@ -1,4 +1,4 @@
-// Textos dos cards "Os sons do kit".
+// Textos de "Os sons na mesa": o que é o som (d) e como ele é feito (s).
 export const KIT = [
   { k: 'kick', n: 'Bumbo 808', d: 'O "tum". Com a cauda longa, vira um grave contínuo que faz as vezes de baixo.', s: 'Senoide que cai de cerca de 160 Hz para 50 Hz em 60 ms, com saturação.' },
   { k: 'snare', n: 'Caixa', d: 'O "tá" que marca os tempos fortes da batida.', s: 'Ruído branco em filtro passa-altas, somado a uma onda triangular perto de 200 Hz.' },
@@ -8,4 +8,25 @@ export const KIT = [
   { k: 'cow', n: 'Cowbell', d: 'O sino metálico que virou marca do electro e aparece no funk.', s: 'Duas ondas quadradas, de 540 e 800 Hz, em filtro passa-banda.' },
   { k: 'bass', n: '808 baixo', d: 'O bumbo esticado e afinado em notas: a base do trap e do drill.', s: 'Senoide longa na nota escolhida, saturada para aparecer até em caixinhas de celular.' },
   { k: 'keys', n: 'Piano elétrico', d: 'Os acordes quentes que dão o clima do jazz hip-hop e do lo-fi.', s: 'Síntese FM: um oscilador modula a frequência do outro. Um modulador 14 vezes mais agudo faz o sininho do ataque.' },
+  { k: 'rim', n: 'Aro', d: 'A baqueta no aro da caixa: um "tec" seco.', s: 'Onda triangular e quadrada em passa-banda, por 40 ms.' },
+  { k: 'ride', n: 'Ride', d: 'O prato de condução do jazz, que mantém o tempo.', s: 'Seis quadradas filtradas acima de 5 kHz, com um "ping" senoidal.' },
+  { k: 'crash', n: 'Prato', d: 'O estouro que marca o começo de uma parte.', s: 'Ruído acima de 4 kHz somado ao metal, com cauda longa.' },
+  { k: 'tom', n: 'Tom', d: 'Tambor grave para viradas.', s: 'Senoide que cai de 190 para 92 Hz, com um toque de ruído.' },
+  { k: 'shaker', n: 'Shaker', d: 'O chocalho que preenche entre as batidas.', s: 'Ruído em 6,8 kHz que entra devagar, como as sementes batendo.' },
+  { k: 'conga', n: 'Conga', d: 'Tambor de mão, aberto e afinado.', s: 'Senoide perto de 205 Hz com o estalo da palma.' },
+  { k: 'clave', n: 'Clave', d: 'Dois bastões de madeira: o esqueleto do ritmo latino.', s: 'Senoide de 2480 Hz por 60 ms.' },
+  { k: 'pand', n: 'Pandeiro', d: 'Pele e platinelas no mesmo toque.', s: 'Um tambor curto somado a metal acima de 6 kHz.' },
+  { k: 'agogo', n: 'Agogô', d: 'Sino duplo do samba e do funk.', s: 'Três parciais a partir de 905 Hz em passa-banda.' },
+  { k: 'cuica', n: 'Cuíca', d: 'O gemido do samba.', s: 'Dente de serra que sobe de 330 a 720 Hz por um filtro estreito.' },
+  { k: 'upright', n: 'Contrabaixo', d: 'O baixo acústico do jazz: redondo e curto.', s: 'Triangular e serra com filtro que fecha, mais o baque do dedo.' },
+  { k: 'organ', n: 'Órgão', d: 'Acordes curtos e quentes, clássicos do house.', s: 'Senoides na fundamental, oitava e quinta, como as barras do instrumento.' },
+  { k: 'pad', n: 'Cordas', d: 'Cama de acordes que entra devagar.', s: 'Duas serras desafinadas por nota, com filtro em 1,3 kHz.' },
+  { k: 'guitar', n: 'Violão', d: 'Corda dedilhada, nota por nota.', s: 'Karplus-Strong: um estalo de ruído girando num laço que perde brilho.' },
+  { k: 'vibes', n: 'Vibrafone', d: 'Lâminas de metal com tremolo.', s: 'Síntese FM com modulador quatro vezes mais agudo.' },
+  { k: 'flute', n: 'Flauta', d: 'Melodia suave, com sopro e vibrato.', s: 'Senoide com oitava, ruído filtrado e vibrato que entra aos poucos.' },
+  { k: 'lead', n: 'Sintetizador', d: 'Melodia de synth, uma nota por vez.', s: 'Serra e quadrada com filtro ressonante que fecha.' },
+  { k: 'scratch', n: 'Scratch', d: 'O disco indo e voltando na mão do DJ.', s: 'Ruído e serra num filtro que sobe e desce.' },
+  { k: 'vox', n: 'Voz', d: 'Um "ei" curto para responder à batida.', s: 'Dente de serra por três formantes, do "e" ao "i".' },
+  { k: 'crackle', n: 'Chiado', d: 'Poeira de vinil ao fundo.', s: 'Estalinhos de ruído espalhados ao acaso.' },
+  { k: 'riser', n: 'Subida', d: 'O vento que sobe antes da virada.', s: 'Ruído em filtro que abre de 300 a 7500 Hz.' },
 ];

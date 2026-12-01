@@ -1,0 +1,143 @@
+// Instrumentos melódicos sintetizados (o 808 baixo fica em voices.js e o piano elétrico em keys.js).
+// Notas recebem (t, s, semitons); acordes recebem (t, s, qual acorde do estilo).
+import { A } from './context.js';
+import { on } from '../state.js';
+import { midiOf } from '../data/rows.js';
+import { chordsOf } from '../data/chords.js';
+import { env, noise, osc, filter, gain, hz, mono, sustain } from './synth.js';
+
+const one = { upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), flute: mono(0.03), lead: mono(0.015) };
+
+// Contrabaixo acústico: corda dedilhada que perde brilho rápido, com o baque do dedo no começo.
+function upright(t, s, semis) {
+  const f = hz(midiOf('upright', s, semis)), g = gain(), lp = filter('lowpass', 1500, 0.8);
+  lp.frequency.setValueAtTime(1500, t);
+  lp.frequency.exponentialRampToValueAtTime(260, t + 0.25);
+  osc('triangle', f, t, 1.1, lp);
+  const oct = gain();
+  oct.gain.value = 0.35;
+  osc('sawtooth', f, t, 1.1, oct);
+  oct.connect(lp).connect(g);
+  env(g, t, 0.55, 0.95, 0.006);
+  one.upright.next(t, g, A.ch.upright.in);
+  const k = gain();
+  noise(t, 0.05).connect(filter('lowpass', 700)).connect(k).connect(A.ch.upright.in);
+  env(k, t, 0.2, 0.03, 0.001);
+}
+
+// Órgão: senoides nas alturas das barras do instrumento (fundamental, oitava, quinta, oitava).
+function organ(t, s, i, len) {
+  const c = chordsOf(s), g = gain(), dur = len || 0.34;
+  c[i % c.length].m.forEach(m => [[1, 0.5], [2, 0.3], [3, 0.2], [4, 0.12]].forEach(([r, a]) => {
+    const h = gain();
+    h.gain.value = a * 0.16;
+    osc('sine', hz(m) * r, t, dur + 0.2, h);
+    h.connect(g);
+  }));
+  if (len) sustain(g.gain, t, 1, 0.75, len);
+  else {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(1, t + 0.006);
+    g.gain.setValueAtTime(1, t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  one.organ.next(t, g, A.ch.organ.in);
+}
+
+// Cordas: duas serras desafinadas por nota, filtradas, entrando devagar.
+function pad(t, s, i, len) {
+  const c = chordsOf(s), g = gain(), lp = filter('lowpass', 1300, 0.5), dur = len ? len + 0.4 : 2.2;
+  c[i % c.length].m.forEach(m => [-7, 7].forEach(d => { osc('sawtooth', hz(m), t, dur + 0.1, lp).detune.value = d; }));
+  lp.connect(g);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.045, t + 0.22);
+  g.gain.setValueAtTime(0.045, t + Math.max(0.22, len || 1.3));
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  one.pad.next(t, g, A.ch.pad.in);
+}
+
+// Violão: corda de Karplus-Strong (um estalo de ruído girando num laço que vai perdendo brilho).
+const strings = {};
+function pluck(midi) {
+  return (strings[midi] ||= (() => {
+    const sr = A.ctx.sampleRate, n = Math.round(sr * 1.6), buf = A.ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    const period = sr / hz(midi) - 0.5, len = Math.floor(period), frac = period - len, ring = new Float32Array(len + 1);
+    let soft = 0;
+    for (let i = 0; i <= len; i++) { soft += 0.45 * (Math.random() * 2 - 1 - soft); ring[i] = soft; }
+    let mean = ring.reduce((a, b) => a + b, 0) / ring.length, p = 0, prev = 0, peak = 0;
+    for (let i = 0; i <= len; i++) ring[i] -= mean;
+    for (let i = 0; i < n; i++) {
+      // Atraso fracionário: sem ele a corda desafinaria nas notas agudas.
+      const a = ring[p], b = ring[(p + 1) % (len + 1)], x = b + (a - b) * frac;
+      d[i] = x;
+      peak = Math.max(peak, Math.abs(x));
+      ring[p] = 0.996 * 0.5 * (x + prev);
+      prev = x;
+      p = (p + 1) % (len + 1);
+    }
+    for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (sr * 0.2)) / (peak || 1);
+    return buf;
+  })());
+}
+function guitar(t, s, semis) {
+  const n = A.ctx.createBufferSource(), g = gain();
+  n.buffer = pluck(midiOf('guitar', s, semis));
+  g.gain.value = 0.34;
+  n.connect(filter('lowpass', 5200, 0.5)).connect(g).connect(A.ch.guitar.in);
+  n.start(t);
+}
+
+// Vibrafone: FM suave com tremolo.
+function vibes(t, s, semis) {
+  const f = hz(midiOf('vibes', s, semis)), dur = 1.5, g = gain(), trem = gain(), car = osc('sine', f, t, dur + 0.1, g), m = gain(), d = gain();
+  m.gain.setValueAtTime(f * 1.2, t);
+  m.gain.exponentialRampToValueAtTime(f * 0.02, t + 0.35);
+  osc('sine', f * 4, t, dur + 0.1, m);
+  m.connect(car.frequency);
+  d.gain.value = 0.22;
+  trem.gain.value = 0.78;
+  osc('sine', 5.2, t, dur + 0.1, d);
+  d.connect(trem.gain);
+  g.connect(trem).connect(A.ch.vibes.in);
+  env(g, t, 0.3, dur, 0.003);
+}
+
+// Flauta: senoide com um pouco da oitava, vibrato que entra aos poucos e sopro.
+function flute(t, s, semis, len) {
+  const f = hz(midiOf('flute', s, semis)), dur = len ? len + 0.1 : 0.75, g = gain(), vib = gain(), o = osc('sine', f, t, dur + 0.1, g), h = gain();
+  h.gain.value = 0.18;
+  const o2 = osc('sine', f * 2, t, dur + 0.1, h);
+  h.connect(g);
+  vib.gain.setValueAtTime(0, t);
+  vib.gain.linearRampToValueAtTime(f * 0.008, t + 0.4);
+  osc('sine', 5, t, dur + 0.1, vib);
+  vib.connect(o.frequency);
+  vib.connect(o2.frequency);
+  const air = gain();
+  air.gain.value = 0.12;
+  noise(t, dur).connect(filter('bandpass', f * 2, 1.5)).connect(air).connect(g);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.26, t + 0.05);
+  g.gain.setValueAtTime(0.26, t + Math.max(0.05, len || dur * 0.5));
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  one.flute.next(t, g, A.ch.flute.in);
+}
+
+// Sintetizador: serra e quadrada com o filtro fechando.
+function lead(t, s, semis, len) {
+  const f = hz(midiOf('lead', s, semis)), dur = len ? len + 0.1 : 0.42, g = gain(), lp = filter('lowpass', 3200, 5);
+  lp.frequency.setValueAtTime(3400, t);
+  lp.frequency.exponentialRampToValueAtTime(700, t + 0.3);
+  osc('sawtooth', f, t, dur + 0.1, lp).detune.value = -6;
+  osc('square', f, t, dur + 0.1, lp).detune.value = 6;
+  lp.connect(g);
+  if (len) sustain(g.gain, t, 0.16, 0.11, len); else env(g, t, 0.16, dur, 0.006);
+  one.lead.next(t, g, A.ch.lead.in);
+}
+
+export const MEL = { upright, organ, pad, guitar, vibes, flute, lead };
+export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, flute: one.flute.reset, lead: one.lead.reset };
+export const resetMel = () => { if (A.ctx) Object.values(one).forEach(m => m.reset()); };
+
+on('style', () => resetMel());
+on('play', playing => { if (!playing) resetMel(); });

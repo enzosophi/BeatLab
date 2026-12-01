@@ -31,8 +31,11 @@ js/
   state.js               estado (estilo, BPM, swing, edições) + eventos on/emit
   audio/
     context.js           AudioContext e cadeia de saída (volume, filtro, compressor, limitador)
-    channels.js          um canal por linha: saturação e grave (low shelf)
-    voices.js            os instrumentos (bumbo, caixa, palmas, chimbais, cowbell, 808)
+    channels.js          um canal por instrumento: saturação e grave (low shelf) por passo
+    synth.js             peças de síntese (envelope, ruído, filtro…)
+    voices.js            bateria básica e 808 baixo; junta todos em VOICES
+    voices-perc.js       percussão e efeitos
+    voices-mel.js        contrabaixo, órgão, cordas, violão, vibrafone, flauta, sintetizador
     keys.js              piano elétrico (síntese FM) e acordes
     samples.js           bancos de samples: baixa, guarda e toca
     sequencer.js         relógio: agenda os passos e toca no tempo certo
@@ -42,7 +45,10 @@ js/
     covers.js            desenho das capas, feito a partir da batida
     sleeve.js            card do gênero: abre a capa, guarda o disco
     banks.js             seletor de banco de sons
-    grid.js              grade de 16 passos
+    palette.js           prateleira de instrumentos (blocos para arrastar)
+    drag.js              arrastar blocos até a mesa e trocar a ordem
+    grid.js              a mesa: linhas, passos, notas
+    lane.js              faixa de grave por passo
     kit.js               lista dos sons
   cafe/
     index.js             abre, entra e volta; sem WebGL ou sem rede, só mostra o botão Entrar
@@ -54,7 +60,7 @@ js/
     people.js            o DJ e os clientes
     textures.js          concreto, mármore, granito e vinil desenhados em canvas
   data/
-    rows.js              linhas da grade (ordem e nomes)
+    rows.js              todos os instrumentos (grupo, nome, grave)
     kit.js               textos da lista do kit
     chords.js            acordes padrão do piano elétrico
     banks.js             bancos de sons e onde está cada sample
@@ -65,7 +71,7 @@ js/
 ```
 
 Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos em `state.js`:
-`style` (trocou de estilo), `pattern` (grade inteira mudou), `edit` (um passo mudou), `step` (passo tocando), `play` (play/parar), `volume`, `low` (grave de uma linha), `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto, parcial ou falhou, com o motivo).
+`style` (trocou de estilo), `pattern` (grade inteira mudou), `edit` (um passo mudou), `step` (passo tocando), `play` (play/parar), `volume`, `low` (grave de um instrumento), `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto, parcial ou falhou, com o motivo).
 
 ## Receitas
 
@@ -74,9 +80,9 @@ Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos 
 **Nova capa:** escreva uma função em `ART` (`js/ui/covers.js`) que desenha um quadrado 400×400 a partir do padrão e use o nome dela em `capa` no estilo. `cores` define as quatro tintas: `deep` escura; `a`, `b` e `paper` claras, porque o texto em cima delas é escuro.
 
 **Novo instrumento:**
-1. escreva a função em `js/audio/voices.js` e coloque no objeto `VOICES`;
-2. adicione `{ k: 'nome', n: 'Rótulo', low: 400 }` em `js/data/rows.js` (`low` = até que Hz vai o grave) e ligue a voz em `A.ch.nome.in`;
-3. (opcional) um item em `js/data/kit.js`.
+1. escreva a função em `voices-perc.js` ou `voices-mel.js` e coloque no objeto do fim do arquivo;
+2. adicione `{ k: 'nome', n: 'Rótulo', g: 'perc', low: 400 }` em `js/data/rows.js` (`g` = grupo, `low` = até que Hz vai o grave, `hold: true` se a voz aceita o 4º parâmetro `len` e sustenta; nesse caso ponha também em `RELEASE`) e ligue a voz em `A.ch.nome.in`; ele aparece sozinho na prateleira;
+3. o texto dele em `js/data/kit.js`.
 
 **Novo banco de sons:** copie um item em `js/data/banks.js`. Use `syn` para ajustar os sintetizados ou `f` para samples; cada servidor precisa permitir CORS e eles são tentados em ordem. Para um estilo usar o banco, ponha `bank: 'id'` no arquivo do estilo. Linha sem arquivo, banco carregando ou falha de rede: toca o sintetizado.
 

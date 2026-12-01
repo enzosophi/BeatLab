@@ -1,7 +1,7 @@
-// Um canal por linha da grade: voz -> [saturação] -> grave (low shelf) -> master.
+// Um canal por instrumento: voz -> [saturação] -> grave (low shelf) -> master.
 // O grave vem depois da saturação, senão ela achataria o aumento.
 import { A } from './context.js';
-import { state, on } from '../state.js';
+import { on } from '../state.js';
 import { ROWS } from '../data/rows.js';
 
 const tanhCurve = new Float32Array(1024);
@@ -16,20 +16,27 @@ function driveInto(ctx, dest) {
   return drive;
 }
 
-// Devolve { linha: { in, drive, low } }. `in` = entrada limpa; `drive` = entrada com saturação.
+// Devolve { instrumento: { in, drive, low } }. `in` = entrada limpa; `drive` = entrada com saturação.
 export function buildChannels(ctx, dest) {
   return Object.fromEntries(ROWS.map(r => {
     const low = ctx.createBiquadFilter();
     low.type = 'lowshelf';
     low.frequency.value = r.low;
-    low.gain.value = state.low[r.k] || 0;
     low.connect(dest);
     return [r.k, { in: low, low, drive: r.drive ? driveInto(ctx, low) : low }];
   }));
 }
 
-on('low', row => {
-  if (!A.ctx) return;
-  const rows = row ? [row] : ROWS.map(r => r.k);
-  rows.forEach(k => A.ch[k].low.gain.setTargetAtTime(state.low[k] || 0, A.ctx.currentTime, 0.02));
-});
+// Grave por período: o sequenciador chama isto a cada passo. O filtro começa a mudar um instante antes
+// da nota, para o ataque já sair com o grave novo, e devagar o bastante para não estalar.
+let sent = {}; // último valor enviado a cada canal
+const LEAD = 0.014;
+export function lowTo(k, db, t) {
+  if (sent[k] === db) return;
+  sent[k] = db;
+  A.ch[k].low.gain.setTargetAtTime(db, Math.max(A.ctx.currentTime, t - LEAD), 0.005);
+}
+
+const forget = k => { if (k) delete sent[k]; else sent = {}; };
+on('low', forget);
+on('style', () => forget());

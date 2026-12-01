@@ -1,6 +1,6 @@
 export default {
   id: 'jazzhop', nome: 'Jazz hip-hop', origem: 'Japão e EUA, anos 90 e 2000', faixa: '85–98',
-  bank: 'jazz', bpm: 92, swing: 20, kp: 54, kd: 0.35, st: 1500, lp: 14000, hv: 0.9, lag: { snare: 0.012 },
+  bank: 'jazz', root: 26, bpm: 92, swing: 20, kp: 54, kd: 0.35, st: 1500, lp: 14000, hv: 0.9, lag: { snare: 0.012 },
   chords: [
     { n: 'Dm9', m: [50, 53, 57, 60, 64] },
     { n: 'G13', m: [43, 53, 57, 59, 64] },
@@ -15,6 +15,8 @@ export default {
     snare: '....x..o.o..x..o',
     ch:    'x.o.x.o.x.o.x.o.',
     oh:    '...............o',
-    keys:  'a......b..b.....',
+    upright: 'a..h..a.f..f..f.k..f..k.',
+    keys:  'a......b..b.....c.......',
+    crackle: 'x...',
   },
 };

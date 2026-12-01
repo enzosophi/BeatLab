@@ -38,8 +38,7 @@
   <div class="wrap">
     <div class="head">
       <h1>Beat Lab</h1>
-      <p class="lead">Nove discos, nove estilos de batida. Escolha uma capa, aperte Play e mexa nos passos: o desenho da capa é a própria batida e muda junto. Use fones ou caixa, porque o 808 é bem grave.</p>
-      <button class="btn" id="toCafe">Voltar ao café</button>
+      <p class="lead">Nove discos, nove estilos de batida. Escolha uma capa, aperte Play e mexa nos passos: o desenho da capa é a própria batida e muda junto. Use fones ou caixa, porque o 808 é bem grave. <button class="link" id="toCafe">Voltar ao café</button></p>
     </div>
     <div class="crate" id="styles" role="group" aria-label="Estilos de beat"></div>
   </div>
@@ -70,8 +69,13 @@
         <div class="set" id="banks" role="group" aria-labelledby="banksLab"></div>
         <p id="bankMsg" role="status"></p>
       </div>
-      <div class="deck scroll"><div class="seq" id="seq"></div></div>
-      <p class="foot">Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. No chimbal, os cliques passam também por rolls ×2, ×3 e ×4. Clique no nome da linha para ouvir o som sozinho. O controle embaixo do nome muda o grave só daquele som: arraste, use a roda do mouse ou as setas do teclado.</p>
+      <div class="palette">
+        <h2 id="palLab">Instrumentos</h2>
+        <div class="set" id="groups" role="group" aria-label="Grupos de instrumentos"></div>
+        <div class="set blocks" id="blocks" role="group" aria-labelledby="palLab"></div>
+      </div>
+      <div class="deck scroll" id="deck"><div class="seq" id="seq"></div></div>
+      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas, arraste o passo para cima ou para baixo para mudar a altura. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho.</p>
     </div>
   </div>
 </section>
@@ -81,16 +85,19 @@
     <div class="part">
       <div><h2>Como ler a grade</h2></div>
       <ul class="tips">
-        <li><b>Passos</b> Cada coluna é uma semicolcheia: 16 passos fazem um compasso de 4 tempos. A cor troca a cada tempo.</li>
-        <li><b>Swing</b> Atrasa os passos pares (2, 4, 6…) e dá o balanço do boom bap e do lo-fi.</li>
-        <li><b>Notas</b> Na linha do 808 baixo aparece a nota tocada; na do piano elétrico, o acorde (cliques repetidos trocam de acorde). Em trap e drill o baixo desliza de uma nota para a outra (glide).</li>
+        <li><b>Passos</b> Cada coluna é uma semicolcheia e 4 colunas fazem um tempo; a cor troca a cada tempo. Em Passos você escolhe de 8 a 32.</li>
+        <li><b>Mesa</b> Arraste os blocos da prateleira para a mesa, ou clique neles. A alça à esquerda troca a ordem e o × tira o instrumento, sem apagar o que você fez.</li>
+        <li><b>Notas e acordes</b> No baixo, violão, flauta e outros, arraste o passo aceso para cima ou para baixo (ou use as setas). No piano, órgão e cordas, cliques repetidos trocam de acorde.</li>
+        <li><b>Som contínuo</b> Ao lado de Grave, troque Normal por Contínuo (a nota segue até o próximo passo aceso) ou por uma repetição, como A cada 2. Clique num passo aceso para marcar silêncio ali.</li>
+        <li><b>Grave por trecho</b> Em Grave, barras para cima aumentam e para baixo diminuem, passo a passo. Pinte vários passos de uma vez arrastando; duplo clique zera um passo.</li>
+        <li><b>Rolls</b> No chimbal e no shaker, os cliques passam também por ×2, ×3 e ×4.</li>
         <li><b>Teclado</b> <kbd>Espaço</kbd> toca e para. As mudanças em cada estilo ficam guardadas enquanto a página estiver aberta.</li>
       </ul>
     </div>
     <div class="part">
       <div>
-        <h2>Os sons do kit</h2>
-        <p>Clique no disquinho para ouvir. No banco Sintetizado, cada som é criado na hora, com as mesmas ideias de circuito da bateria eletrônica 808. Os outros bancos tocam samples; só o 808 baixo e o piano elétrico continuam sintetizados.</p>
+        <h2>Os sons na mesa</h2>
+        <p>Clique no disquinho para ouvir. No banco Sintetizado, cada som é criado na hora, com as mesmas ideias de circuito da bateria eletrônica 808. Os outros bancos trocam bumbo, caixa, palmas, chimbais e cowbell por samples; o resto continua sintetizado.</p>
       </div>
       <ul class="tracks" id="kit"></ul>
     </div>

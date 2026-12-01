@@ -1,9 +1,9 @@
 // Estado global + um mini "event bus" para os módulos conversarem sem se importar entre si.
 import { STYLES } from './data/styles/index.js';
-import { ROWS, isMel } from './data/rows.js';
+import { ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', low: {}, edits: {} }; // low: grave por linha, em dB
+export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {} };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -15,23 +15,50 @@ export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? styl
 export const stepDur = () => 60 / state.bpm / 4; // duração de uma semicolcheia em segundos
 export const isOn = (row, v) => (isMel(row) ? v !== null : v > 0);
 
-export const SOFT = 0.4; // volume da nota-fantasma
+export const SOFT = 0.4;      // volume da nota-fantasma
+export const MAX_STEPS = 32;  // tamanho guardado; `steps` diz quantos tocam
+export const STEP_OPTIONS = [8, 12, 16, 20, 24, 25, 28, 32];
 
-// Converte 'x..x' em array de 16 valores.
+// Converte 'x..x' em array de 32 valores; padrões mais curtos se repetem até encher.
 // Linhas normais: 0 = desligado, 1 = toca, SOFT = fraco, 2-4 = roll.
-// Linhas melódicas: null = desligado, número = semitons (baixo) ou qual acorde (piano). a=0, b=1...; x=0.
-export function parse(str = '', row) {
-  return Array.from({ length: 16 }, (_, i) => {
-    const c = str[i] || '.';
+// Linhas melódicas: null = desligado, número = semitons (notas) ou qual acorde. a=0, b=1...; x=0.
+export function parse(str, row) {
+  return Array.from({ length: MAX_STEPS }, (_, i) => {
+    const c = str?.[i % str.length] || '.';
     if (c === '.') return isMel(row) ? null : 0;
     if (isMel(row)) return c === 'x' ? 0 : c.charCodeAt(0) - 97;
     return c === 'x' ? 1 : c === 'o' ? SOFT : +c;
   });
 }
 
-export const freshPattern = i => Object.fromEntries(ROWS.map(r => [r.k, parse(STYLES[i].p[r.k], r.k)]));
-export const patternOf = i => (state.edits[STYLES[i].id] ||= freshPattern(i));
-export const pattern = () => patternOf(state.si);
+// A música de um estilo: p = passos de cada instrumento, mesa = instrumentos em uso (na ordem da tela),
+// low = grave por passo (dB), steps = quantos passos tocam, auto/cut = som contínuo (veja adiante).
+// Tirar da mesa não apaga os passos.
+function fresh(i) {
+  const s = STYLES[i];
+  return {
+    p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
+    mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
+    low: {}, auto: {}, cut: {},
+    steps: s.steps || 24,
+  };
+}
+const songOf = i => (state.songs[STYLES[i].id] ||= fresh(i));
+export const song = () => songOf(state.si);
+export const pattern = () => song().p;
+export const steps = () => song().steps;
+export const onMesa = k => song().mesa.includes(k);
+
+// Padrão para as capas: 16 passos, só com o que está na mesa (o que vem depois do 16 soma por cima).
+export function coverPattern(i) {
+  const so = songOf(i), { mesa, steps: n } = so;
+  return Object.fromEntries(ROWS.map(r => [r.k, Array.from({ length: 16 }, (_, s) => {
+    const off = r.mel ? null : 0;
+    if (!mesa.includes(r.k)) return off;
+    const vals = [s, s + 16].filter(x => x < n).map(x => played(r.k, x, so));
+    return vals.find(v => isOn(r.k, v)) ?? off;
+  })]));
+}
 
 export function selectStyle(i) {
   state.si = i;
@@ -45,26 +72,87 @@ export function selectBank(id) {
   emit('bank');
 }
 
-export const LOW_MAX = 12; // dB
-export function setLow(row, db) {
-  state.low[row] = Math.max(-LOW_MAX, Math.min(LOW_MAX, db));
+// ---- mesa: pôr, tirar e trocar a ordem dos instrumentos
+export function placeTrack(k, at = song().mesa.length) {
+  const m = song().mesa, from = m.indexOf(k);
+  if (from >= 0) { m.splice(from, 1); if (from < at) at--; }
+  m.splice(at, 0, k);
+  emit('pattern');
+}
+
+export function removeTrack(k) {
+  song().mesa = song().mesa.filter(x => x !== k);
+  emit('pattern');
+}
+
+export function setSteps(n) {
+  song().steps = Math.max(1, Math.min(MAX_STEPS, n));
+  emit('pattern');
+}
+
+// ---- som contínuo: para não ter que acender todos os passos.
+// auto[k] = 'hold' segura cada nota até o próximo passo aceso; número = repete sozinho a cada tantos passos.
+// cut[k][s] = silêncio marcado: interrompe a nota segurada ou pula uma repetição.
+export const REPEATS = [1, 2, 3, 4, 6, 8];
+export const autoOf = (k, so = song()) => so.auto[k] || 0;
+export const isCut = (k, s, so = song()) => !!so.cut[k]?.[s];
+export function setCut(k, s, v) { (song().cut[k] ||= [])[s] = v; }
+
+// Passo aceso que está soando no passo s (voltando, e dando a volta no fim); null se não há ou se foi cortado.
+export function sourceOf(k, s, so = song(), stopAtCut = true) {
+  const n = so.steps;
+  for (let i = 0; i < n; i++) {
+    const x = (s - i + n) % n;
+    if (isOn(k, so.p[k][x])) return x;
+    if (stopAtCut && isCut(k, x, so)) return null;
+  }
+  return null;
+}
+
+// De quantos passos é a nota que começa em s: até o próximo aceso ou corte.
+export function lengthFrom(k, s) {
+  const n = steps();
+  for (let i = 1; i < n; i++) { const x = (s + i) % n; if (isOn(k, pattern()[k][x]) || isCut(k, x)) return i; }
+  return n;
+}
+
+// O que toca de fato no passo s, já contando as repetições automáticas.
+export function played(k, s, so = song()) {
+  const v = so.p[k][s], every = so.auto[k];
+  if (isOn(k, v) || typeof every !== 'number' || s % every || isCut(k, s, so)) return v;
+  if (!isMel(k)) return 1;
+  const src = sourceOf(k, s, so, false);
+  return src === null ? 0 : so.p[k][src];
+}
+
+// Contínuo numa linha vazia já acende o primeiro passo, para dar som.
+export function setAuto(k, mode) {
+  const so = song();
+  so.auto[k] = mode;
+  if (mode === 'hold' && sourceOf(k, 0, so, false) === null) { so.p[k][0] = isMel(k) ? 0 : 1; setCut(k, 0, false); }
+  emit('pattern');
+}
+export const canHold = k => !!rowOf(k).hold;
+
+// ---- grave: um valor por passo, em dB. Sem `from`, vale para a faixa inteira.
+export const LOW_MAX = 12;
+export const lowAt = (row, s) => song().low[row]?.[s] || 0;
+export const hasLow = row => !!song().low[row]?.some((v, s) => v && s < steps());
+export function setLow(row, db, from = 0, to = MAX_STEPS - 1) {
+  const a = (song().low[row] ||= new Array(MAX_STEPS).fill(0));
+  a.fill(Math.round(Math.max(-LOW_MAX, Math.min(LOW_MAX, db))), from, to + 1);
   emit('low', row);
 }
 
-export function resetLows() {
-  state.low = {};
-  emit('low');
-}
-
 export function resetPattern() {
-  state.edits[style().id] = freshPattern(state.si);
+  delete state.songs[style().id];
   state.bpm = style().bpm;
   state.swing = style().swing;
   emit('style');
 }
 
 export function clearPattern() {
-  const p = pattern();
-  ROWS.forEach(r => (p[r.k] = p[r.k].map(() => (r.mel ? null : 0))));
+  const { p, mesa, auto, cut } = song();
+  mesa.forEach(k => { p[k].fill(isMel(k) ? null : 0); delete auto[k]; delete cut[k]; });
   emit('pattern');
 }

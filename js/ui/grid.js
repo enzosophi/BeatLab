@@ -1,107 +1,182 @@
-// A grade de passos: desenha, responde a cliques e acende a coluna que está tocando.
-import { state, style, pattern, isOn, on, emit, setLow, resetLows, LOW_MAX, SOFT } from '../state.js';
-import { ROWS, noteName } from '../data/rows.js';
+// A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
+import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS } from '../state.js';
+import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
+import { laneHTML, openLane, toggleLane } from './lane.js';
+import { armDrag } from './drag.js';
 
 const seq = document.getElementById('seq');
 let cols = [], shown = -1;
+const lastNote = {}; // última nota usada em cada instrumento: o próximo passo começa por ela
+
+function labelOf(r, v) {
+  if (!isOn(r.k, v)) return '';
+  if (r.mel === 'nota') return noteName(midiOf(r.k, style(), v));
+  if (r.mel === 'acorde') return chordsOf(style())[v % chordsOf(style()).length].n;
+  return r.roll && v > 1 ? '×' + v : '';
+}
+
+// O que o som contínuo faz num passo apagado: 'tail' = a nota segue, 'auto' = toca sozinho, 'cut' = silêncio marcado.
+function ghostOf(k, s) {
+  const mode = autoOf(k);
+  if (!mode || isOn(k, pattern()[k][s])) return '';
+  if (mode === 'hold') return isCut(k, s) ? 'cut' : sourceOf(k, s) !== null ? 'tail' : '';
+  return s % mode ? '' : isCut(k, s) ? 'cut' : 'auto';
+}
+const GHOST_SAY = { tail: ', som contínuo', auto: ', toca sozinho', cut: ', silêncio' };
 
 function cellHTML(r, s, v) {
-  const lit = isOn(r.k, v);
-  const soft = !r.mel && v === SOFT;
-  let label = '';
-  if (r.k === 'bass' && lit) label = noteName((style().root || 29) + v);
-  else if (r.k === 'keys' && lit) label = chordsOf(style())[v].n;
-  else if (r.k === 'ch' && v > 1) label = '×' + v;
-  return `<button class="st g${(s >> 2) + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''}${r.k === 'keys' ? ' chord' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${r.n}, passo ${s + 1}${soft ? ', fraco' : ''}${r.mel && label ? ', ' + label : ''}">${label}</button>`;
+  const lit = isOn(r.k, v), soft = !r.mel && v === SOFT, ghost = ghostOf(r.k, s);
+  const label = ghost === 'auto' && r.mel ? labelOf(r, played(r.k, s)) : labelOf(r, v);
+  const say = `${r.n}, passo ${s + 1}${soft ? ', fraco' : ''}${r.mel && label ? ', ' + label : ''}${GHOST_SAY[ghost] || ''}`;
+  return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}">${label}</button>`;
 }
 
-const lowText = db => (db > 0 ? '+' : db < 0 ? '−' : '') + Math.abs(db) + ' dB';
-
-// Nome da linha (ouvir) e o controle de grave dela.
-function labelHTML(r) {
-  const db = state.low[r.k] || 0;
-  return `<div class="rowhead">
-    <button class="lab" data-a="${r.k}" title="Ouvir ${r.n}">${r.n}</button>
-    <output class="lowO">${lowText(db)}</output>
-    <input class="low" type="range" min="${-LOW_MAX}" max="${LOW_MAX}" value="${db}" data-low="${r.k}"
-      aria-label="Grave: ${r.n}" aria-valuetext="${lowText(db)}" title="Grave: ${r.n} (duplo clique zera)">
-  </div>`;
+const OPT = (val, text, now) => `<option value="${val}"${String(now) === String(val) ? ' selected' : ''}>${text}</option>`;
+function autoHTML(r) {
+  const m = autoOf(r.k);
+  return `<select class="mini autosel${m ? ' edited' : ''}" data-auto="${r.k}" aria-label="Som contínuo: ${r.n}" title="Som contínuo: toca sem precisar acender todos os passos">
+    ${OPT(0, 'Normal', m)}${canHold(r.k) ? OPT('hold', 'Contínuo', m) : ''}${REPEATS.map(n => OPT(n, n === 1 ? 'Todo passo' : `A cada ${n}`, m)).join('')}</select>`;
 }
 
-function syncLow() {
-  seq.querySelectorAll('.low').forEach(i => {
-    const db = state.low[i.dataset.low] || 0;
-    i.value = db;
-    i.setAttribute('aria-valuetext', lowText(db));
-    i.previousElementSibling.textContent = lowText(db);
-  });
+function rowHTML(k) {
+  const r = rowOf(k), p = pattern()[k];
+  return `<div class="row" data-k="${k}">
+    <div class="rowhead">
+      <button class="grip" data-grip="${k}" aria-label="Mover ${r.n} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
+      <button class="lab" data-a="${k}" title="Ouvir ${r.n}">${r.n}</button>
+      <button class="mini out" data-out="${k}" aria-label="Tirar ${r.n} da mesa" title="Tirar da mesa">×</button>
+      <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${openLane === k}">Grave</button>
+      ${autoHTML(r)}
+    </div>
+    ${Array.from({ length: steps() }, (_, s) => cellHTML(r, s, p[s])).join('')}
+  </div>${openLane === k ? laneHTML(k) : ''}`;
 }
 
 const collect = s => [...seq.querySelectorAll(`[data-s="${s}"]`)];
 
 function render() {
-  const p = pattern();
-  let h = '<button class="lowReset" data-lowreset title="Voltar o grave de todos para 0 dB">Zerar graves</button>' + Array.from({ length: 16 }, (_, s) => `<div class="led" data-s="${s}">${s + 1}</div>`).join('');
-  ROWS.forEach(r => {
-    h += labelHTML(r);
-    h += p[r.k].map((v, s) => cellHTML(r, s, v)).join('');
-  });
-  seq.innerHTML = h;
-  cols = Array.from({ length: 16 }, (_, s) => collect(s));
-  if (shown >= 0) cols[shown].forEach(c => c.classList.add('now'));
+  const n = steps(), mesa = song().mesa, opts = [...new Set([...STEP_OPTIONS, n])].sort((a, b) => a - b);
+  seq.style.setProperty('--n', n);
+  seq.innerHTML = `<div class="row top-row">
+      <label class="steps">Passos <select id="steps">${opts.map(o => `<option${o === n ? ' selected' : ''}>${o}</option>`).join('')}</select></label>
+      ${Array.from({ length: n }, (_, s) => `<div class="led" data-s="${s}">${s + 1}</div>`).join('')}
+    </div>` + (mesa.map(rowHTML).join('') || '<p class="empty">A mesa está vazia. Arraste um instrumento da prateleira para cá.</p>');
+  cols = Array.from({ length: n }, (_, s) => collect(s));
+  if (cols[shown]) cols[shown].forEach(c => c.classList.add('now'));
 }
 
 function highlight(s) {
-  if (shown >= 0 && cols[shown]) cols[shown].forEach(c => c.classList.remove('now'));
+  cols[shown]?.forEach(c => c.classList.remove('now'));
   shown = s;
-  if (s >= 0 && cols[s]) cols[s].forEach(c => c.classList.add('now'));
+  cols[s]?.forEach(c => c.classList.add('now'));
 }
 
-// Clique: nome da linha = ouvir; passo = desligado → forte → fraco (o chimbal passa por ×2, ×3 e ×4 antes do fraco).
+// Redesenha um passo no lugar, para não perder o foco nem o gesto.
+const tmp = document.createElement('div');
+function repaint(b) {
+  const r = rowOf(b.dataset.r), s = +b.dataset.s;
+  tmp.innerHTML = cellHTML(r, s, pattern()[r.k][s]);
+  const nb = tmp.firstChild;
+  b.className = nb.className + (shown === s ? ' now' : '');
+  b.textContent = nb.textContent;
+  ['aria-pressed', 'aria-label'].forEach(a => b.setAttribute(a, nb.getAttribute(a)));
+}
+
+// Troca o valor de um passo. No som contínuo, isso muda também os passos vizinhos.
+function put(b, v, sound = true) {
+  const r = rowOf(b.dataset.r), s = +b.dataset.s;
+  pattern()[r.k][s] = v;
+  if (autoOf(r.k)) seq.querySelectorAll(`.st[data-r="${r.k}"]`).forEach(repaint); else repaint(b);
+  emit('edit'); // a capa do disco é desenhada pela batida
+  if (sound && !isPlaying() && isOn(r.k, v)) audition(r.k, v, s);
+  return b;
+}
+
+// Clique num passo: desligado → forte → fraco (chimbal e shaker passam por ×2, ×3 e ×4); acordes passam um por um.
+function nextValue(r, v) {
+  if (r.mel === 'nota') return v === null ? lastNote[r.k] ?? 0 : null;
+  if (r.mel === 'acorde') { const n = v === null ? 0 : v + 1; return n < chordsOf(style()).length ? n : null; }
+  const cycle = r.roll ? [0, 1, 2, 3, 4, SOFT] : [0, 1, SOFT];
+  return cycle[(cycle.indexOf(v) + 1) % cycle.length];
+}
+
+let tuned = false; // o último gesto afinou uma nota: o clique que vem depois não vale
 seq.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.a) return audition(b.dataset.a);
-  if ('lowreset' in b.dataset) return resetLows();
-
-  const r = ROWS.find(x => x.k === b.dataset.r), s = +b.dataset.s, row = pattern()[r.k];
-  if (r.k === 'bass') row[s] = row[s] === null ? 0 : null;
-  else if (r.k === 'keys') { // passa por cada acorde do estilo e depois desliga
-    const next = row[s] === null ? 0 : row[s] + 1;
-    row[s] = next < chordsOf(style()).length ? next : null;
+  const d = b.dataset;
+  if (d.a) return audition(d.a);
+  if (d.out) return removeTrack(d.out);
+  if (d.laneBtn) {
+    toggleLane(d.laneBtn);
+    render();
+    return seq.querySelector(`[data-lane-btn="${d.laneBtn}"]`).focus({ preventScroll: true });
   }
-  else {
-    const cycle = r.k === 'ch' ? [0, 1, 2, 3, 4, SOFT] : [0, 1, SOFT];
-    row[s] = cycle[(cycle.indexOf(row[s]) + 1) % cycle.length];
-  }
-
-  const tmp = document.createElement('div');
-  tmp.innerHTML = cellHTML(r, s, row[s]);
-  const nb = tmp.firstChild;
-  b.replaceWith(nb);
-  nb.focus();
-  cols[s] = collect(s);
-  if (shown === s) nb.classList.add('now');
-  emit('edit'); // a capa do disco é desenhada pela batida
-  if (!isPlaying() && isOn(r.k, row[s])) audition(r.k, row[s]);
+  if (!d.r) return;
+  if (tuned) return (tuned = false);
+  const r = rowOf(d.r), s = +d.s, v = pattern()[r.k][s], ghost = ghostOf(r.k, s);
+  if (ghost === 'cut') { setCut(r.k, s, false); return put(b, v); }       // silêncio → volta ao automático
+  const next = nextValue(r, v);
+  if (isOn(r.k, v) && !isOn(r.k, next)) setCut(r.k, s, !!autoOf(r.k) && (autoOf(r.k) === 'hold' || s % autoOf(r.k) === 0)); // aceso → silêncio
+  put(b, next);
 });
 
-// Grave: arrastar, setas do teclado ou a roda do mouse em cima do controle. Duplo clique zera.
-seq.addEventListener('input', e => { const k = e.target.dataset.low; if (k) setLow(k, +e.target.value); });
-seq.addEventListener('change', e => { const k = e.target.dataset.low; if (k && !isPlaying()) audition(k); });
-seq.addEventListener('dblclick', e => { const k = e.target.dataset.low; if (k) setLow(k, 0); });
+// ---- afinar uma nota: arrastar para cima/baixo, setas, ou roda do mouse com o passo selecionado
+const tune = (b, v) => {
+  const k = b.dataset.r, n = Math.max(NOTE_MIN, Math.min(NOTE_MAX, v));
+  if (n === pattern()[k][+b.dataset.s]) return b;
+  lastNote[k] = n;
+  return put(b, n);
+};
+const noteCell = e => { const b = e.target.closest?.('.st.nota.on'); return b && { b, v: pattern()[b.dataset.r][+b.dataset.s] }; };
+let pull = null;
+seq.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]');
+  if (g) return armDrag(e, g, g.dataset.grip);
+  tuned = false;
+  const c = noteCell(e);
+  if (c && !e.button) pull = { ...c, y: e.clientY, id: e.pointerId };
+});
+addEventListener('pointermove', e => {
+  if (!pull || e.pointerId !== pull.id) return;
+  const n = Math.round((pull.y - e.clientY) / 9);
+  if (!n && !tuned) return;
+  tuned = true;
+  pull.b = tune(pull.b, pull.v + n);
+});
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => {
+  if (pull && tuned) setTimeout(() => (tuned = false), 50);
+  pull = null;
+}));
 seq.addEventListener('wheel', e => {
-  const k = e.target.dataset.low;
-  if (!k || !e.deltaY) return;
-  e.preventDefault(); // sem isto a página rolaria junto
-  setLow(k, (state.low[k] || 0) - Math.sign(e.deltaY));
+  const c = noteCell(e);
+  if (!c || c.b !== document.activeElement || !e.deltaY) return;
+  e.preventDefault();
+  tune(c.b, c.v - Math.sign(e.deltaY));
 }, { passive: false });
+seq.addEventListener('keydown', e => {
+  const dir = { ArrowUp: 1, ArrowDown: -1 }[e.key], c = noteCell(e), k = e.target.dataset?.grip;
+  if (!dir || (!c && !k)) return;
+  e.preventDefault();
+  if (c) return tune(c.b, c.v + dir);
+  const at = song().mesa.indexOf(k) - dir;
+  if (at < 0 || at >= song().mesa.length) return;
+  placeTrack(k, dir > 0 ? at : at + 1);
+  seq.querySelector(`[data-grip="${k}"]`).focus();
+});
+seq.addEventListener('change', e => {
+  const k = e.target.dataset.auto, v = e.target.value;
+  if (!k) return;
+  setAuto(k, v === 'hold' ? v : +v);
+  seq.querySelector(`[data-auto="${k}"]`).focus({ preventScroll: true });
+});
+seq.addEventListener('change', e => { if (e.target.id === 'steps') { setSteps(+e.target.value); document.getElementById('steps').focus(); } });
 
 export function initGrid() {
   on('style', render);
   on('pattern', render);
   on('step', highlight);
-  on('low', syncLow);
 }

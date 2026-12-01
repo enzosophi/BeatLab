@@ -14,6 +14,8 @@ export default {
     kick:  'x.....o.x.x.....',
     snare: '....x..o....x...',
     ch:    'x.o.x.o.x.o.x.oo',
-    keys:  'a.......b.......',
+    upright: 'a.....a.l.....l.j.....j.',
+    keys:  'a.......b.......c.......',
+    crackle: 'x...',
   },
 };

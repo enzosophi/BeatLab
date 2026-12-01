@@ -1,6 +1,6 @@
 // Cena do café: luz, câmera, animação e cliques. Quem mostra e esconde é js/cafe/index.js.
 import { T, box } from './three.js';
-import { state, pattern, stepDur, on } from '../state.js';
+import { state, isOn, played, onMesa, stepDur, on } from '../state.js';
 import { isPlaying } from '../audio/sequencer.js';
 import { buildRoom } from './room.js';
 import { buildBar, TOP } from './bar.js';
@@ -111,9 +111,9 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   let kick = 0, level = 0;
   on('step', s => {
     if (s < 0) return;
-    const p = pattern();
-    if (p.kick[s] || p.bass[s] !== null) kick = 1;
-    level = Math.max(level, 0.3 + 0.35 * !!p.kick[s] + 0.3 * !!(p.snare[s] || p.clap[s]) + 0.15 * !!(p.ch[s] || p.oh[s]));
+    const hit = k => onMesa(k) && isOn(k, played(k, s));
+    if (hit('kick') || hit('bass')) kick = 1;
+    level = Math.max(level, 0.3 + 0.35 * hit('kick') + 0.3 * (hit('snare') || hit('clap')) + 0.15 * (hit('ch') || hit('oh')));
   });
 
   const off = new T.Color('#1c1d1f');

@@ -14,7 +14,7 @@
 html,body{margin:0}
 html{scrollbar-gutter:stable;background:var(--deep)}
 body{background:var(--deep);color:var(--paper);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;transition:background-color .45s}
-.wrap{max-width:1240px;margin:0 auto}
+.wrap{max-width:1400px;margin:0 auto}
 .pad{padding-inline:max(4vw,16px)}
 h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.04;margin:0}
 h2{font-size:clamp(26px,3.4vw,36px);font-stretch:120%}

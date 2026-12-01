@@ -1,10 +1,11 @@
 // MODELO para criar um estilo novo. Copie este arquivo, renomeie e registre em ./index.js.
 // Este arquivo não é carregado pela página.
 //
-// Padrões: 16 caracteres, um por semicolcheia (4 por tempo).
-//   '.' = nada   'x' = toca   'o' = fraco (nota-fantasma)   '2' '3' '4' = roll (só no chimbal 'ch')
-//   Baixo ('bass'): 'x' = nota raiz, letras = semitons acima da raiz (a=0, b=1, c=2, d=3 ... h=7)
-//   Piano ('keys'): letras = qual acorde da lista `chords` (a = primeiro, b = segundo...)
+// Padrões: um caractere por semicolcheia (4 por tempo), até 32. Os mais curtos se repetem até encher.
+// Os instrumentos que podem ser usados estão em js/data/rows.js; os que têm padrão já começam na mesa.
+//   '.' = nada   'x' = toca   'o' = fraco (nota-fantasma)   '2' '3' '4' = roll (só em 'ch' e 'shaker')
+//   Notas ('bass', 'upright', 'guitar', 'vibes', 'flute', 'lead'): 'x' = nota raiz, letras = semitons acima da raiz (a=0, b=1, c=2, d=3 ... h=7)
+//   Acordes ('keys', 'organ', 'pad'): letras = qual acorde da lista `chords` (a = primeiro, b = segundo...)
 // Linhas que você não usar podem ficar de fora.
 export default {
   id: 'meu-estilo',          // único, sem espaços
@@ -13,6 +14,7 @@ export default {
   faixa: '100–110',          // BPM típico (texto)
   bank: 'synth',             // opcional: kit que combina (id em js/data/banks.js)
   bpm: 105,                  // BPM inicial
+  steps: 24,                 // opcional: quantos passos tocam (24 se não disser; até 32)
   swing: 0,                  // 0–60 (%)
   kp: 50,                    // afinação final do bumbo (Hz)
   kd: 0.4,                   // duração do bumbo (s)

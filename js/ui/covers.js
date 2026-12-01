@@ -1,6 +1,6 @@
 // Capas dos discos. Nenhuma é imagem pronta: cada uma é desenhada a partir da própria batida,
 // então muda quando o usuário mexe na grade. Cada estilo escolhe um desenho em `capa` e as tintas em `cores`.
-import { SOFT, isOn, patternOf } from '../state.js';
+import { SOFT, isOn, coverPattern } from '../state.js';
 import { chordsOf } from '../data/chords.js';
 
 const CORES = { deep: '#6b1a2b', a: '#ffc531', b: '#ff8a6b', paper: '#ffe6d8' };
@@ -140,5 +140,5 @@ const ART = {
 // Desenho da capa do estilo número `i` da lista.
 export function coverSVG(i, s) {
   const draw = ART[s.capa] || ART.modulos;
-  return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" style="${inkStyle(s)}" aria-hidden="true">${draw(patternOf(i), s)}</svg>`;
+  return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" style="${inkStyle(s)}" aria-hidden="true">${draw(coverPattern(i), s)}</svg>`;
 }
