@@ -1,6 +1,7 @@
 export default {
   id: 'trap', nome: 'Trap', origem: 'Atlanta, anos 2000', faixa: '130–170',
   bpm: 140, swing: 0, kp: 52, kd: 0.25, bd: 1.2, glide: true, root: 29, lp: 20000,
+  capa: 'barras', cores: { deep: '#3d1766', a: '#c8f04a', b: '#ff8ad4', paper: '#efe3fb' },
   desc: 'Herda o 808, mas o grave vira um baixo afinado e longo. A caixa cai no tempo 3, o que dá a sensação de metade da velocidade, enquanto o chimbal corre em semicolcheias cheias de rolls.',
   rep: ['Rolls de chimbal (dobras e tercinas)', '808 afinado tocando notas, com deslize entre elas', 'Caixa e palmas juntas no tempo 3'],
   p: {

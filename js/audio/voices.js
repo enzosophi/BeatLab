@@ -2,6 +2,7 @@
 // Para criar um instrumento novo: escreva a função, adicione em VOICES e em js/data/rows.js.
 import { A } from './context.js';
 import { on } from '../state.js';
+import { keys } from './keys.js';
 
 function env(g, t, peak, dec, att = 0.002) {
   const G = g.gain;
@@ -42,33 +43,37 @@ function filter(type, freq, q = 1) {
   return f;
 }
 
-function kick(t, s) {
+function kick(t, s, lvl = 1) {
   const g = A.ctx.createGain();
-  const o = osc('sine', s.kp * 3.4, t, s.kd + 0.1, g);
-  o.frequency.setValueAtTime(s.kp * 3.4, t);
+  const o = osc('sine', s.kp * (s.ks || 3.4), t, s.kd + 0.1, g);
+  o.frequency.setValueAtTime(s.kp * (s.ks || 3.4), t);
   o.frequency.exponentialRampToValueAtTime(s.kp, t + 0.06);
-  env(g, t, 1, s.kd);
+  env(g, t, lvl, s.kd);
   g.connect(A.ch.kick.drive);
+  if (!s.kc) return;
+  const c = A.ctx.createGain(); // clique do ataque
+  noise(t, 0.03).connect(filter('bandpass', 3500, 0.7)).connect(c).connect(A.ch.kick.in);
+  env(c, t, s.kc * lvl, 0.012, 0.0005);
 }
 
-function snare(t, s) {
+function snare(t, s, lvl = 1) {
   const g = A.ctx.createGain();
   noise(t, 0.3).connect(filter('highpass', s.st || 1400)).connect(g).connect(A.ch.snare.in);
-  env(g, t, 0.55, 0.18);
+  env(g, t, 0.55 * lvl, 0.18);
   const og = A.ctx.createGain();
   const o = osc('triangle', 220, t, 0.15, og);
   o.frequency.setValueAtTime(220, t);
   o.frequency.exponentialRampToValueAtTime(170, t + 0.08);
-  env(og, t, 0.45, 0.09);
+  env(og, t, 0.45 * lvl, 0.09);
   og.connect(A.ch.snare.in);
 }
 
-function clap(t) {
+function clap(t, s, lvl = 1) {
   const g = A.ctx.createGain(), G = g.gain;
   noise(t, 0.35).connect(filter('bandpass', 1200, 1.1)).connect(g).connect(A.ch.clap.in);
   G.setValueAtTime(0.0001, t);
-  [0, 0.012, 0.024].forEach(o => { G.setValueAtTime(0.8, t + o); G.exponentialRampToValueAtTime(0.08, t + o + 0.01); });
-  G.setValueAtTime(0.6, t + 0.034);
+  [0, 0.012, 0.024].forEach(o => { G.setValueAtTime(0.8 * lvl, t + o); G.exponentialRampToValueAtTime(0.08 * lvl, t + o + 0.01); });
+  G.setValueAtTime(0.6 * lvl, t + 0.034);
   G.exponentialRampToValueAtTime(0.0001, t + 0.25);
 }
 
@@ -79,20 +84,21 @@ function hat(t, open, lvl, s) {
   if (openHat) { cutAt(openHat, t, 0.008); openHat = null; }
   const g = A.ctx.createGain(), dur = open ? 0.38 : 0.05;
   const bp = filter('bandpass', 10000);
-  HAT_FREQS.forEach(f => osc('square', f, t, dur + 0.1, bp));
+  if (s.hn) noise(t, dur + 0.1).connect(bp);
+  else HAT_FREQS.forEach(f => osc('square', f, t, dur + 0.1, bp));
   bp.connect(filter('highpass', 7000)).connect(g);
   const cut = cuttable(g, A.ch[open ? 'oh' : 'ch'].in);
   env(g, t, 0.16 * lvl * (s.hv || 1), dur);
   if (open) openHat = cut;
 }
 
-function cow(t) {
+function cow(t, s, lvl = 1) {
   const g = A.ctx.createGain(), G = g.gain, f = filter('bandpass', 800, 1.5);
   [540, 800].forEach(fr => osc('square', fr, t, 0.4, f));
   f.connect(g).connect(A.ch.cow.in);
   G.setValueAtTime(0.0001, t);
-  G.exponentialRampToValueAtTime(0.35, t + 0.002);
-  G.exponentialRampToValueAtTime(0.08, t + 0.06);
+  G.exponentialRampToValueAtTime(0.35 * lvl, t + 0.002);
+  G.exponentialRampToValueAtTime(0.08 * lvl, t + 0.06);
   G.exponentialRampToValueAtTime(0.0001, t + 0.35);
 }
 
@@ -125,9 +131,10 @@ export const VOICES = {
   snare,
   clap,
   ch: (t, s, lvl = 1) => hat(t, false, lvl, s),
-  oh: (t, s) => hat(t, true, 1, s),
+  oh: (t, s, lvl = 1) => hat(t, true, lvl, s),
   cow,
   bass,
+  keys,
 };
 
 on('style', resetBass);

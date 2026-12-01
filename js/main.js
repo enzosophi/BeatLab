@@ -3,12 +3,16 @@ import { selectStyle } from './state.js';
 import { initControls } from './ui/controls.js';
 import { initBanks } from './ui/banks.js';
 import { initGrid } from './ui/grid.js';
-import { initInfo } from './ui/info.js';
+import { initCrate } from './ui/crate.js';
+import { initSleeve } from './ui/sleeve.js';
+import { initCafe } from './cafe/index.js';
 import { initKit } from './ui/kit.js';
 
 initControls();
 initBanks();
 initGrid();
-initInfo();
+initCrate();
+initSleeve();
 initKit();
 selectStyle(0);
+initCafe();

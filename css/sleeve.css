@@ -1,0 +1,61 @@
+/* O card do gênero: uma capa dupla de vinil. Aberta, o disco sai pela esquerda e o encarte desdobra
+   à direita. Ao fechar, o disco volta para a capa e a capa cai para fora da tela. */
+html{transition:background-color .4s}
+html:has(#sleeve[open]){overflow:hidden}
+html:has(#sleeve.in){background:color-mix(in srgb,var(--deck) 86%,var(--deep))} /* a faixa da barra de rolagem */
+#sleeve{--p:min(460px,(100vw - 64px)/2.56,100dvh - 48px);--out:calc(var(--p)*.54);
+  width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;color:var(--paper);
+  overflow:hidden auto;overscroll-behavior:contain;background:transparent;transition:background-color .4s .25s}
+#sleeve::backdrop{background:transparent}
+#sleeve[open]{display:grid;place-items:center}
+#sleeve.in{background:color-mix(in srgb,var(--deck) 86%,transparent);transition-delay:0s}
+.gate{position:relative;display:grid;grid-template-columns:var(--p) var(--p);padding-left:var(--out);perspective:1800px;
+  transform:translateY(120vh) rotate(9deg);transition:transform .5s cubic-bezier(.6,0,.9,.5) .34s}
+.in .gate{transform:none;transition:transform .6s cubic-bezier(.16,.9,.3,1)}
+
+.front{position:relative;z-index:2;height:var(--p);display:flex;flex-direction:column;container-type:inline-size;cursor:pointer;overflow:hidden;border-radius:3px 0 0 3px;background:var(--paper)}
+.front h2{flex:none;height:17cqw;padding:0 4cqw;display:flex;align-items:center;background:var(--paper);color:var(--ink);font-size:10.6cqw;font-weight:900;font-stretch:var(--wd,100%);letter-spacing:-.02em;white-space:nowrap}
+.front svg{flex:1;width:100%;min-height:0;display:block}
+
+.notes{position:relative;z-index:2;height:var(--p);overflow:auto;padding:16px 22px 0;background:var(--paper);color:var(--ink);border-left:2px solid color-mix(in oklab,var(--paper),var(--ink) 26%);border-radius:0 3px 3px 0;font-size:15px;line-height:1.42;
+  display:flex;flex-direction:column;gap:8px;
+  transform-origin:0 50%;transform:rotateY(-92deg);transition:transform .28s ease-in .06s}
+.in .notes{transform:none;transition:transform .5s cubic-bezier(.2,.8,.3,1) .38s}
+.notes :focus-visible{outline-color:var(--deep)}
+.txt{display:flex;flex-direction:column;gap:10px}
+.txt p,.txt ul,.txt dl{margin:0}
+.txt dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px}
+.txt dd{margin:0;font-weight:700}
+.txt ul{padding-left:18px;display:grid;gap:3px;margin-top:5px}
+.txt li::marker{color:var(--deep)}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;position:sticky;bottom:0;padding:8px 0 16px;background:var(--paper)}
+.go .btn{border-color:var(--ink);color:var(--ink)}
+.go .btn:hover{background:color-mix(in oklab,var(--paper),var(--ink) 12%)}
+.go .btn.full{background:var(--ink);color:var(--paper)}
+.go .btn.full:hover{background:var(--deep)}
+
+.disc{position:absolute;z-index:1;top:calc(var(--p)*.02);left:calc(var(--out) + var(--p)*.02);width:calc(var(--p)*.96);aspect-ratio:1;border-radius:50%;cursor:pointer;
+  background:
+    conic-gradient(from 20deg,#fff0 0 8%,#ffffff2e 13%,#fff0 19% 56%,#ffffff24 63%,#fff0 70%),
+    repeating-radial-gradient(circle,#0000 0 2px,#ffffff12 2.5px 3.5px),
+    #17151a;
+  transition:transform .32s cubic-bezier(.5,0,.8,.4)}
+.in .disc{transform:translateX(calc(var(--out)*-1));transition:transform .7s cubic-bezier(.2,.8,.25,1) .5s}
+.label{position:absolute;inset:32%;border-radius:50%;background:var(--a);color:var(--ink);border:calc(var(--p)*.012) solid var(--b);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:5% 0;font:800 calc(var(--p)*.03)/1.1 var(--display);text-align:center;animation:spin 1.8s linear infinite paused}
+.label::before{content:"";position:absolute;inset:46%;border-radius:50%;background:var(--deck)}
+.playing .label{animation-play-state:running} /* 33⅓ rotações por minuto */
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* Tela estreita: a capa em cima (o disco sai pela direita) e o encarte embaixo. */
+@media(max-width:860px){
+  #sleeve{--p:min(62vw,340px);--out:calc(var(--p)*.4);padding:20px 16px}
+  .gate{grid-template-columns:calc(var(--p) + var(--out));padding:0}
+  .front{width:var(--p);border-radius:3px 3px 0 0}
+  .disc{left:calc(var(--p)*.02)}
+  .in .disc{transform:translateX(var(--out))}
+  .notes{height:auto;border-left:0;border-top:2px solid color-mix(in oklab,var(--paper),var(--ink) 26%);border-radius:0 0 3px 3px;transform-origin:50% 0;transform:rotateX(92deg);padding:16px 18px 0}
+}
+@media(prefers-reduced-motion:reduce){
+  #sleeve,.gate,.in .gate,.notes,.in .notes,.disc,.in .disc{transition:none}
+  .label{animation:none}
+}

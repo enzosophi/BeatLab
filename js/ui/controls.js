@@ -1,6 +1,5 @@
-// Painel: visor, Play, knobs, botões de estilo, restaurar/limpar e atalho de teclado.
-import { state, style, on, emit, selectStyle, resetPattern, clearPattern } from '../state.js';
-import { STYLES } from '../data/styles/index.js';
+// Painel: nome do gênero, Play, controles, restaurar/limpar e atalho de teclado.
+import { state, style, on, emit, resetPattern, clearPattern } from '../state.js';
 import { toggle } from '../audio/sequencer.js';
 
 const $ = id => document.getElementById(id);
@@ -10,19 +9,10 @@ function syncKnobs() {
   $('bpmO').textContent = state.bpm + ' BPM';
   $('swing').value = state.swing;
   $('swingO').textContent = state.swing + '%';
-  $('lcdName').textContent = style().nome;
-  $('lcdBpm').textContent = state.bpm + ' BPM';
-}
-
-function syncChips() {
-  document.querySelectorAll('#styles .chip').forEach((c, i) => c.setAttribute('aria-selected', i === state.si));
+  $('nowName').textContent = style().nome;
 }
 
 export function initControls() {
-  $('styles').innerHTML = STYLES.map((s, i) =>
-    `<button class="chip" role="tab" id="st-${s.id}" data-i="${i}" aria-selected="false">${s.nome}</button>`).join('');
-  $('styles').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) selectStyle(+b.dataset.i); });
-
   $('play').addEventListener('click', toggle);
   $('bpm').addEventListener('input', e => { state.bpm = +e.target.value; syncKnobs(); });
   $('swing').addEventListener('input', e => { state.swing = +e.target.value; syncKnobs(); });
@@ -38,7 +28,7 @@ export function initControls() {
     if (e.code === 'Space' && !e.target.closest('input,button,textarea')) { e.preventDefault(); toggle(); }
   });
 
-  on('style', () => { syncKnobs(); syncChips(); });
+  on('style', syncKnobs);
   on('play', playing => {
     $('play').textContent = playing ? 'Parar' : 'Play';
     $('play').setAttribute('aria-pressed', playing);

@@ -6,74 +6,116 @@
 <title>Beat Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Schibsted+Grotesk:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/crate.css">
 <link rel="stylesheet" href="css/machine.css">
 <link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/sleeve.css">
+<link rel="stylesheet" href="css/cafe.css">
 </head>
 <body>
-<section class="band top">
+<section id="cafe" aria-label="Entrada do Beat Lab" hidden>
+  <script>if (location.hash !== '#estudio') document.getElementById('cafe').hidden = false;</script>
+  <canvas id="cafeView" aria-hidden="true"></canvas>
+  <p id="cafeMsg" role="status"></p>
+  <div class="cafe-ui">
+    <p class="word">Beat Lab</p>
+    <div class="cafe-rec" role="group" aria-label="Escolher o disco">
+      <button class="btn turn" id="cafePrev" aria-label="Disco anterior">‹</button>
+      <p aria-live="polite"><b id="cafeName"></b><span id="cafeInfo"></span></p>
+      <button class="btn turn" id="cafeNext" aria-label="Próximo disco">›</button>
+    </div>
+    <div class="cafe-act">
+      <button class="btn" id="cafePlay">Play</button>
+      <button class="btn go-in" id="cafeEnter">Entrar</button>
+    </div>
+  </div>
+</section>
+
+<div id="site">
+<header class="top pad">
   <div class="wrap">
     <div class="head">
-      <div>
-        <h1>Beat Lab</h1>
-        <p class="lead">Oito estilos de batida, do 808 clássico ao funk carioca. Escolha um, aperte Play e mexa nos passos para entender o que faz cada um soar do jeito que soa.</p>
-      </div>
-      <p class="hint">Use fones ou caixa: o 808 é bem grave.</p>
+      <h1>Beat Lab</h1>
+      <p class="lead">Nove discos, nove estilos de batida. Escolha uma capa, aperte Play e mexa nos passos: o desenho da capa é a própria batida e muda junto. Use fones ou caixa, porque o 808 é bem grave.</p>
+      <button class="btn" id="toCafe">Voltar ao café</button>
     </div>
+    <div class="crate" id="styles" role="group" aria-label="Estilos de beat"></div>
+  </div>
+</header>
 
+<main>
+<section class="pad">
+  <div class="wrap">
     <div class="machine">
       <div class="panel">
-        <div class="lcd" aria-live="polite"><b id="lcdName"></b><span id="lcdBpm"></span></div>
         <button class="play" id="play" aria-pressed="false">Play</button>
+        <div class="now-rec">
+          <h2 id="nowName" aria-live="polite"></h2>
+          <div class="btns">
+            <button class="btn full" id="open" aria-haspopup="dialog">Abrir a capa</button>
+            <button class="btn" id="reset">Restaurar padrão</button>
+            <button class="btn" id="clear">Limpar</button>
+          </div>
+        </div>
         <div class="knobs">
           <div class="knob"><label for="bpm">Andamento <output id="bpmO"></output></label><input type="range" id="bpm" min="60" max="180"></div>
           <div class="knob"><label for="swing">Swing <output id="swingO"></output></label><input type="range" id="swing" min="0" max="60"></div>
           <div class="knob"><label for="vol">Volume <output id="volO">80%</output></label><input type="range" id="vol" min="0" max="100" value="80"></div>
         </div>
-        <div class="btns">
-          <button class="btn" id="reset">Restaurar padrão</button>
-          <button class="btn" id="clear">Limpar</button>
-        </div>
       </div>
-      <div class="styles" id="styles" role="tablist" aria-label="Estilos de beat"></div>
       <div class="banks">
         <h2 id="banksLab">Sons</h2>
         <div class="set" id="banks" role="group" aria-labelledby="banksLab"></div>
         <p id="bankMsg" role="status"></p>
       </div>
       <div class="deck scroll"><div class="seq" id="seq"></div></div>
-      <p class="foot">Clique num passo para ligar ou desligar. No chimbal, cliques repetidos fazem rolls ×2, ×3 e ×4. Clique no nome da linha para ouvir o som sozinho. O controle embaixo do nome muda o grave só daquele som: arraste, use a roda do mouse ou as setas do teclado.</p>
+      <p class="foot">Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. No chimbal, os cliques passam também por rolls ×2, ×3 e ×4. Clique no nome da linha para ouvir o som sozinho. O controle embaixo do nome muda o grave só daquele som: arraste, use a roda do mouse ou as setas do teclado.</p>
     </div>
   </div>
 </section>
 
-<section class="band info">
-  <div class="wrap grid2">
-    <article id="info"></article>
-    <aside class="how">
-      <h3>Como ler a grade</h3>
-      <ol>
-        <li>Cada coluna é uma semicolcheia: 16 passos fazem um compasso de 4 tempos. As cores marcam os tempos 1, 2, 3 e 4.</li>
-        <li>Swing atrasa os passos pares (2, 4, 6…) e dá o balanço do boom bap e do lo-fi.</li>
-        <li>Na linha do 808 baixo aparece a nota tocada. Em trap e drill o baixo desliza de uma nota para a outra (glide).</li>
-        <li><kbd>Espaço</kbd> toca e para. As mudanças em cada estilo ficam guardadas enquanto a página estiver aberta.</li>
-      </ol>
-    </aside>
-  </div>
-</section>
-
-<section class="band kit">
+<section class="insert pad">
   <div class="wrap">
-    <h2>Os sons do kit</h2>
-    <p class="lead">No banco Sintetizado, cada som é criado na hora, com as mesmas ideias de circuito da bateria eletrônica 808. Os outros bancos tocam samples de máquinas clássicas; só o 808 baixo continua sintetizado.</p>
-    <div class="kgrid" id="kit"></div>
+    <div class="part">
+      <div><h2>Como ler a grade</h2></div>
+      <ul class="tips">
+        <li><b>Passos</b> Cada coluna é uma semicolcheia: 16 passos fazem um compasso de 4 tempos. A cor troca a cada tempo.</li>
+        <li><b>Swing</b> Atrasa os passos pares (2, 4, 6…) e dá o balanço do boom bap e do lo-fi.</li>
+        <li><b>Notas</b> Na linha do 808 baixo aparece a nota tocada; na do piano elétrico, o acorde (cliques repetidos trocam de acorde). Em trap e drill o baixo desliza de uma nota para a outra (glide).</li>
+        <li><b>Teclado</b> <kbd>Espaço</kbd> toca e para. As mudanças em cada estilo ficam guardadas enquanto a página estiver aberta.</li>
+      </ul>
+    </div>
+    <div class="part">
+      <div>
+        <h2>Os sons do kit</h2>
+        <p>Clique no disquinho para ouvir. No banco Sintetizado, cada som é criado na hora, com as mesmas ideias de circuito da bateria eletrônica 808. Os outros bancos tocam samples; só o 808 baixo e o piano elétrico continuam sintetizados.</p>
+      </div>
+      <ul class="tracks" id="kit"></ul>
+    </div>
   </div>
 </section>
+</main>
 
-<footer>
-  <div class="wrap">Sons sintetizados com a Web Audio API do navegador. Samples: coleção <a href="https://github.com/smpldsnds/drum-machines">smpldsnds/drum-machines</a>, publicada como domínio público. Os padrões são exemplos simplificados e típicos de cada estilo, não transcrições de músicas.</div>
+<dialog id="sleeve" aria-labelledby="slName">
+  <div class="gate">
+    <div class="disc"><div class="label"></div></div>
+    <div class="front"></div>
+    <div class="notes">
+      <div class="txt"></div>
+      <div class="go">
+        <button class="btn full" id="slPlay">Play</button>
+        <button class="btn" id="slClose">Guardar o disco</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<footer class="pad">
+  <div class="wrap"><p>Sons sintetizados com a Web Audio API do navegador. Bateria ao vivo: <a href="https://github.com/sfzinstruments/virtuosity_drums">Virtuosity Drums</a> e <a href="https://github.com/sgossner/VCSL">VCSL</a>, CC0. Baterias eletrônicas: coleção <a href="https://github.com/smpldsnds/drum-machines">smpldsnds/drum-machines</a>, publicada como domínio público. Os padrões são exemplos simplificados e típicos de cada estilo, não transcrições de músicas.</p></div>
 </footer>
+</div>
 
 <script type="module" src="js/main.js"></script>
 </body>

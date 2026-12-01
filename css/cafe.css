@@ -1,0 +1,26 @@
+/* A entrada: o café 3D ocupa a tela; embaixo ficam o nome do site, o disco escolhido e o botão de entrar. */
+html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
+#cafe{position:fixed;inset:0;z-index:10;background:#c9cccd;color:#17181a;overflow:hidden;transition:opacity .5s,background-color .4s}
+#cafe[hidden]{display:none}
+#cafeView{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1s;touch-action:none}
+#cafe.lit #cafeView{opacity:1}
+#cafe.gone{opacity:0;background:var(--a);pointer-events:none}
+.cafe-ui{position:absolute;inset:auto 0 0;padding:72px max(4vw,16px) max(22px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 32px;pointer-events:none;
+  background:linear-gradient(#17181a00,#17181acc 70%);color:#fff;transition:opacity .3s}
+.cafe-ui > *{pointer-events:auto}
+.leaving .cafe-ui{opacity:0;pointer-events:none}
+.cafe-ui .word{font:900 clamp(34px,5vw,64px)/.86 var(--display);font-stretch:150%;letter-spacing:-.035em;white-space:nowrap;margin:0;pointer-events:none}
+.cafe-rec{display:flex;align-items:center;gap:10px}
+.cafe-rec p{margin:0;width:min(250px,44vw);font-size:14px;line-height:1.35}
+.cafe-rec b{display:block;font:800 20px/1.1 var(--display);font-stretch:115%;white-space:nowrap}
+.cafe-ui .btn{border-color:#ffffff73;color:#fff}
+.cafe-ui .btn:hover{background:#ffffff26}
+.cafe-ui .turn{width:44px;padding:0;font-size:20px}
+.cafe-ui .go-in{background:var(--a);border-color:var(--a);color:var(--ink);padding-inline:30px;font-size:17px;font-weight:700}
+.cafe-ui .go-in:hover{background:color-mix(in oklab,var(--a),#fff 25%)}
+.cafe-act{display:flex;gap:8px}
+#cafeMsg{position:absolute;left:0;right:0;top:40%;margin:0 auto;padding:0 20px;max-width:46ch;text-align:center;font-size:18px}
+#cafeMsg:empty{display:none}
+.head .btn{flex:none}
+@media(max-width:860px){.cafe-ui{justify-content:center}.cafe-ui .word{width:100%;text-align:center}.cafe-ui .go-in{padding-inline:24px}}
+@media(prefers-reduced-motion:reduce){#cafe,#cafeView,.cafe-ui{transition:none}}

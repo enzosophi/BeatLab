@@ -7,4 +7,5 @@ export const KIT = [
   { k: 'oh', n: 'Chimbal aberto', d: 'O "tsss" longo do contratempo no house.', s: 'O mesmo metal do fechado, mais longo. O fechado corta o aberto (choke).' },
   { k: 'cow', n: 'Cowbell', d: 'O sino metálico que virou marca do electro e aparece no funk.', s: 'Duas ondas quadradas, de 540 e 800 Hz, em filtro passa-banda.' },
   { k: 'bass', n: '808 baixo', d: 'O bumbo esticado e afinado em notas: a base do trap e do drill.', s: 'Senoide longa na nota escolhida, saturada para aparecer até em caixinhas de celular.' },
+  { k: 'keys', n: 'Piano elétrico', d: 'Os acordes quentes que dão o clima do jazz hip-hop e do lo-fi.', s: 'Síntese FM: um oscilador modula a frequência do outro. Um modulador 14 vezes mais agudo faz o sininho do ataque.' },
 ];

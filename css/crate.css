@@ -1,0 +1,16 @@
+/* Topo: nome do site e a caixa de discos (uma capa por gênero). */
+.top{padding-top:clamp(18px,2.6vw,32px)}
+.head{display:flex;flex-wrap:wrap;align-items:end;gap:10px 40px}
+h1{font-size:clamp(44px,6.6vw,84px);font-weight:900;font-stretch:150%;letter-spacing:-.035em;line-height:.86;white-space:nowrap}
+.lead{margin:0;max-width:56ch;flex:1 1 320px;color:var(--soft)}
+.crate{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(98px,1fr);gap:clamp(8px,1.1vw,16px);margin-top:10px;padding:16px 4px 14px;overflow-x:auto;scroll-padding:8px}
+.rec{padding:0;border:0;background:none;color:var(--soft);font:600 14px/1.2 "Schibsted Grotesk",system-ui,sans-serif;text-align:left;cursor:pointer}
+.rec svg{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:2px;transition:transform .2s}
+.rec span{display:block;margin-top:8px}
+.rec:hover{color:var(--paper)}
+.rec:hover svg{transform:translateY(-5px)}
+.rec[aria-pressed=true]{color:var(--paper)}
+.rec[aria-pressed=true] svg{transform:translateY(-9px);outline:3px solid #fff}
+.rec[aria-pressed=true] span{font-weight:800}
+@media(max-width:900px){.crate{grid-auto-columns:104px;margin-inline:-4px}}
+@media(prefers-reduced-motion:reduce){.rec svg{transition:none}}

@@ -1,7 +1,7 @@
 // Bancos de samples: baixa só quando o banco é escolhido, guarda na memória e toca.
 // Enquanto carrega (ou se falhar), playSample devolve false e o som sintetizado assume.
 import { A, initAudio } from './context.js';
-import { state, bank, on, emit } from '../state.js';
+import { bank, on, emit } from '../state.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
@@ -24,17 +24,17 @@ async function fetchData(url) {
 
 const decode = async url => A.ctx.decodeAudioData(await fetchData(url));
 
-// Tenta cada servidor. O .ogg é menor; o .m4a só entra se o navegador não decodificar ogg.
-async function loadSample(bases, file) {
+// `sources` = [[url.ogg, url.m4a], ...]: um item por servidor. O formato seguinte só entra se não decodificar.
+async function loadSample(sources) {
   const errs = [];
-  for (const base of bases) {
-    try {
-      return await decode(base + file + '.ogg').catch(e => {
-        if (e.name !== 'EncodingError') throw e;
-        return decode(base + file + '.m4a');
-      });
-    } catch (e) {
-      errs.push(`${new URL(base).host}: ${e.name === 'AbortError' ? 'demorou demais' : e.message}`);
+  for (const urls of sources) {
+    for (const url of urls) {
+      try {
+        return await decode(url);
+      } catch (e) {
+        errs.push(`${new URL(url).host}: ${e.name === 'AbortError' ? 'demorou demais' : e.message}`);
+        if (e.name !== 'EncodingError') break;
+      }
     }
   }
   throw new Error(errs.join(' | '));
@@ -48,6 +48,14 @@ function peakOf(buf) {
   return max || 1;
 }
 
+// Onde o som começa: microfone distante grava alguns ms de silêncio, que atrasariam a batida.
+function onsetOf(buf, peak) {
+  const d = buf.getChannelData(0);
+  let i = 0;
+  while (i < d.length && Math.abs(d[i]) < peak * 0.05) i++;
+  return i < d.length ? Math.max(0, i / buf.sampleRate - 0.001) : 0;
+}
+
 const missing = b => Object.keys(b.f).filter(row => !loaded[b.id]?.[row]);
 
 // Carrega só o que falta; um arquivo com falha não derruba os outros. Devolve o último erro.
@@ -56,8 +64,8 @@ async function loadBank(b) {
   let error = null;
   await Promise.all(missing(b).map(async row => {
     try {
-      const buf = await loadSample(b.bases, b.f[row]);
-      rows[row] = { buf, gain: PEAK[row] / peakOf(buf) };
+      const buf = await loadSample(b.f[row]), peak = peakOf(buf);
+      rows[row] = { buf, gain: PEAK[row] / peak * (b.vol?.[row] || 1), off: onsetOf(buf, peak), cut: b.cut?.[row] };
     } catch (e) {
       error = e;
       console.warn(`Som não carregou (${b.nome}, ${row}):`, e.message);
@@ -70,27 +78,30 @@ async function loadBank(b) {
 let openHat = null;
 function choke(t) {
   if (!openHat) return;
-  openHat.gain.cancelScheduledValues(t);
-  openHat.gain.setTargetAtTime(0.0001, t, 0.008);
+  openHat.gain.setTargetAtTime(0, t, 0.008);
   openHat = null;
 }
 
 export function playSample(row, t, s, lvl = 1) {
-  const smp = loaded[state.bank]?.[row];
+  const smp = loaded[bank().id]?.[row];
   if (!smp) return false;
   const isHat = row === 'ch' || row === 'oh';
   if (isHat) choke(t);
-  const g = A.ctx.createGain(), n = A.ctx.createBufferSource();
+  const g = A.ctx.createGain(), cut = A.ctx.createGain(), n = A.ctx.createBufferSource();
   g.gain.value = smp.gain * lvl * (isHat ? s.hv || 1 : 1);
   n.buffer = smp.buf;
-  n.connect(g).connect(A.ch[row].in);
-  n.start(t);
-  if (row === 'oh') openHat = g;
+  n.connect(g).connect(cut).connect(A.ch[row].in);
+  n.start(t, smp.off);
+  if (smp.cut) { // encurta a cauda sem estalo
+    g.gain.setTargetAtTime(0, t + smp.cut * 0.6, smp.cut * 0.12);
+    n.stop(t + smp.cut * 1.4);
+  }
+  if (row === 'oh') openHat = cut;
   return true;
 }
 
 // status: 'loading' | 'ready' | 'partial' | 'error'. `rows` = linhas que já tocam sample.
-on('bank', () => {
+function refresh() {
   const b = bank();
   const tell = (status, error) =>
     emit('bankstatus', { id: b.id, status, rows: Object.keys(loaded[b.id] || {}), reason: error ? error.message : '' });
@@ -102,4 +113,7 @@ on('bank', () => {
     const left = missing(b).length;
     tell(!left ? 'ready' : left < Object.keys(b.f).length ? 'partial' : 'error', error);
   });
-});
+}
+
+on('bank', refresh);
+on('style', refresh); // no automático, o estilo troca o kit

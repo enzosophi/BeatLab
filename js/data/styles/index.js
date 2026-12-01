@@ -2,10 +2,11 @@
 import classico808 from './classico808.js';
 import trap from './trap.js';
 import boombap from './boombap.js';
+import jazzhop from './jazzhop.js';
 import drill from './drill.js';
 import funk from './funk.js';
 import lofi from './lofi.js';
 import house from './house.js';
 import reggaeton from './reggaeton.js';
 
-export const STYLES = [classico808, trap, boombap, drill, funk, lofi, house, reggaeton];
+export const STYLES = [classico808, trap, boombap, jazzhop, drill, funk, lofi, house, reggaeton];

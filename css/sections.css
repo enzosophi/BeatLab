@@ -1,25 +1,19 @@
-/* Seções abaixo da máquina: info do estilo, como usar, kit e rodapé. */
-.info{border-top:1px solid var(--line)}
-.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
-.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0}
-.meta div{display:flex;flex-direction:column}
-.meta dt{font-size:14px;color:var(--mut)}
-.meta dd{margin:0;font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}
-.desc{max-width:62ch;font-size:17px;margin:0 0 18px}
-.look{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
-.look li{padding-left:22px;position:relative}
-.look li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:10px;border-radius:3px;background:var(--c1)}
-.how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.how ol{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
-
-.kit{border-top:1px solid var(--line)}
-.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
-.card p{margin:0}
-.card .syn{color:var(--mut);font-size:15px}
-.card .btn{align-self:flex-start;background:var(--ink);color:var(--bg);border:0;margin-top:auto}
-
-footer{padding:28px max(5vw,16px) 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+/* Encarte: a parte de papel embaixo da máquina (como ler a grade, sons do kit) e os créditos. */
+.insert{background:var(--paper);color:var(--ink);padding-block:clamp(32px,4.5vw,64px);transition:background-color .45s}
+.insert :focus-visible{outline-color:var(--deep)}
+.part{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:20px clamp(24px,4vw,64px)}
+.part + .part{margin-top:clamp(36px,5vw,72px)}
+.part > div > p{margin:12px 0 0;font-size:15px;max-width:44ch}
+.tips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 36px}
+.tips b{display:block;font-family:var(--display);font-weight:800;font-stretch:110%}
+.tracks{list-style:none;margin:0;padding:0;columns:2 320px;column-gap:36px}
+.tracks li{break-inside:avoid;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:14px 0;border-top:2px solid var(--ink)}
+.tracks p{margin:0}
+.tracks .syn{font-size:14px;margin-top:4px;color:color-mix(in oklab,var(--ink),var(--paper) 18%)}
+.hear{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle,var(--paper) 0 3px,var(--deep) 3.5px 11px,var(--ink) 11.5px 100%)}
+.hear:hover{background:radial-gradient(circle,var(--paper) 0 3px,var(--deep) 3.5px 15px,var(--ink) 15.5px 100%)}
+footer{padding-block:24px 36px;color:var(--soft);font-size:14px}
+footer p{margin:0;max-width:100ch}
 footer a{color:inherit}
-
-@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.part{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.insert{transition:none}}

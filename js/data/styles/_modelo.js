@@ -2,14 +2,16 @@
 // Este arquivo não é carregado pela página.
 //
 // Padrões: 16 caracteres, um por semicolcheia (4 por tempo).
-//   '.' = nada   'x' = toca   '2' '3' '4' = roll (só no chimbal 'ch')
+//   '.' = nada   'x' = toca   'o' = fraco (nota-fantasma)   '2' '3' '4' = roll (só no chimbal 'ch')
 //   Baixo ('bass'): 'x' = nota raiz, letras = semitons acima da raiz (a=0, b=1, c=2, d=3 ... h=7)
+//   Piano ('keys'): letras = qual acorde da lista `chords` (a = primeiro, b = segundo...)
 // Linhas que você não usar podem ficar de fora.
 export default {
   id: 'meu-estilo',          // único, sem espaços
   nome: 'Meu estilo',
   origem: 'Cidade, década',
   faixa: '100–110',          // BPM típico (texto)
+  bank: 'synth',             // opcional: kit que combina (id em js/data/banks.js)
   bpm: 105,                  // BPM inicial
   swing: 0,                  // 0–60 (%)
   kp: 50,                    // afinação final do bumbo (Hz)
@@ -20,6 +22,16 @@ export default {
   root: 29,                  // opcional: nota raiz do baixo em MIDI (29 = F1)
   lp: 20000,                 // filtro geral; valores baixos abafam (lo-fi = 3200)
   hv: 1,                     // opcional: volume do chimbal (0–1)
+  ks: 3.4,                   // opcional: de quantas vezes kp o bumbo começa (maior = mais ataque)
+  kc: 0,                     // opcional: clique no ataque do bumbo (0–1)
+  hn: 0,                     // opcional: 1 = chimbal de ruído (909) em vez de ondas quadradas (808)
+  lag: { snare: 0.01 },      // opcional: atraso fixo por linha, em segundos
+  chords: [                  // opcional: acordes do piano elétrico (senão, js/data/chords.js)
+    { n: 'Dm9', m: [50, 53, 57, 60, 64] },
+  ],
+  capa: 'modulos',           // opcional: desenho da capa do disco (nomes em ART, js/ui/covers.js)
+  // opcional: tintas da capa, que também pintam o site: deep = fundo escuro; a, b e paper = claras
+  cores: { deep: '#6b1a2b', a: '#ffc531', b: '#ff8a6b', paper: '#ffe6d8' },
   desc: 'Uma ou duas frases sobre o estilo.',
   rep: ['Coisa 1 para reparar', 'Coisa 2', 'Coisa 3'],
   p: {
@@ -30,5 +42,6 @@ export default {
     oh:    '................',
     cow:   '................',
     bass:  '................',
+    keys:  '................',
   },
 };

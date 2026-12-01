@@ -1,6 +1,7 @@
 // A grade de passos: desenha, responde a cliques e acende a coluna que está tocando.
-import { state, style, pattern, isOn, on, setLow, resetLows, LOW_MAX } from '../state.js';
+import { state, style, pattern, isOn, on, emit, setLow, resetLows, LOW_MAX, SOFT } from '../state.js';
 import { ROWS, noteName } from '../data/rows.js';
+import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 
 const seq = document.getElementById('seq');
@@ -8,8 +9,12 @@ let cols = [], shown = -1;
 
 function cellHTML(r, s, v) {
   const lit = isOn(r.k, v);
-  const label = r.k === 'bass' && lit ? noteName((style().root || 29) + v) : r.k === 'ch' && v > 1 ? '×' + v : '';
-  return `<button class="st g${(s >> 2) + 1}${lit ? ' on' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${r.n}, passo ${s + 1}">${label}</button>`;
+  const soft = !r.mel && v === SOFT;
+  let label = '';
+  if (r.k === 'bass' && lit) label = noteName((style().root || 29) + v);
+  else if (r.k === 'keys' && lit) label = chordsOf(style())[v].n;
+  else if (r.k === 'ch' && v > 1) label = '×' + v;
+  return `<button class="st g${(s >> 2) + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''}${r.k === 'keys' ? ' chord' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${r.n}, passo ${s + 1}${soft ? ', fraco' : ''}${r.mel && label ? ', ' + label : ''}">${label}</button>`;
 }
 
 const lowText = db => (db > 0 ? '+' : db < 0 ? '−' : '') + Math.abs(db) + ' dB';
@@ -54,7 +59,7 @@ function highlight(s) {
   if (s >= 0 && cols[s]) cols[s].forEach(c => c.classList.add('now'));
 }
 
-// Clique: nome da linha = ouvir; passo = ligar/desligar (chimbal cicla 0 → 1 → ×2 → ×3 → ×4).
+// Clique: nome da linha = ouvir; passo = desligado → forte → fraco (o chimbal passa por ×2, ×3 e ×4 antes do fraco).
 seq.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -63,8 +68,14 @@ seq.addEventListener('click', e => {
 
   const r = ROWS.find(x => x.k === b.dataset.r), s = +b.dataset.s, row = pattern()[r.k];
   if (r.k === 'bass') row[s] = row[s] === null ? 0 : null;
-  else if (r.k === 'ch') row[s] = (row[s] + 1) % 5;
-  else row[s] = row[s] ? 0 : 1;
+  else if (r.k === 'keys') { // passa por cada acorde do estilo e depois desliga
+    const next = row[s] === null ? 0 : row[s] + 1;
+    row[s] = next < chordsOf(style()).length ? next : null;
+  }
+  else {
+    const cycle = r.k === 'ch' ? [0, 1, 2, 3, 4, SOFT] : [0, 1, SOFT];
+    row[s] = cycle[(cycle.indexOf(row[s]) + 1) % cycle.length];
+  }
 
   const tmp = document.createElement('div');
   tmp.innerHTML = cellHTML(r, s, row[s]);
@@ -73,6 +84,7 @@ seq.addEventListener('click', e => {
   nb.focus();
   cols[s] = collect(s);
   if (shown === s) nb.classList.add('now');
+  emit('edit'); // a capa do disco é desenhada pela batida
   if (!isPlaying() && isOn(r.k, row[s])) audition(r.k, row[s]);
 });
 
