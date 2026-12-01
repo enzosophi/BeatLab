@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/machine.css">
+<link rel="stylesheet" href="css/sections.css">
+</head>
+<body>
+<section class="band top">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Beat Lab</h1>
+        <p class="lead">Oito estilos de batida, do 808 clássico ao funk carioca. Escolha um, aperte Play e mexa nos passos para entender o que faz cada um soar do jeito que soa.</p>
+      </div>
+      <p class="hint">Use fones ou caixa: o 808 é bem grave.</p>
+    </div>
+
+    <div class="machine">
+      <div class="panel">
+        <div class="lcd" aria-live="polite"><b id="lcdName"></b><span id="lcdBpm"></span></div>
+        <button class="play" id="play" aria-pressed="false">Play</button>
+        <div class="knobs">
+          <div class="knob"><label for="bpm">Andamento <output id="bpmO"></output></label><input type="range" id="bpm" min="60" max="180"></div>
+          <div class="knob"><label for="swing">Swing <output id="swingO"></output></label><input type="range" id="swing" min="0" max="60"></div>
+          <div class="knob"><label for="vol">Volume <output id="volO">80%</output></label><input type="range" id="vol" min="0" max="100" value="80"></div>
+        </div>
+        <div class="btns">
+          <button class="btn" id="reset">Restaurar padrão</button>
+          <button class="btn" id="clear">Limpar</button>
+        </div>
+      </div>
+      <div class="styles" id="styles" role="tablist" aria-label="Estilos de beat"></div>
+      <div class="deck scroll"><div class="seq" id="seq"></div></div>
+      <p class="foot">Clique num passo para ligar ou desligar. No chimbal, cliques repetidos fazem rolls ×2, ×3 e ×4. Clique no nome da linha para ouvir o som sozinho.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band info">
+  <div class="wrap grid2">
+    <article id="info"></article>
+    <aside class="how">
+      <h3>Como ler a grade</h3>
+      <ol>
+        <li>Cada coluna é uma semicolcheia: 16 passos fazem um compasso de 4 tempos. As cores marcam os tempos 1, 2, 3 e 4.</li>
+        <li>Swing atrasa os passos pares (2, 4, 6…) e dá o balanço do boom bap e do lo-fi.</li>
+        <li>Na linha do 808 baixo aparece a nota tocada. Em trap e drill o baixo desliza de uma nota para a outra (glide).</li>
+        <li><kbd>Espaço</kbd> toca e para. As mudanças em cada estilo ficam guardadas enquanto a página estiver aberta.</li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<section class="band kit">
+  <div class="wrap">
+    <h2>Os sons do kit</h2>
+    <p class="lead">Nenhum sample: cada som é sintetizado na hora, com as mesmas ideias de circuito da bateria eletrônica 808.</p>
+    <div class="kgrid" id="kit"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Sons gerados com a Web Audio API do navegador. Os padrões são exemplos simplificados e típicos de cada estilo, não transcrições de músicas.</div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+// Os instrumentos. Cada voz recebe (t, s, v): hora de tocar, estilo atual e valor do passo.
+// Para criar um instrumento novo: escreva a função, adicione em VOICES e em js/data/rows.js.
+import { A } from './context.js';
+import { on } from '../state.js';
+
+function env(g, t, peak, dec, att = 0.002) {
+  const G = g.gain;
+  G.setValueAtTime(0.0001, t);
+  G.exponentialRampToValueAtTime(peak, t + att);
+  G.exponentialRampToValueAtTime(0.0001, t + att + dec);
+}
+function noise(t, dur) {
+  const n = A.ctx.createBufferSource();
+  n.buffer = A.noiseBuf;
+  n.start(t);
+  n.stop(t + dur);
+  return n;
+}
+function osc(type, freq, t, dur, dest) {
+  const o = A.ctx.createOscillator();
+  o.type = type;
+  o.frequency.value = freq;
+  o.connect(dest);
+  o.start(t);
+  o.stop(t + dur);
+  return o;
+}
+function filter(type, freq, q = 1) {
+  const f = A.ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  return f;
+}
+
+function kick(t, s) {
+  const g = A.ctx.createGain();
+  const o = osc('sine', s.kp * 3.4, t, s.kd + 0.1, g);
+  o.frequency.setValueAtTime(s.kp * 3.4, t);
+  o.frequency.exponentialRampToValueAtTime(s.kp, t + 0.06);
+  env(g, t, 1, s.kd);
+  g.connect(A.drive);
+}
+
+function snare(t, s) {
+  const g = A.ctx.createGain();
+  noise(t, 0.3).connect(filter('highpass', s.st || 1400)).connect(g).connect(A.master);
+  env(g, t, 0.55, 0.18);
+  const og = A.ctx.createGain();
+  const o = osc('triangle', 220, t, 0.15, og);
+  o.frequency.setValueAtTime(220, t);
+  o.frequency.exponentialRampToValueAtTime(170, t + 0.08);
+  env(og, t, 0.45, 0.09);
+  og.connect(A.master);
+}
+
+function clap(t) {
+  const g = A.ctx.createGain(), G = g.gain;
+  noise(t, 0.35).connect(filter('bandpass', 1200, 1.1)).connect(g).connect(A.master);
+  G.setValueAtTime(0.0001, t);
+  [0, 0.012, 0.024].forEach(o => { G.setValueAtTime(0.8, t + o); G.exponentialRampToValueAtTime(0.08, t + o + 0.01); });
+  G.setValueAtTime(0.6, t + 0.034);
+  G.exponentialRampToValueAtTime(0.0001, t + 0.25);
+}
+
+// Chimbal: 6 quadradas desafinadas (mesmo truque da 808). O fechado corta o aberto (choke).
+const HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540, 800];
+let openHat = null;
+function hat(t, open, lvl, s) {
+  if (openHat) { const G = openHat.gain; G.cancelScheduledValues(t); G.setTargetAtTime(0.0001, t, 0.008); openHat = null; }
+  const g = A.ctx.createGain(), dur = open ? 0.38 : 0.05;
+  const bp = filter('bandpass', 10000);
+  HAT_FREQS.forEach(f => osc('square', f, t, dur + 0.1, bp));
+  bp.connect(filter('highpass', 7000)).connect(g).connect(A.master);
+  env(g, t, 0.16 * lvl * (s.hv || 1), dur);
+  if (open) openHat = g;
+}
+
+function cow(t) {
+  const g = A.ctx.createGain(), G = g.gain, f = filter('bandpass', 800, 1.5);
+  [540, 800].forEach(fr => osc('square', fr, t, 0.4, f));
+  f.connect(g).connect(A.master);
+  G.setValueAtTime(0.0001, t);
+  G.exponentialRampToValueAtTime(0.35, t + 0.002);
+  G.exponentialRampToValueAtTime(0.08, t + 0.06);
+  G.exponentialRampToValueAtTime(0.0001, t + 0.35);
+}
+
+// 808 baixo: monofônico (uma nota corta a anterior) e com glide opcional.
+let lastBass = null;
+export const resetBass = () => (lastBass = null);
+function bass(t, s, semis) {
+  const midi = (s.root || 29) + semis, fq = 440 * 2 ** ((midi - 69) / 12), bd = s.bd || 0.9;
+  if (lastBass) { const G = lastBass.g.gain; G.cancelScheduledValues(t); G.setTargetAtTime(0.0001, t, 0.015); }
+  const g = A.ctx.createGain();
+  const o = osc('sine', fq, t, bd + 0.1, g);
+  if (s.glide && lastBass && t - lastBass.t < 1.2) {
+    o.frequency.setValueAtTime(lastBass.f, t);
+    o.frequency.exponentialRampToValueAtTime(fq, t + 0.09);
+  }
+  env(g, t, 0.9, bd, 0.005);
+  g.connect(A.drive);
+  lastBass = { g, t, f: fq };
+}
+
+export const VOICES = {
+  kick,
+  snare,
+  clap,
+  ch: (t, s, lvl = 1) => hat(t, false, lvl, s),
+  oh: (t, s) => hat(t, true, 1, s),
+  cow,
+  bass,
+};
+
+on('style', resetBass);

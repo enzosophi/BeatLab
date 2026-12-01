@@ -1,0 +1,29 @@
+/* Base: cores, tema claro/escuro, tipografia, botões e sliders.
+   VOICE brinquedo tocável para curiosos de beat
+   IDEA o painel de uma bateria eletrônica antiga
+   COLOUR plástico cinza quente, máquina grafite, teclas vermelho/laranja/amarelo/marfim
+   TYPE Barlow Condensed (letras do painel) + Barlow; VT323 só no visor */
+:root{color-scheme:light dark;--bg:light-dark(#d6d1c6,#121211);--ink:light-dark(#1c1b19,#ebe7df);--mut:light-dark(#56514a,#a39d92);--card:light-dark(#e7e3d9,#1c1b19);--line:light-dark(#bab4a7,#34322e);--body:#262422;--deck:#1b1a18;--pi:#ebe6dc;--pm:#a29c90;--c1:#e5452f;--c2:#f08a24;--c3:#f2c230;--c4:#ece5d3}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(40px,6vw,56px)}
+h2{font-size:clamp(30px,4vw,40px)}
+h3{font-size:22px}
+.lead{margin:6px 0 0;color:var(--mut);max-width:60ch}
+.hint{color:var(--mut);font-size:14px;margin:0}
+.scroll{overflow-x:auto}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #4a4640;background:#33302c;color:var(--pi);font:600 16px "Barlow Condensed",sans-serif;cursor:pointer}
+.btn:hover{background:#3d3a35}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#48443e}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--c4);border:4px solid var(--c1);margin-top:-8px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#48443e}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--c4);border:4px solid var(--c1)}
+kbd{font:600 14px Barlow,sans-serif;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}

@@ -1,0 +1,11 @@
+// Lista de estilos, na ordem dos botões. Para adicionar um: copie _modelo.js, importe aqui e coloque no array.
+import classico808 from './classico808.js';
+import trap from './trap.js';
+import boombap from './boombap.js';
+import drill from './drill.js';
+import funk from './funk.js';
+import lofi from './lofi.js';
+import house from './house.js';
+import reggaeton from './reggaeton.js';
+
+export const STYLES = [classico808, trap, boombap, drill, funk, lofi, house, reggaeton];
