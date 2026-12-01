@@ -3,7 +3,7 @@
 import { state, style, on } from '../state.js';
 import { buildChannels } from './channels.js';
 
-export const A = { ctx: null, master: null, filt: null, ch: null, noiseBuf: null };
+export const A = { ctx: null, master: null, filt: null, out: null, ch: null, noiseBuf: null };
 
 // Limitador suave: não mexe em nada até 0,85 e arredonda o resto até 1, para o grave alto não estalar.
 function limiter(ctx) {
@@ -35,6 +35,7 @@ export function initAudio() {
   A.master.gain.value = state.vol;
   const lim = limiter(ctx);
   A.master.connect(A.filt).connect(comp).connect(lim.in);
+  A.out = lim.out; // o gravador escuta aqui
   lim.out.connect(ctx.destination);
 
   A.ch = buildChannels(ctx, A.master);

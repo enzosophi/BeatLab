@@ -38,6 +38,7 @@ js/
     voices-mel.js        contrabaixo, órgão, cordas, violão, vibrafone, flauta, sintetizador
     keys.js              piano elétrico (síntese FM) e acordes
     samples.js           bancos de samples: baixa, guarda e toca
+    recorder.js          grava a saída em WAV (livre ou por voltas exatas)
     sequencer.js         relógio: agenda os passos e toca no tempo certo
   ui/
     controls.js          Play, controles, teclado
@@ -45,6 +46,7 @@ js/
     covers.js            desenho das capas, feito a partir da batida
     sleeve.js            card do gênero: abre a capa, guarda o disco
     banks.js             seletor de banco de sons
+    recorder.js          botão Gravar e lista de gravações
     palette.js           prateleira de instrumentos (blocos para arrastar)
     drag.js              arrastar blocos até a mesa e trocar a ordem
     grid.js              a mesa: linhas, passos, notas
@@ -71,7 +73,7 @@ js/
 ```
 
 Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos em `state.js`:
-`style` (trocou de estilo), `pattern` (grade inteira mudou), `edit` (um passo mudou), `step` (passo tocando), `play` (play/parar), `volume`, `low` (grave de um instrumento), `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto, parcial ou falhou, com o motivo).
+`style` (trocou de estilo), `pattern` (grade inteira mudou), `edit` (um passo mudou), `step` (passo tocando), `play` (play/parar), `bar` (hora em que cada volta começa), `rec`/`recorded` (gravação), `volume`, `low` (grave de um instrumento), `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto, parcial ou falhou, com o motivo).
 
 ## Receitas
 

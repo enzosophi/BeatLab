@@ -64,6 +64,12 @@
           <div class="knob"><label for="vol">Volume <output id="volO">80%</output></label><input type="range" id="vol" min="0" max="100" value="80"></div>
         </div>
       </div>
+      <div class="recbar">
+        <button class="btn" id="rec" aria-pressed="false">Gravar</button>
+        <label>Duração <select id="recLoops"><option value="0">Livre</option><option value="1">1 volta</option><option value="2">2 voltas</option><option value="4">4 voltas</option><option value="8">8 voltas</option></select></label>
+        <p id="recMsg" role="status"></p>
+      </div>
+      <div class="takes" id="takes" hidden></div>
       <div class="banks">
         <h2 id="banksLab">Sons</h2>
         <div class="set" id="banks" role="group" aria-labelledby="banksLab"></div>
@@ -89,6 +95,7 @@
         <li><b>Mesa</b> Arraste os blocos da prateleira para a mesa, ou clique neles. A alça à esquerda troca a ordem e o × tira o instrumento, sem apagar o que você fez.</li>
         <li><b>Notas e acordes</b> No baixo, violão, flauta e outros, arraste o passo aceso para cima ou para baixo (ou use as setas). No piano, órgão e cordas, cliques repetidos trocam de acorde.</li>
         <li><b>Som contínuo</b> Ao lado de Grave, troque Normal por Contínuo (a nota segue até o próximo passo aceso) ou por uma repetição, como A cada 2. Clique num passo aceso para marcar silêncio ali.</li>
+        <li><b>Gravar</b> Grava o que está tocando num arquivo WAV, com tudo o que você mexer. Em Duração, escolha voltas para o arquivo começar e terminar certinho na virada, pronto para repetir. Baixe antes de fechar a página.</li>
         <li><b>Grave por trecho</b> Em Grave, barras para cima aumentam e para baixo diminuem, passo a passo. Pinte vários passos de uma vez arrastando; duplo clique zera um passo.</li>
         <li><b>Rolls</b> No chimbal e no shaker, os cliques passam também por ×2, ×3 e ×4.</li>
         <li><b>Teclado</b> <kbd>Espaço</kbd> toca e para. As mudanças em cada estilo ficam guardadas enquanto a página estiver aberta.</li>

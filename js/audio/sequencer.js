@@ -11,7 +11,7 @@ import { ROWS, isMel, rowOf } from '../data/rows.js';
 const LOOKAHEAD = 0.12; // segundos agendados à frente
 const TICK_MS = 25;     // de quanto em quanto tempo o agendador roda
 
-let playing = false, cur = 0, nextT = 0, timer = null, queue = [];
+let playing = false, cur = 0, nextT = 0, timer = null, queue = [], warm = false;
 export const isPlaying = () => playing;
 
 // Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza.
@@ -62,6 +62,7 @@ function holdStep(k, t) {
 function schedule() {
   while (nextT < A.ctx.currentTime + LOOKAHEAD) {
     if (cur >= steps()) cur = 0; // a mesa pode ter encolhido
+    if (!cur) emit('bar', nextT);
     const swingDelay = cur % 2 ? (state.swing / 100) * stepDur() : 0;
     const t = nextT + swingDelay;
     ROWS.forEach(({ k }) => {
@@ -90,7 +91,8 @@ export function start() {
   resetBass();
   resetKeys();
   playing = true; cur = 0; queue = []; held = {};
-  nextT = A.ctx.currentTime + 0.06;
+  nextT = A.ctx.currentTime + (warm ? 0.06 : 0.25); // na primeira vez o áudio ainda está acordando
+  warm = true;
   schedule();
   timer = setInterval(schedule, TICK_MS);
   requestAnimationFrame(frame);
