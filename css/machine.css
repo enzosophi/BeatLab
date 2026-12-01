@@ -16,7 +16,12 @@
 .styles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #4a4640;background:transparent;color:var(--pi);font:600 17px "Barlow Condensed",sans-serif;cursor:pointer}
 .chip:hover{border-color:var(--pm)}
-.chip[aria-selected=true]{background:var(--c4);color:#1b1a18;border-color:var(--c4)}
+.chip[aria-selected=true],.chip[aria-pressed=true]{background:var(--c4);color:#1b1a18;border-color:var(--c4)}
+
+.banks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.banks h2{font-size:17px;color:var(--pm);margin-right:4px}
+.banks .set{display:flex;flex-wrap:wrap;gap:8px}
+.banks p{margin:0;font-size:14px;color:var(--pm)}
 
 .deck{background:var(--deck);border-radius:12px;padding:12px}
 .seq{display:grid;grid-template-columns:96px repeat(16,minmax(34px,1fr));gap:6px 5px;min-width:720px}

@@ -37,6 +37,11 @@
         </div>
       </div>
       <div class="styles" id="styles" role="tablist" aria-label="Estilos de beat"></div>
+      <div class="banks">
+        <h2 id="banksLab">Sons</h2>
+        <div class="set" id="banks" role="group" aria-labelledby="banksLab"></div>
+        <p id="bankMsg" role="status"></p>
+      </div>
       <div class="deck scroll"><div class="seq" id="seq"></div></div>
       <p class="foot">Clique num passo para ligar ou desligar. No chimbal, cliques repetidos fazem rolls ×2, ×3 e ×4. Clique no nome da linha para ouvir o som sozinho.</p>
     </div>
@@ -61,13 +66,13 @@
 <section class="band kit">
   <div class="wrap">
     <h2>Os sons do kit</h2>
-    <p class="lead">Nenhum sample: cada som é sintetizado na hora, com as mesmas ideias de circuito da bateria eletrônica 808.</p>
+    <p class="lead">No banco Sintetizado, cada som é criado na hora, com as mesmas ideias de circuito da bateria eletrônica 808. Os outros bancos tocam samples de máquinas clássicas; só o 808 baixo continua sintetizado.</p>
     <div class="kgrid" id="kit"></div>
   </div>
 </section>
 
 <footer>
-  <div class="wrap">Sons gerados com a Web Audio API do navegador. Os padrões são exemplos simplificados e típicos de cada estilo, não transcrições de músicas.</div>
+  <div class="wrap">Sons sintetizados com a Web Audio API do navegador. Samples: coleção <a href="https://github.com/smpldsnds/drum-machines">smpldsnds/drum-machines</a>, publicada como domínio público. Os padrões são exemplos simplificados e típicos de cada estilo, não transcrições de músicas.</div>
 </footer>
 
 <script type="module" src="js/main.js"></script>

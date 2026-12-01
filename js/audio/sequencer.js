@@ -2,6 +2,7 @@
 // (preciso), e avisa a interface qual passo está tocando com o evento 'step'.
 import { A, initAudio } from './context.js';
 import { VOICES, resetBass } from './voices.js';
+import { playSample } from './samples.js';
 import { state, style, pattern, isOn, stepDur, emit } from '../state.js';
 import { ROWS } from '../data/rows.js';
 
@@ -11,14 +12,19 @@ const TICK_MS = 25;     // de quanto em quanto tempo o agendador roda
 let playing = false, cur = 0, nextT = 0, timer = null, queue = [];
 export const isPlaying = () => playing;
 
+// Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza.
+function voice(row, t, s, v) {
+  if (!playSample(row, t, s, v)) VOICES[row](t, s, v);
+}
+
 // Toca uma linha no tempo t. No chimbal, v = 2, 3 ou 4 divide o passo em rolls.
 export function trigger(row, t, v) {
   const s = style();
   if (row === 'ch' && v > 1) {
     const d = stepDur() / v;
-    for (let i = 0; i < v; i++) VOICES.ch(t + i * d, s, i ? 0.75 : 1);
+    for (let i = 0; i < v; i++) voice('ch', t + i * d, s, i ? 0.75 : 1);
   } else {
-    VOICES[row](t, s, v);
+    voice(row, t, s, v);
   }
 }
 

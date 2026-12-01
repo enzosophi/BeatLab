@@ -20,5 +20,6 @@
 .card .btn{align-self:flex-start;background:var(--ink);color:var(--bg);border:0;margin-top:auto}
 
 footer{padding:28px max(5vw,16px) 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+footer a{color:inherit}
 
 @media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}

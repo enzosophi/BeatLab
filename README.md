@@ -1,7 +1,7 @@
 # Beat Lab
 
 Bateria eletrônica no navegador que mostra estilos de beat (808, trap, boom bap, drill, funk, lo-fi, house, reggaeton).
-HTML + CSS + JavaScript puro, sem framework, sem build e sem dependências. Os sons são sintetizados na hora (Web Audio API), sem samples.
+HTML + CSS + JavaScript puro, sem framework, sem build e sem dependências. Os sons são sintetizados na hora (Web Audio API). Opcionalmente, dá para trocar por samples de máquinas clássicas (TR-808, LM-2, Casio RZ-1), baixados da web só quando escolhidos.
 
 ## Rodar
 
@@ -28,15 +28,18 @@ js/
   audio/
     context.js           AudioContext e cadeia de saída (volume, filtro, compressor)
     voices.js            os instrumentos (bumbo, caixa, palmas, chimbais, cowbell, 808)
+    samples.js           bancos de samples: baixa, guarda e toca
     sequencer.js         relógio: agenda os passos e toca no tempo certo
   ui/
     controls.js          Play, knobs, botões de estilo, teclado
+    banks.js             seletor de banco de sons
     grid.js              grade de 16 passos
     info.js              painel do estilo
     kit.js               cards dos sons
   data/
     rows.js              linhas da grade (ordem e nomes)
     kit.js               textos dos cards do kit
+    banks.js             bancos de sons e onde está cada sample
     styles/
       index.js           lista de estilos
       _modelo.js         modelo comentado para criar estilo novo
@@ -44,7 +47,7 @@ js/
 ```
 
 Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos em `state.js`:
-`style` (trocou de estilo), `pattern` (grade mudou), `step` (passo tocando), `play` (play/parar), `volume`.
+`style` (trocou de estilo), `pattern` (grade mudou), `step` (passo tocando), `play` (play/parar), `volume`, `bank` (trocou de banco de sons), `bankstatus` (carregando, pronto ou falhou).
 
 ## Receitas
 
@@ -55,6 +58,8 @@ Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos 
 2. adicione `{ k: 'nome', n: 'Rótulo' }` em `js/data/rows.js`;
 3. (opcional) um card em `js/data/kit.js`.
 
+**Novo banco de sons:** copie um item em `js/data/banks.js` e aponte cada linha para um arquivo em `.ogg` e `.m4a`. O servidor precisa permitir CORS. Linha sem arquivo, banco carregando ou falha de rede: toca o sintetizado.
+
 **Nova seção na página:** HTML em `index.html`, estilo em `css/sections.css`, lógica num arquivo novo em `js/ui/` chamado em `main.js`.
 
 ## Regras para manter leve (cole isto no seu prompt de vibe coding)
@@ -63,5 +68,6 @@ Os módulos não se chamam diretamente para atualizar a tela. Eles usam eventos 
 - Cada arquivo com no máximo ~200 linhas. Passou disso, divide.
 - Um estilo por arquivo em `js/data/styles/`. Dados ficam em `data/`, nunca misturados com lógica.
 - Áudio só em `js/audio/`; DOM só em `js/ui/`. `state.js` não mexe em nenhum dos dois.
-- Sons continuam sintetizados. Se um dia usar samples: arquivos `.ogg`/`.mp3` curtos (< 100 KB), em `assets/`, carregados só quando o estilo for escolhido.
+- O sintetizado continua sendo o padrão. Samples: arquivos curtos (< 100 KB), carregados só quando o banco for escolhido, e só com licença que permita redistribuir (CC0 ou domínio público).
+- Licença dos samples atuais: o README de [smpldsnds/drum-machines](https://github.com/smpldsnds/drum-machines) diz domínio público, mas não há arquivo de licença nem origem por som. Confirme antes de um lançamento comercial.
 - Peça mudanças citando o arquivo: "em `voices.js`, crie um tom (tom-tom)…". Assim a IA só lê o que precisa.

@@ -15,7 +15,7 @@ function syncKnobs() {
 }
 
 function syncChips() {
-  document.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-selected', i === state.si));
+  document.querySelectorAll('#styles .chip').forEach((c, i) => c.setAttribute('aria-selected', i === state.si));
 }
 
 export function initControls() {
