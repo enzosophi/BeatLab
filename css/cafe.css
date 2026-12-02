@@ -18,7 +18,12 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 .cafe-ui .turn{width:44px;padding:0;font-size:20px}
 .cafe-ui .go-in{background:var(--a);border-color:var(--a);color:var(--ink);padding-inline:30px;font-size:17px;font-weight:700}
 .cafe-ui .go-in:hover{background:color-mix(in oklab,var(--a),#fff 25%)}
-.cafe-act{display:flex;gap:8px}
+.cafe-act{display:flex;flex-wrap:wrap;gap:8px}
+.cafe-shot{display:flex}
+.cafe-shot .btn{border-radius:0;padding-inline:14px}
+.cafe-shot .btn:first-child{border-radius:4px 0 0 4px}
+.cafe-shot .btn:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+.cafe-shot .btn[aria-pressed=true]{background:#fff;color:#17181a;border-color:#fff}
 #cafeMsg{position:absolute;left:0;right:0;top:40%;margin:0 auto;padding:0 20px;max-width:46ch;text-align:center;font-size:18px}
 #cafeMsg:empty{display:none}
 .head .btn{flex:none}

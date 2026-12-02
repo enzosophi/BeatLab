@@ -3,6 +3,7 @@
 import { T, std, add, box, cyl, ball, rbox, tube, random } from './three.js';
 import { marble, granite, plaster, wood, brushed, weave, concrete, outside, blob } from './textures.js';
 import { plant } from './plants.js';
+import { speaker, pendant, downlight } from './fixtures.js';
 export { sway, swayAmp } from './plants.js';
 import { rescale } from './noise.js';
 
@@ -16,31 +17,7 @@ export function contact(g, x, z, w, d, k = 0.55, y = 0.004) {
   g.add(m);
 }
 
-// Caixa de som em torre; devolve os cones para pulsarem com o bumbo.
-function speaker(g, x, z, ry, cones) {
-  const s = new T.Group(), black = std('#0c0c0d', 0.25);
-  s.position.set(x, 0, z); s.rotation.y = ry;
-  add(s, rbox(0.46, 1.32, 0.5, 0.015), black, 0, 0.72, 0);
-  add(s, box(0.6, 0.05, 0.64), std('#151516', 0.5), 0, 0.03, 0);
-  [[1.12, 0.1], [0.82, 0.15], [0.42, 0.15]].forEach(([y, r]) => {
-    add(s, new T.TorusGeometry(r, 0.014, 10, 36), std('#8d8f92', 0.3, 0.6), 0, y, 0.272, false);
-    const cone = add(s, cyl(r, r * 0.35, 0.03, 36, true), std('#26272a', 0.7, 0, { side: T.DoubleSide }), 0, y, 0.2655, false);
-    cone.rotation.x = Math.PI / 2;
-    add(s, ball(r * 0.34), std('#303236', 0.4), 0, y, 0.252, false).scale.z = 0.4;
-    cones.push(cone);
-  });
-  g.add(s);
-  contact(g, x, z, 0.75, 0.8, 0.75);
-}
 
-function glow() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const q = c.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
-  return new T.CanvasTexture(c);
-}
 
 export function buildRoom(scene) {
   const g = new T.Group(), rnd = random(42), cones = [];
@@ -87,10 +64,8 @@ export function buildRoom(scene) {
     g.add(f);
   };
   front(-7.95, -2.2, 4.4); front(-5.75, -1.52, 1.36, true); front(-4.3, -0.85, 2.9); front(-2.85, -1.4, 1.15, true);
-  const lamp = new T.MeshBasicMaterial({ color: '#fff3dc' });
-  [[-8.6, -4.6], [-7, -4.6], [-5.4, -4.6], [-8.6, -3.2], [-7, -3.2], [-5.4, -3.2], [-4.3, -1.7]].forEach(([x, z]) => {
-    add(g, cyl(0.07, 0.07, 0.02, 20), lamp, x, 3.275, z, false);
-  });
+  // Luminárias quadradas de sobrepor no forro do mezanino.
+  [[-8.6, -4.6], [-7, -4.6], [-5.4, -4.6], [-8.6, -3.2], [-7, -3.2], [-5.4, -3.2], [-4.3, -1.7]].forEach(([x, z]) => downlight(g, x, 3.28, z));
   [[-8.6, -4.9, 5], [-5.6, -4.9, 5], [-4.4, -2, 3]].forEach(([x, z, k]) => {
     const s = new T.SpotLight('#ffe3b8', k * 3.2, 8, 0.85, 0.9, 1.6);
     s.position.set(x, 3.2, z); s.target.position.set(x, 0, z - 0.7);
@@ -108,7 +83,7 @@ export function buildRoom(scene) {
   // Som: duas torres, o rack e o tapete entre elas.
   const rug = add(g, new T.PlaneGeometry(2.6, 1.5), std('#7a706a', 1, 0, weave(26, 15)), -4.6, 0.006, -3.9, false);
   rug.rotation.x = -Math.PI / 2;
-  speaker(g, -5.5, -5.2, 0.2, cones); speaker(g, -3.5, -5.2, -0.15, cones);
+  speaker(g, contact, -5.5, -5.2, 0.2, cones); speaker(g, contact, -3.5, -5.2, -0.15, cones);
   [0.12, 0.42, 0.72].forEach(y => add(g, box(0.62, 0.03, 0.46), std('#141414', 0.4), -4.5, y, -5.3));
   [[0.21, 0.13], [0.5, 0.11], [0.8, 0.1]].forEach(([y, h]) => add(g, rbox(0.5, h, 0.36, 0.008), std('#2a2b2d', 0.35, 0.5), -4.5, y, -5.3));
   [[-0.28, -0.2], [0.28, -0.2], [-0.28, 0.2], [0.28, 0.2]].forEach(([x, z]) => add(g, cyl(0.018, 0.018, 0.8, 8), std('#8d8f92', 0.3, 0.9), -4.5 + x, 0.4, -5.3 + z));
@@ -145,17 +120,7 @@ export function buildRoom(scene) {
 
   // Cantos: escurece o encontro do piso com as paredes.
   contact(g, 0.4, -1.95, 7.2, 1.2, 0.5); contact(g, -6.5, -6, 7.6, 1, 0.45); contact(g, 5.5, -0.3, 4.6, 0.9, 0.4);
-  // Pendentes em cima do balcão, com o halo da lâmpada.
-  const shadeM = std('#17181a', 0.45, 0.4, { side: T.DoubleSide }), bulb = new T.MeshBasicMaterial({ color: '#ffe2b0' }), halo = new T.SpriteMaterial({ map: glow(), color: '#ffcf8f', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.5 });
-  [-1.75, 0, 1.75].forEach(x => {
-    add(g, cyl(0.004, 0.004, 4.4, 6), shadeM, x, 4.8, 0);
-    add(g, cyl(0.03, 0.17, 0.17, 36, true), shadeM, x, 2.6, 0);
-    add(g, cyl(0.045, 0.045, 0.02, 24), bulb, x, 2.53, 0, false);
-    const h = new T.Sprite(halo);
-    h.position.set(x, 2.5, 0); h.scale.setScalar(0.7);
-    const l = new T.SpotLight('#ffd9a3', 5, 4, 0.75, 0.9, 1.7);
-    l.position.set(x, 2.5, 0); l.target.position.set(x, 1, 0);
-    g.add(h, l, l.target);
-  });
+  // Pendentes industriais em cima do balcão.
+  [-1.75, 0, 1.75].forEach(x => pendant(g, x, 2.72, 0));
   return { cones, floor };
 }

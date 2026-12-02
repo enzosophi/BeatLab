@@ -36,17 +36,24 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   // ---- câmera: pose atual + leve olhar seguindo o ponteiro
   const V = (...a) => new T.Vector3(...a), pose = { p: V(), l: V() };
   let trip = null, look = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
-  // Em tela em pé a câmera recua para caber o balcão.
-  const homePose = () => {
-    const a = cam.aspect, back = a < 1.35 ? (1.35 - a) * 5.2 : 0;
-    return { p: V(a < 0.9 ? -0.5 : -1.9, 1.72 + back * 0.06, 5 + back), l: V(a < 0.9 ? -0.6 : -0.95, 1.3, -1) };
+  // Duas câmeras. Ambiente: na ponta do balcão, olhando ao longo dele, com os toca-discos na frente e o salão
+  // (mezanino, caixas, mármore) ao fundo. Balcão: atrás dele, no lugar do DJ, olhando de perto os toca-discos e o
+  // expositor de discos. Em tela em pé, as duas sobem e recuam um pouco para caber mais.
+  let shot = 'ambiente';
+  const SHOTS = {
+    ambiente: { wide: [[2.85, 1.75, 0.7], [-5, 0.95, -2]], tall: [[3.0, 1.85, 0.75], [-4.2, 0.85, -1.6]] },
+    balcao: { wide: [[1.95, 1.62, -1.05], [-0.25, 1.02, 0.3]], tall: [[2.15, 1.85, -1.2], [-0.1, 0.95, 0.35]] },
   };
-  const deckX = -1.67;
+  const homePose = () => {
+    const [p, l] = SHOTS[shot][cam.aspect < 0.9 ? 'tall' : 'wide'];
+    return { p: V(...p), l: V(...l) };
+  };
+  const deckX = 0.6; // centro do prato do primeiro toca-discos
   const go = (to, ms, via) => new Promise(done => {
     if (still() || !ms) { pose.p.copy(to.p); pose.l.copy(to.l); trip = null; return done(); }
     trip = { t0: performance.now(), ms, p0: pose.p.clone(), l0: pose.l.clone(), to, via, done };
   });
-  const arrive = () => { pose.p.set(-6.2, 2.0, 9.6); pose.l.set(-2.6, 1.5, -1.5); return go(homePose(), 3600); };
+  const arrive = () => { pose.p.set(4.4, 2.5, 1.6); pose.l.set(-4, 0.7, -1.2); return go(homePose(), 3200); };
   // Mergulho no disco: sobe em cima do prato e desce até o selo encher a tela.
   const dive = async () => {
     aim = { x: 0, y: 0 };
@@ -63,7 +70,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     flight?.done(false);
     dress(shelf.fly, i);
     shelf.fly.visible = true;
-    flight = { t0: performance.now(), from: shelf.covers[i].userData.home.clone(), i, done };
+    flight = { t0: performance.now(), from: shelf.covers[i].getWorldPosition(V()), i, done };
   });
   bar.decks[1].rec.material[1].map = shelf.label(5);
   const spark = createParticles(scene, { disc: V(deckX, TOP + 0.15, 0.02), cups: bar.cups, cones: room.cones });
@@ -151,8 +158,9 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     shelf.covers.forEach(c => {
       const u = c.userData, to = u === hover ? 1 : u.i === state.si ? 0.55 : 0;
       u.lift += (to - u.lift) * (1 - Math.exp(-dt * 10));
-      c.position.set(u.home.x, u.home.y + u.lift * 0.035, u.home.z + u.lift * 0.09);
-      c.rotation.x = -0.14 + u.lift * 0.14;
+      // Disco apontado (ou o do gênero atual) sobe um pouco no expositor.
+      c.position.set(u.home.x, u.home.y + u.lift * 0.09, u.home.z + u.lift * 0.05);
+      c.rotation.x = -0.08 + u.lift * 0.08;
     });
     if (flight) {
       const k = Math.min(1, (now - flight.t0) / 1250), e = ease(k), f = shelf.fly;
@@ -181,7 +189,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   }
   function resize() {
     cam.aspect = innerWidth / innerHeight;
-    cam.fov = cam.aspect < 1 ? 46 : 44;
+    cam.fov = cam.aspect < 1 ? 62 : 50;
     cam.updateProjectionMatrix();
     fit();
     if (!trip && running) { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); }
@@ -193,6 +201,8 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     ready: shelf.ready.then(() => { renderer.setRenderTarget(lens.rt); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); return p; }), arrive, dive, play, setRecord, refresh: shelf.refresh, busy: () => !!trip,
     run() { running = true; resize(); shadows(); last = began = performance.now(); requestAnimationFrame(frame); },
     pause() { running = false; },
+    shot: () => shot,
+    setShot(name) { if (!SHOTS[name] || name === shot) return; shot = name; if (running) go(homePose(), 1300); else { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); } },
     render() { tick(performance.now(), 0.016, isPlaying()); draw(); },
     pose, scene, egg, // usados nos testes
   };

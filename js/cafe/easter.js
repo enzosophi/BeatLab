@@ -1,5 +1,5 @@
 // Easter eggs do café: capas de disco que você mesmo coloca em img/capas/, listadas em lista.txt (ou 1.jpg, 2.jpg...).
-// As três primeiras viram pôsteres emoldurados na parede ao lado da prateleira; as outras ficam no caixote do chão,
+// As três primeiras viram pôsteres emoldurados na parede, acima da prateleira de discos; as outras ficam no caixote do chão,
 // encostadas na frente dele, e um clique troca a capa da vez. Imagem que não existe simplesmente não aparece.
 import { T, std, add, box } from './three.js';
 import { contact } from './room.js';
@@ -31,7 +31,7 @@ async function covers() {
 // Pôster: moldura preta fina, passe-partout branco e a capa.
 function poster(g, x, map) {
   const p = new T.Group(), art = new T.Mesh(new T.PlaneGeometry(0.44, 0.44), std('#ffffff', 0.5, 0, { map }));
-  p.position.set(x, 1.62, -1.885);
+  p.position.set(x, 2.5, -1.885);
   add(p, box(0.58, 0.58, 0.022), std('#141414', 0.45), 0, 0, 0);
   add(p, new T.PlaneGeometry(0.54, 0.54), std('#f3f1ec', 0.9), 0, 0, 0.0115, false);
   art.position.z = 0.012;
@@ -56,7 +56,7 @@ export function buildEaster(scene, onReady) {
   let crate = [], turn = 0, flip = 0, swapped = false;
   covers().then(found => {
     const maps = found.filter(Boolean);
-    maps.slice(0, POSTERS).forEach((m, i) => poster(g, 1.95 + i * 0.66, m));
+    maps.slice(0, POSTERS).forEach((m, i) => poster(g, -1.95 + i * 0.66, m));
     crate = maps.slice(POSTERS);
     if (crate.length) { face.map = crate[0]; face.needsUpdate = true; sleeve.visible = true; }
     onReady?.(maps.length);

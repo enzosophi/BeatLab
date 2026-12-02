@@ -80,6 +80,16 @@ export function initCafe() {
   $('cafePrev').addEventListener('click', () => step(-1));
   $('cafeNext').addEventListener('click', () => step(1));
   $('cafePlay').addEventListener('click', toggle);
+  // Troca de câmera: Ambiente (o salão) ou Balcão (de perto, no lugar do DJ). Tecla C alterna.
+  const shots = [...document.querySelectorAll('[data-shot]')];
+  const aim = name => {
+    shots.forEach(b => b.setAttribute('aria-pressed', b.dataset.shot === name));
+    view?.setShot(name);
+  };
+  shots.forEach(b => b.addEventListener('click', () => aim(b.dataset.shot)));
+  document.addEventListener('keydown', e => {
+    if (opened && (e.key === 'c' || e.key === 'C') && !e.target.closest?.('input,select,textarea')) aim(view?.shot() === 'balcao' ? 'ambiente' : 'balcao');
+  });
   $('cafeEnter').addEventListener('click', enter);
   $('toCafe').addEventListener('click', () => { history.replaceState(null, '', location.pathname); openCafe(); });
   on('style', () => label());

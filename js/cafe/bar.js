@@ -78,7 +78,7 @@ function mixer(g, x) {
 
 function coffee(g) {
   const white = std('#f4f3ef', 0.3), glass = std('#dfe8ea', 0.05, 0, { transparent: true, opacity: 0.32 }), brew = std('#1d0f08', 0.2), steel = std('#b9bbbd', 0.22, 0.95);
-  const x = 1.12, z = -0.1;
+  const x = -1.95, z = -0.1, kx = x - 0.3; // kx: chaleira
   add(g, cyl(0.052, 0.062, 0.11, 32, true), glass, x, TOP + 0.057, z, false);
   add(g, cyl(0.052, 0.058, 0.05, 32), brew, x, TOP + 0.028, z);
   add(g, cyl(0.058, 0.054, 0.012, 32), std('#111', 0.5), x, TOP + 0.117, z);
@@ -90,17 +90,17 @@ function coffee(g) {
   add(g, cyl(0.038, 0.038, 0.004, 28), brew, x + 0.24, TOP + 0.096, z + 0.02, false);
   // Chaleira de bico fino
   const k = new T.Group();
-  k.position.set(0.82, TOP, z + 0.06); k.rotation.y = 0.35;
+  k.position.set(kx, TOP, z + 0.06); k.rotation.y = 0.35;
   g.add(k);
   add(k, cyl(0.06, 0.085, 0.14, 36), steel, 0, 0.07, 0);
   add(k, cyl(0.05, 0.058, 0.016, 30), std('#151516', 0.5), 0, 0.148, 0);
   add(k, ball(0.013), std('#151516', 0.5), 0, 0.166, 0);
   add(k, tube([[0.07, 0.035, 0], [0.12, 0.05, 0], [0.115, 0.12, 0], [0.15, 0.155, 0], [0.175, 0.15, 0]], 0.0075, 30, 8), steel);
   add(k, tube([[-0.055, 0.13, 0], [-0.12, 0.14, 0], [-0.125, 0.06, 0], [-0.085, 0.03, 0]], 0.009, 24, 8), std('#151516', 0.5));
-  [[x, z, 0.16], [x + 0.24, z + 0.02, 0.11], [0.82, z + 0.06, 0.24]].forEach(([a, b, s]) => contact(g, a, b, s, s, 0.6, TOP + 0.002));
+  [[x, z, 0.16], [x + 0.24, z + 0.02, 0.11], [kx, z + 0.06, 0.24]].forEach(([a, b, s]) => contact(g, a, b, s, s, 0.6, TOP + 0.002));
 
   // De onde sai o vapor: coador, xícara e chaleira.
-  return [[x, TOP + 0.2, z, 1], [x + 0.24, TOP + 0.1, z + 0.02, 0.8], [0.97, TOP + 0.15, z, 0.6]];
+  return [[x, TOP + 0.2, z, 1], [x + 0.24, TOP + 0.1, z + 0.02, 0.8], [kx + 0.15, TOP + 0.15, z, 0.6]];
 }
 
 // Fone de DJ largado no balcão.
@@ -145,7 +145,8 @@ export function buildBar(scene) {
   add(g, box(3.9, 0.03, 0.02), std('#1a1a1a', 0.8), -0.1, 0.93, -1.515, false);
   add(g, box(3.96, 0.03, 0.4), std('#e6e5e1', 0.5), -0.1, 0.985, -1.7);
 
-  const decks = [deck(g, -1.72, hits), deck(g, -0.86, hits)], leds = mixer(g, -1.29), cups = coffee(g);
-  headphones(g, -0.42, 0.1);
+  // Toca-discos na ponta perto da câmera; o café coado fica na outra ponta.
+  const decks = [deck(g, 0.55, hits), deck(g, 1.41, hits)], leds = mixer(g, 0.98), cups = coffee(g);
+  headphones(g, 2.05, 0.12);
   return { hits, decks, leds, cups };
 }

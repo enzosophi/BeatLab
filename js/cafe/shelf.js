@@ -2,9 +2,12 @@
 import { T, std, add, box, cyl, random } from './three.js';
 import { STYLES } from '../data/styles/index.js';
 import { coverSVG, inks } from '../ui/covers.js';
-import { vinyl, spine } from './textures.js';
+import { vinyl, spine, wood } from './textures.js';
+import { contact } from './room.js';
 
-const X0 = -2.02, GAP = 0.385, SIZE = 0.335, LEDGE = 1.23, WALL = -1.9;
+const SIZE = 0.31, WALL = -1.9, TOP = 1.02;
+// Caixote de discos em cima do balcão, virado para quem está atrás dele (a câmera).
+export const BIN = { x: -0.75, z: 0.1, turn: 1.38 };
 
 // Transforma a capa (SVG) em textura, com a faixa do nome igual à do card.
 async function coverTexture(i, s) {
@@ -27,11 +30,9 @@ export function buildShelf(scene) {
   scene.add(g);
   const len = 3.6, cx = -0.48;
 
-  // Trilhos na parede e as duas prateleiras.
+  // Trilhos na parede e a prateleira das lombadas.
   for (let i = 0; i < 6; i++) add(g, box(0.028, 1.28, 0.02), metal, cx - 1.65 + i * 0.66, 1.72, WALL + 0.012);
   add(g, box(len, 0.02, 0.3), white, cx, 1.7, WALL + 0.15);
-  add(g, box(len, 0.018, 0.13), white, cx, LEDGE - 0.01, WALL + 0.085);
-  add(g, box(len, 0.03, 0.012), white, cx, LEDGE + 0.012, WALL + 0.148);
 
   // Lombadas: um único desenho repetido centenas de vezes, para ficar leve.
   const cols = ['#e9e4d8', '#d8d2c4', '#f2efe8', '#c8bfae', '#a9a294', '#6e6a63', '#3a3835', '#23211f', '#8d5a45', '#a8423a', '#c98a4b', '#5f7d86', '#39566b', '#7a8d6a', '#d6b8ac', '#b7a1b5'];
@@ -51,11 +52,23 @@ export function buildShelf(scene) {
   m.castShadow = m.receiveShadow = true;
   g.add(m);
 
+  // Expositor em degraus, como nas lojas de disco: cada capa fica um degrau acima da da frente,
+  // então a faixa com o nome de todas aparece e dá para apontar qualquer uma.
+  const bin = new T.Group(), crate = std('#c9955c', 1, 0, wood(1, 0.4));
+  bin.position.set(BIN.x, TOP, BIN.z);
+  bin.rotation.y = BIN.turn;
+  g.add(bin);
+  const W = 0.36, STEP = 0.045, DEEP = 0.036, t = 0.012, discs = STYLES.length, D = discs * DEEP + 0.03;
+  const zOf = i => D / 2 - 0.03 - i * DEEP, yOf = i => t + i * STEP;
+  add(bin, box(W, t, D), crate, 0, t / 2, 0);
+  for (let i = 1; i < discs; i++) add(bin, box(W, yOf(i) - t, DEEP), crate, 0, t + (yOf(i) - t) / 2, zOf(i) - 0.004);
+  contact(g, BIN.x, BIN.z, 0.42, D + 0.04, 0.7, TOP + 0.002);
+
   const geo = box(SIZE, SIZE, 0.008), edge = std('#d9d5cc', 0.8);
   const covers = STYLES.map((s, i) => {
     const front = std('#ffffff', 0.6);
-    const mesh = add(g, geo, [edge, edge, edge, edge, front, edge], X0 + i * GAP, LEDGE + SIZE / 2, WALL + 0.11);
-    mesh.rotation.x = -0.14;
+    const mesh = add(bin, geo, [edge, edge, edge, edge, front, edge], 0, yOf(i) + SIZE / 2, zOf(i) + 0.012);
+    mesh.rotation.x = -0.08;
     mesh.userData = { i, home: mesh.position.clone(), lift: 0 };
     hits.push(mesh);
     return mesh;
@@ -67,7 +80,7 @@ export function buildShelf(scene) {
       covers[i].material[4].needsUpdate = true;
     })));
 
-  // O disco que voa da parede até o prato.
+  // O disco que voa do caixote até o prato.
   const fly = add(g, cyl(0.152, 0.152, 0.004, 64), [std('#0b0b0c', 0.4), std('#ffffff', 0.35), std('#0b0b0c', 0.4)]);
   fly.visible = false;
 
