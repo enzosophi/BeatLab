@@ -7,6 +7,7 @@ import { buildLight, mirrorFloor } from './light.js';
 import { createLens } from './lens.js';
 import { graniteDetail } from './textures.js';
 import { createWalker } from './walk.js';
+import { mergeStatic } from './merge.js';
 import { createParticles } from './particles.js';
 import { buildEaster } from './easter.js';
 import { buildRoom, sway, swayAmp } from './room.js';
@@ -18,6 +19,7 @@ let lite = false; // computador sem placa de vídeo: quase uma foto, para não a
 const still = () => lite || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export function createScene(canvas, { onPick, onHover, onDeck }) {
+  let merged = null;
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -94,6 +96,13 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   });
   bar.decks[1].rec.material[1].map = shelf.label(5);
   const spark = createParticles(scene, { disc: V(deckX, TOP + 0.1, deckZ), cups: bar.cups, cones: room.cones });
+  // O que se mexe, muda de cor ou recebe clique fica de fora da junção dos objetos parados.
+  const keep = o => o && (o.userData.keep = true);
+  bar.decks.forEach(d => [d.plate, d.rec, d.light, d.arm].forEach(keep));
+  bar.leds.forEach(l => keep(l.m));
+  shelf.covers.forEach(keep); keep(shelf.fly);
+  [...shelf.hits, ...bar.hits, ...egg.hits].forEach(o => { keep(o); keep(o.parent !== scene && o.userData.egg ? o.parent : null); });
+  merged = new URLSearchParams(location.search).has('semjuntar') ? null : mergeStatic(scene); // ?semjuntar desliga, para comparar
   const tint = () => { const k = inks(style()); spark.ink(k.a, k.b, k.deep); };
   on('style', tint);
   tint();
@@ -266,6 +275,6 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
       if (running) go(homePose(), 1300); else { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); }
     },
     render() { tick(performance.now(), 0.016, isPlaying()); draw(); },
-    pose, scene, egg, walker, // usados nos testes
+    pose, scene, egg, walker, merged: () => merged, // usados nos testes
   };
 }
