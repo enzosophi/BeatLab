@@ -64,10 +64,11 @@ export function buildShelf(scene) {
   for (let i = 1; i < discs; i++) add(bin, box(W, yOf(i) - t, DEEP), crate, 0, t + (yOf(i) - t) / 2, zOf(i) - 0.004);
   contact(g, BIN.x, BIN.z, 0.42, D + 0.04, 0.7, TOP + 0.002);
 
-  const geo = box(SIZE, SIZE, 0.008), edge = std('#d9d5cc', 0.8);
+  const geo = box(SIZE, SIZE, 0.008).translate(0, SIZE / 2, 0), edge = std('#d9d5cc', 0.8); // origem na borda de baixo
   const covers = STYLES.map((s, i) => {
-    const front = std('#ffffff', 0.6);
-    const mesh = add(bin, geo, [edge, edge, edge, edge, front, edge], 0, yOf(i) + SIZE / 2, zOf(i) + 0.012);
+    const front = std('#ffffff', 0.6, 0, { emissive: '#ffffff', emissiveIntensity: 0 });
+    // Apoiada no degrau, encostada na de trás (inclinada para trás, girando pela borda de baixo).
+    const mesh = add(bin, geo, [edge, edge, edge, edge, front, edge], 0, yOf(i) + 0.002, zOf(i) + 0.008);
     mesh.rotation.x = -0.08;
     mesh.userData = { i, home: mesh.position.clone(), lift: 0 };
     hits.push(mesh);

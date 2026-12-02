@@ -112,8 +112,12 @@ export function headphones(g, x, z) {
   add(h, tube(arc, 0.016, 48, 12), soft).scale.z = 1.8;
   add(h, tube(arc.map(([a, b, c]) => [a * 1.06, b + 0.012, c]), 0.005, 48, 8), black).scale.z = 2.2;
   [-1, 1].forEach(s => add(h, box(0.012, 0.05, 0.03), black, s * 0.1, cy + 0.04, 0));
-  // Deitado de costas: a tiara encosta no balcão e as conchas ficam de lado.
-  h.rotation.set(-Math.PI / 2 + 0.25, 0.6, 0);
-  h.position.set(x, 1.02 + 0.05, z);
+  // Deitado de costas (tiara virada para trás), girado um pouco no balcão. A altura sai da caixa que envolve
+  // o fone: o ponto mais baixo encosta exatamente no tampo, sem afundar nem flutuar.
+  h.rotation.order = 'YXZ';
+  h.rotation.set(-Math.PI / 2, 0.6, 0);
+  h.position.set(x, 1.02, z);
+  h.updateMatrixWorld(true);
+  h.position.y += 1.02 - new T.Box3().setFromObject(h).min.y;
   contact(g, x, z, 0.3, 0.26, 0.6, 1.022);
 }

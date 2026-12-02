@@ -182,18 +182,27 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   });
 
   const off = new T.Color('#1c1d1f');
-  let running = false, last = 0, began = 0, slow = 0, ratio = lite ? 0.5 : Math.min(devicePixelRatio, 1.75);
+  let running = false, last = 0, began = 0, ratio = lite ? 0.5 : Math.min(devicePixelRatio, 1.75);
+  const BEST = ratio, FLOOR = Math.min(BEST, 0.85); // nunca desce abaixo disto: abaixo a imagem fica borrada
+  let win = { t: 0, n: 0 }; // janela de 2 s para medir a média, em vez de reagir a cada engasgo
   function frame(now) {
     if (!running) return;
     if (lite) setTimeout(() => requestAnimationFrame(frame), 1500); else requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0.016), playing = isPlaying();
     // Computador sem fôlego: baixa a resolução aos poucos.
-    slow = now - last > 34 ? slow + Math.min(12, (now - last) / 34) : Math.max(0, slow - 1);
     last = now;
-    if (now - began < 2500) slow = 0; // os primeiros quadros sempre engasgam
-    if (slow > 25 && mirror.on) { mirror.on = false; slow = 0; } // primeiro abre mão do reflexo, depois da resolução
-    else if (slow > 25 && ratio > 0.4) { ratio = Math.max(0.4, ratio * 0.75); slow = 0; fit(); }
-    else if (slow > 50 && !lite) { lite = true; spark.show(false); if (trip) trip.ms = 1; if (flight) flight.t0 = 0; }
+    // Qualidade automática: a cada 2 s olha a média. Abaixo de ~22 quadros por segundo, baixa um pouco a resolução
+    // (até FLOOR); acima de ~45, volta a subir. Os primeiros segundos (carregando) não contam, nem a aba escondida.
+    if (now - began > 3000 && !lite && !document.hidden) {
+      if (!win.t) win = { t: now, n: 0 };
+      win.n++;
+      if (now - win.t > 2000) {
+        const fps = (win.n * 1000) / (now - win.t);
+        win = { t: 0, n: 0 };
+        if (fps < 22 && ratio > FLOOR) { ratio = Math.max(FLOOR, ratio * 0.85); fit(); }
+        else if (fps > 45 && ratio < BEST) { ratio = Math.min(BEST, ratio / 0.85); fit(); }
+      }
+    }
     tick(now, dt, playing);
     draw();
   }
@@ -220,11 +229,12 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
       d.light.material.color.set(!i && playing ? '#5ff7e6' : '#123b38'); // anel de LED da jog
     });
     shelf.covers.forEach(c => {
-      const u = c.userData, to = u === hover ? 1 : u.i === state.si ? 0.55 : 0;
+      const u = c.userData, to = u === hover ? 1 : u.i === state.si ? 0.45 : 0;
       u.lift += (to - u.lift) * (1 - Math.exp(-dt * 10));
-      // Disco apontado (ou o do gênero atual) sobe um pouco no expositor.
-      c.position.set(u.home.x, u.home.y + u.lift * 0.09, u.home.z + u.lift * 0.05);
-      c.rotation.x = -0.08 + u.lift * 0.08;
+      // A capa apontada (ou a do gênero atual) acende; ela continua apoiada no degrau.
+      const face = c.material[4];
+      if (face.map && face.emissiveMap !== face.map) { face.emissiveMap = face.map; face.needsUpdate = true; }
+      face.emissiveIntensity = u.lift * 0.45;
     });
     if (flight) {
       const k = Math.min(1, (now - flight.t0) / 1250), e = ease(k), f = shelf.fly;
@@ -263,7 +273,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   return {
     // Prepara os materiais em segundo plano, para a tela não travar ao abrir.
     ready: shelf.ready.then(() => { renderer.setRenderTarget(lens.rt); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); return p; }), arrive, dive, play, setRecord, refresh: shelf.refresh, busy: () => !!trip,
-    run() { running = true; resize(); shadows(); last = began = performance.now(); requestAnimationFrame(frame); },
+    run() { running = true; resize(); shadows(); last = began = performance.now(); win = { t: 0, n: 0 }; requestAnimationFrame(frame); },
     pause() { running = false; },
     shot: () => shot,
     setShot(name) {
