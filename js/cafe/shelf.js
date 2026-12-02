@@ -7,7 +7,7 @@ import { contact } from './room.js';
 
 const SIZE = 0.31, WALL = -1.9, TOP = 1.02;
 // Caixote de discos em cima do balcão, virado para quem está atrás dele (a câmera).
-export const BIN = { x: -0.75, z: 0.1, turn: 1.38 };
+export const BIN = { x: -0.75, z: 0.12, turn: 0 }; // de frente para o salão
 
 // Transforma a capa (SVG) em textura, com a faixa do nome igual à do card.
 async function coverTexture(i, s) {

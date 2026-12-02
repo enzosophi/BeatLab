@@ -66,7 +66,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     const [p, l] = SHOTS[shot][cam.aspect < 0.9 ? 'tall' : 'wide'];
     return { p: V(...p), l: V(...l) };
   };
-  const deckX = 0.6; // centro do prato do primeiro toca-discos
+  const deckX = 0.68, deckZ = 0.06; // centro da jog da esquerda (vista do salão) da controladora
   const go = (to, ms, via) => new Promise(done => {
     if (still() || !ms) { pose.p.copy(to.p); pose.l.copy(to.l); trip = null; return done(); }
     trip = { t0: performance.now(), ms, p0: pose.p.clone(), l0: pose.l.clone(), to, via, done };
@@ -75,8 +75,8 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   // Mergulho no disco: sobe em cima do prato e desce até o selo encher a tela.
   const dive = async () => {
     aim = { x: 0, y: 0 };
-    await go({ p: V(deckX, TOP + 0.75, 0.5), l: V(deckX, TOP + 0.12, 0.02) }, 1500);
-    await go({ p: V(deckX, TOP + 0.21, 0.03), l: V(deckX, TOP + 0.1, 0.021) }, 900);
+    await go({ p: V(deckX, TOP + 0.75, 0.5), l: V(deckX, TOP + 0.07, deckZ) }, 1500);
+    await go({ p: V(deckX, TOP + 0.17, deckZ + 0.01), l: V(deckX, TOP + 0.06, deckZ + 0.001) }, 900);
   };
 
   // ---- disco: sai da capa, voa até o prato
@@ -91,7 +91,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     flight = { t0: performance.now(), from: shelf.covers[i].getWorldPosition(V()), i, done };
   });
   bar.decks[1].rec.material[1].map = shelf.label(5);
-  const spark = createParticles(scene, { disc: V(deckX, TOP + 0.15, 0.02), cups: bar.cups, cones: room.cones });
+  const spark = createParticles(scene, { disc: V(deckX, TOP + 0.1, deckZ), cups: bar.cups, cones: room.cones });
   const tint = () => { const k = inks(style()); spark.ink(k.a, k.b, k.deep); };
   on('style', tint);
   tint();
@@ -100,7 +100,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   if (/swiftshader|llvmpipe|basic render|software/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '')) {
     lite = true; mirror.on = false; spark.show(false);
   }
-  const landing = V(deckX, TOP + 0.142, 0.02);
+  const landing = V(deckX, TOP + 0.087, deckZ);
 
   // ---- ponteiro
   const ray = new T.Raycaster(), pt = new T.Vector2(), hits = [...shelf.hits, ...bar.hits, ...egg.hits];
@@ -198,7 +198,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     bar.decks.forEach((d, i) => {
       const to = !i && playing && !flight ? -0.62 : 0;
       d.arm.rotation.y += (to - d.arm.rotation.y) * (1 - Math.exp(-dt * 5));
-      d.light.material.color.set(!i && playing ? '#ff4a2e' : '#4a1a12');
+      d.light.material.color.set(!i && playing ? '#5ff7e6' : '#123b38'); // anel de LED da jog
     });
     shelf.covers.forEach(c => {
       const u = c.userData, to = u === hover ? 1 : u.i === state.si ? 0.55 : 0;

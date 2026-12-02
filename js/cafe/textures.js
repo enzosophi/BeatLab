@@ -132,6 +132,33 @@ export const wood = once(() => {
   return { map, normalMap: normalMap(ht, w, h, 1.4), roughnessMap: grayMap(ro, w, h) };
 });
 
+// Carvalho claro de veio reto, como a amostra: fibras finíssimas e retas, tom de mel com faixas suaves, acetinado.
+// As fibras correm na horizontal da imagem (ao longo de u).
+export const oak = once(() => {
+  const S = 1024, N = S * S, fine = field(S, S, 2, 420, 2, 131), mid = field(S, S, 3, 70, 3, 133), tone = field(S, S, 3, 6, 3, 135), ht = new Float32Array(N), ro = new Float32Array(N);
+  const map = tex(paint(S, S, (i, x, y, c) => {
+    const k = 0.9 + (mid[i] - 0.5) * 0.2 + (fine[i] - 0.5) * 0.16 + (tone[i] - 0.5) * 0.12 + (Math.random() - 0.5) * 0.03;
+    ht[i] = fine[i] * 0.6 + mid[i] * 0.4;
+    ro[i] = 0.4 + (fine[i] - 0.5) * 0.12 + (1 - tone[i]) * 0.06;
+    c[0] = 196 * k; c[1] = 152 * k; c[2] = 106 * k;
+  }));
+  return { map, normalMap: normalMap(ht, S, S, 1.2), roughnessMap: grayMap(ro, S, S) };
+});
+
+// Concreto liso (polido), como a amostra: cinza neutro com manchas suaves, marcas leves da desempenadeira
+// e um brilho fosco que varia. Um quadro cobre uns 2 m.
+export const smoothConcrete = once(() => {
+  const S = 1024, N = S * S, cloud = field(S, S, 4, 4, 5, 141), blot = field(S, S, 10, 10, 3, 143), swirl = field(S, S, 16, 5, 3, 145), ht = new Float32Array(N), ro = new Float32Array(N);
+  const map = tex(paint(S, S, (i, x, y, c) => {
+    const trowel = smooth(0.4, 0.5, swirl[i]) * (1 - smooth(0.5, 0.62, swirl[i])); // marcas largas e bem suaves
+    const k = 182 + (cloud[i] - 0.5) * 30 + (blot[i] - 0.5) * 12 - trowel * 4 + (Math.random() - 0.5) * 4;
+    ht[i] = cloud[i] * 0.3 + blot[i] * 0.2 + trowel * 0.05;
+    ro[i] = 0.38 + (blot[i] - 0.5) * 0.3 + (cloud[i] - 0.5) * 0.1;
+    c[0] = k; c[1] = k * 0.995; c[2] = k * 0.99;
+  }));
+  return { map, normalMap: normalMap(ht, S, S, 0.8), roughnessMap: grayMap(ro, S, S) };
+});
+
 // Metal escovado: riscos na vertical que espalham o brilho.
 export const brushed = once(() => {
   const w = 512, h = 256, a = field(w, h, 170, 2, 2, 61), b = field(w, h, 9, 4, 2, 63), ro = a.map((v, i) => 0.24 + (v - 0.5) * 0.42 + (b[i] - 0.5) * 0.12);

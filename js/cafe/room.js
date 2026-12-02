@@ -1,7 +1,7 @@
 // A sala: piso de granito, paredes brancas, mármore ao fundo, mezanino de ripas, coluna, caixas de som,
 // plantas, pendentes e a área de mesas. Medidas em metros; o balcão fica na origem e a câmera olha de +z.
 import { T, std, add, box, cyl, ball, rbox, tube, random } from './three.js';
-import { marble, granite, plaster, wood, brushed, weave, concrete, blob } from './textures.js';
+import { marble, granite, plaster, wood, brushed, weave, concrete, smoothConcrete, blob } from './textures.js';
 import { plant } from './plants.js';
 import { speaker, pendant, downlight } from './fixtures.js';
 import { facade } from './facade.js';
@@ -74,8 +74,8 @@ export function buildRoom(scene) {
   });
 
   // Coluna de metal e fachada de vidro à esquerda.
-  add(g, cyl(0.46, 0.46, 7, 48), std('#d2d5d7', 1, 0.55, { ...brushed(3, 2), normalScale: new T.Vector2(0.3, 0.3), envMapIntensity: 1.3 }), -7.3, 3.5, 1.2);
-  add(g, cyl(0.465, 0.465, 0.012, 48), std('#55585a', 0.5, 0.6), -7.3, 2.5, 1.2, false);
+  add(g, cyl(0.46, 0.46, 7, 48), std('#ffffff', 1, 0, { ...smoothConcrete(1.4, 3.4), normalScale: new T.Vector2(0.5, 0.5) }), -7.3, 3.5, 1.2);
+  add(g, cyl(0.463, 0.463, 0.01, 48), std('#6d6c6a', 0.8), -7.3, 2.5, 1.2, false); // junta da fôrma
   contact(g, -7.3, 1.2, 1.2, 1.2, 0.7);
   // As duas fachadas de vidro: a da esquerda (do mármore até a esquina) e a da frente, com a porta de entrada.
   facade(g, { at: [-10.4, 0, -6.15], turn: -Math.PI / 2, len: 15.15, seed: 3 });
