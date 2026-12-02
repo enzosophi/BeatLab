@@ -36,15 +36,33 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   // ---- câmera: pose atual + leve olhar seguindo o ponteiro
   const V = (...a) => new T.Vector3(...a), pose = { p: V(), l: V() };
   let trip = null, look = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
-  // Duas câmeras. Ambiente: na ponta do balcão, olhando ao longo dele, com os toca-discos na frente e o salão
-  // (mezanino, caixas, mármore) ao fundo. Balcão: atrás dele, no lugar do DJ, olhando de perto os toca-discos e o
-  // expositor de discos. Em tela em pé, as duas sobem e recuam um pouco para caber mais.
+  // Câmeras. Ambiente: na ponta do balcão, olhando o salão. Balcão: no lugar do DJ, de perto. Frente: do salão,
+  // de frente para o balcão e a parede de discos. Livre: gira, aproxima e desloca com o mouse (ou o dedo).
+  // Em tela em pé, todas sobem e recuam um pouco para caber mais.
   let shot = 'ambiente';
   const SHOTS = {
     ambiente: { wide: [[2.85, 1.75, 0.7], [-5, 0.95, -2]], tall: [[3.0, 1.85, 0.75], [-4.2, 0.85, -1.6]] },
     balcao: { wide: [[1.95, 1.62, -1.05], [-0.25, 1.02, 0.3]], tall: [[2.15, 1.85, -1.2], [-0.1, 0.95, 0.35]] },
+    frente: { wide: [[0.1, 1.7, 4.4], [0.1, 1.3, -1.4]], tall: [[0.2, 1.9, 6.6], [0.2, 1.3, -1.4]] },
+  };
+  // Câmera livre: órbita em volta de um ponto (alvo), com distância, giro e inclinação.
+  const orbit = { yaw: 0, pitch: 0.2, dist: 6, target: V() };
+  const fromPose = () => {
+    const d = pose.p.clone().sub(pose.l);
+    orbit.target.copy(pose.l); orbit.dist = Math.min(14, Math.max(0.6, d.length()));
+    orbit.yaw = Math.atan2(d.x, d.z); orbit.pitch = Math.asin(Math.max(-1, Math.min(1, d.y / d.length())));
+  };
+  const toPose = () => {
+    const c = Math.cos(orbit.pitch), t = orbit.target;
+    pose.l.copy(t);
+    pose.p.set(t.x + Math.sin(orbit.yaw) * c * orbit.dist, t.y + Math.sin(orbit.pitch) * orbit.dist, t.z + Math.cos(orbit.yaw) * c * orbit.dist);
+    // Fica dentro do salão: não atravessa vidro, paredes, forro nem o andar de cima do mezanino.
+    const p = pose.p;
+    p.x = Math.max(-10.1, Math.min(7.3, p.x)); p.z = Math.max(-5.9, Math.min(8.7, p.z));
+    p.y = Math.max(0.2, Math.min(p.x < -2.8 && p.z < -0.8 ? 3.15 : 6.7, p.y));
   };
   const homePose = () => {
+    if (shot === 'livre') return { p: pose.p.clone(), l: pose.l.clone() };
     const [p, l] = SHOTS[shot][cam.aspect < 0.9 ? 'tall' : 'wide'];
     return { p: V(...p), l: V(...l) };
   };
@@ -93,14 +111,41 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     ray.setFromCamera(pt, cam);
     return ray.intersectObjects(hits, false)[0]?.object.userData || null;
   };
+  // Câmera livre: arrastar gira, botão direito (ou Shift) desloca, roda aproxima. Toque: um dedo gira.
+  let drag = null;
+  canvas.addEventListener('contextmenu', e => shot === 'livre' && e.preventDefault());
   canvas.addEventListener('pointermove', e => {
+    if (shot === 'livre' && drag && !trip) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY;
+      if (drag.pan) {
+        const k = orbit.dist * 0.0016, right = V(Math.cos(orbit.yaw), 0, -Math.sin(orbit.yaw));
+        orbit.target.addScaledVector(right, -dx * k);
+        orbit.target.y = Math.max(0.1, Math.min(6.5, orbit.target.y + dy * k));
+      } else {
+        orbit.yaw -= dx * 0.006;
+        orbit.pitch = Math.max(-0.35, Math.min(1.45, orbit.pitch + dy * 0.005));
+      }
+      toPose();
+      return;
+    }
     if (trip) return;
     aim = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 };
     const h = pick(e);
     if (h !== hover) { hover = h; canvas.style.cursor = h ? 'pointer' : ''; onHover(h && 'i' in h ? h.i : null); }
   });
   canvas.addEventListener('pointerleave', () => { hover = null; aim = { x: 0, y: 0 }; onHover(null); });
-  canvas.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
+  canvas.addEventListener('pointerdown', e => {
+    down = [e.clientX, e.clientY];
+    if (shot === 'livre') { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); }
+  });
+  addEventListener('pointerup', () => (drag = null));
+  canvas.addEventListener('wheel', e => {
+    if (shot !== 'livre') return;
+    e.preventDefault();
+    orbit.dist = Math.min(14, Math.max(0.6, orbit.dist * Math.exp(e.deltaY * 0.001)));
+    toPose();
+  }, { passive: false });
   canvas.addEventListener('pointerup', e => {
     if (!down || trip || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return;
     const h = pick(e);
@@ -142,7 +187,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
       pose.p.lerpVectors(trip.p0, trip.to.p, e); pose.l.lerpVectors(trip.l0, trip.to.l, e);
       if (k === 1) { const d = trip.done; trip = null; d(); }
     }
-    const soft = 1 - Math.exp(-dt * 4), free = still() ? 0 : 1;
+    const soft = 1 - Math.exp(-dt * 4), free = still() || shot === 'livre' ? 0 : 1;
     look.x += ((trip ? 0 : aim.x) - look.x) * soft; look.y += ((trip ? 0 : aim.y) - look.y) * soft;
     const reach = Math.min(1, pose.p.distanceTo(pose.l) / 6) * free;
     cam.position.copy(pose.p).add(V(look.x * 0.75 * reach, -look.y * 0.3 * reach, 0));
@@ -202,7 +247,12 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     run() { running = true; resize(); shadows(); last = began = performance.now(); requestAnimationFrame(frame); },
     pause() { running = false; },
     shot: () => shot,
-    setShot(name) { if (!SHOTS[name] || name === shot) return; shot = name; if (running) go(homePose(), 1300); else { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); } },
+    setShot(name) {
+      if (name === shot || !(SHOTS[name] || name === 'livre')) return;
+      shot = name;
+      if (name === 'livre') { trip = null; fromPose(); return; } // começa de onde a câmera está
+      if (running) go(homePose(), 1300); else { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); }
+    },
     render() { tick(performance.now(), 0.016, isPlaying()); draw(); },
     pose, scene, egg, // usados nos testes
   };

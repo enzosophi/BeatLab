@@ -1,9 +1,10 @@
 // A sala: piso de granito, paredes brancas, mármore ao fundo, mezanino de ripas, coluna, caixas de som,
 // plantas, pendentes e a área de mesas. Medidas em metros; o balcão fica na origem e a câmera olha de +z.
 import { T, std, add, box, cyl, ball, rbox, tube, random } from './three.js';
-import { marble, granite, plaster, wood, brushed, weave, concrete, outside, blob } from './textures.js';
+import { marble, granite, plaster, wood, brushed, weave, concrete, blob } from './textures.js';
 import { plant } from './plants.js';
 import { speaker, pendant, downlight } from './fixtures.js';
+import { facade } from './facade.js';
 export { sway, swayAmp } from './plants.js';
 import { rescale } from './noise.js';
 
@@ -25,7 +26,7 @@ export function buildRoom(scene) {
   const white = std('#ffffff', 0.9, 0, { ...plaster(3, 3), normalScale: new T.Vector2(0.35, 0.35) }), ceil = std('#f3f2ee', 0.95, 0, { emissive: '#f3efe6', emissiveIntensity: 0.42 }), dark = std('#1b1c1e', 0.9), base = std('#3a3b3d', 0.7);
 
   // Piso, com a linha em círculo gravada na pedra.
-  const floor = add(g, new T.PlaneGeometry(28, 24), std('#ffffff', 1, 0, { ...granite(7.78, 6.67), envMapIntensity: 0.35 }), -3, 0, 2, false);
+  const floor = add(g, new T.PlaneGeometry(18, 15.2), std('#ffffff', 1, 0, { ...granite(5, 4.22), envMapIntensity: 0.35 }), -1.4, 0, 1.45, false);
   floor.rotation.x = -Math.PI / 2;
   const ring = add(g, new T.RingGeometry(2.28, 2.295, 96), std('#4a4a4c', 0.9), -2.1, 0.003, 2.7, false);
   ring.rotation.x = -Math.PI / 2;
@@ -73,12 +74,12 @@ export function buildRoom(scene) {
   });
 
   // Coluna de metal e fachada de vidro à esquerda.
-  add(g, cyl(0.46, 0.46, 7, 48), std('#b4b7b9', 1, 0.9, { ...brushed(3, 2), normalScale: new T.Vector2(0.4, 0.4) }), -7.3, 3.5, 1.2);
+  add(g, cyl(0.46, 0.46, 7, 48), std('#d2d5d7', 1, 0.55, { ...brushed(3, 2), normalScale: new T.Vector2(0.3, 0.3), envMapIntensity: 1.3 }), -7.3, 3.5, 1.2);
   add(g, cyl(0.465, 0.465, 0.012, 48), std('#55585a', 0.5, 0.6), -7.3, 2.5, 1.2, false);
   contact(g, -7.3, 1.2, 1.2, 1.2, 0.7);
-  add(g, new T.PlaneGeometry(18, 7), new T.MeshBasicMaterial({ map: outside(), color: new T.Color(1.15, 1.15, 1.15) }), -10.6, 3.5, 3, false).rotation.y = Math.PI / 2;
-  for (let i = 0; i < 8; i++) add(g, box(0.1, 7, 0.07), std('#6c7073', 0.5, 0.6), -10.4, 3.5, -5 + i * 2.1);
-  [1.1, 3.4, 5.6].forEach(y => add(g, box(0.08, 0.06, 16), std('#6c7073', 0.5, 0.6), -10.4, y, 2.5));
+  // As duas fachadas de vidro: a da esquerda (do mármore até a esquina) e a da frente, com a porta de entrada.
+  facade(g, { at: [-10.4, 0, -6.15], turn: -Math.PI / 2, len: 15.15, seed: 3 });
+  facade(g, { at: [-10.4, 0, 9], len: 18, doors: [6.2], seed: 8 });
 
   // Som: duas torres, o rack e o tapete entre elas.
   const rug = add(g, new T.PlaneGeometry(2.6, 1.5), std('#7a706a', 1, 0, weave(26, 15)), -4.6, 0.006, -3.9, false);
@@ -116,7 +117,28 @@ export function buildRoom(scene) {
 
   // Vasos de formas diferentes; a planta de folha grande fica longe da caixa de som para não atravessá-la.
   plant(g, -9.6, -4.4, 1.05, 'copa', rnd, 'alto'); plant(g, -6.4, -5.5, 1.1, 'copa', rnd, 'cilindro'); plant(g, -9.3, -1.4, 0.95, 'folha', rnd, 'bola');
-  plant(g, -3.05, -0.95, 0.95, 'copa', rnd, 'alto'); plant(g, -7.05, -4.85, 0.8, 'folha', rnd, 'bola'); plant(g, 4.15, 0.75, 1.0, 'folha', rnd, 'cilindro');
+  plant(g, -3.05, -0.95, 0.95, 'copa', rnd, 'alto'); plant(g, -7.05, -4.85, 0.8, 'folha', rnd, 'bola'); 
+
+  // Parede da direita, como a de mármore do café de Kyoto: placas altas com frisos escuros, rodapé recuado,
+  // uma fileira de plantas em vasos variados, um degrau baixo de granito escuro e spots que lavam o mármore.
+  const RX = 7.45, PW = 1.2, PH = 4.4;
+  for (let i = 0; i < 7; i++) {
+    const t = mb.map.clone(); t.repeat.set(0.3, 1.1); t.offset.set(0.13 + i * 0.3, 0.05); t.needsUpdate = true;
+    const p = add(g, box(0.05, PH, PW - 0.012), std('#ffffff', 0.22, 0, { map: t }), RX - 0.025, 0.08 + PH / 2, 0.15 + i * PW + PW / 2);
+    p.receiveShadow = true;
+  }
+  add(g, box(0.02, PH, PW * 7), std('#2b2a28', 0.8), RX - 0.006, 0.08 + PH / 2, 0.15 + PW * 3.5, false); // os frisos (fundo escuro entre as placas)
+  add(g, box(0.06, 0.08, PW * 7), base, RX - 0.03, 0.04, 0.15 + PW * 3.5, false);
+  add(g, box(0.9, 0.12, 1.6), std('#5c5c5e', 0.55, 0, rescale(granite(1, 1), 0.3, 0.5)), RX - 0.45, 0.06, 7.7);
+  contact(g, RX - 0.45, 7.7, 1.1, 1.7, 0.5);
+  [[1.4, 'copa', 'cilindro', 1.45], [3.1, 'folha', 'bola', 1.25], [4.8, 'copa', 'alto', 1.3], [6.4, 'folha', 'cilindro', 1.35]].forEach(([z, kind, vase, k]) => plant(g, RX - 0.8, z, k, kind, rnd, vase));
+  [1.2, 3.6, 6].forEach(z => {
+    downlight(g, RX - 0.7, 6.95, z);
+    const s = new T.SpotLight('#ffe2b8', 30, 8, 0.33, 0.55, 1.2);
+    s.position.set(RX - 0.45, 6.9, z); s.target.position.set(RX, 2.6, z);
+    g.add(s, s.target);
+  });
+  contact(g, RX - 0.15, 4.3, 0.5, 8.6, 0.35);
 
   // Cantos: escurece o encontro do piso com as paredes.
   contact(g, 0.4, -1.95, 7.2, 1.2, 0.5); contact(g, -6.5, -6, 7.6, 1, 0.45); contact(g, 5.5, -0.3, 4.6, 0.9, 0.4);
