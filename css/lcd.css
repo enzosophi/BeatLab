@@ -1,0 +1,61 @@
+/* Visores de cristal líquido (sons e gravação) e o botão de mixer dos controles deslizantes.
+   Fonte do visor: DSEG14, de Keshikan, licença SIL Open Font License 1.1. */
+@font-face{font-family:"DSEG14";src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG14-Classic/DSEG14Classic-Regular.woff2) format("woff2");font-display:swap}
+
+.consoles{display:flex;flex-wrap:wrap;gap:12px 16px;margin-bottom:16px}
+.console{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 0 #0006}
+.console > b{font:800 13px var(--display);font-stretch:115%;color:var(--soft);writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+
+/* O vidro: fundo escuro tingido pela tinta do disco, segmentos acesos na tinta forte e os apagados bem fraquinhos. */
+.lcd{position:relative;min-width:0;padding:6px 12px 8px;border-radius:4px;cursor:pointer;user-select:none;
+  background:radial-gradient(120% 140% at 30% 0%,color-mix(in oklab,var(--a) 10%,#0b0d0c),#060707 70%);
+  box-shadow:inset 0 2px 6px #000c,inset 0 0 0 1px #ffffff12,0 1px 0 #ffffff14;color:var(--a)}
+.lcd:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.ann{display:flex;gap:10px;height:14px;font:700 10px/14px "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.08em}
+.ann i{font-style:normal;color:color-mix(in srgb,currentColor 14%,transparent)}
+.ann i.on{color:currentColor;text-shadow:0 0 6px color-mix(in srgb,currentColor 60%,transparent)}
+.ann i.red.on{color:#ff4d3d;text-shadow:0 0 8px #ff4d3daa}
+.ann i.blink.on{animation:blink 1s steps(2,jump-none) infinite}
+.seg{position:relative;font:400 22px/1.15 "DSEG14",ui-monospace,monospace;letter-spacing:.04em;white-space:pre}
+.seg .unlit{color:color-mix(in srgb,currentColor 9%,transparent)}
+.seg .txt{position:absolute;inset:0;text-shadow:0 0 8px color-mix(in srgb,currentColor 55%,transparent)}
+.seg.blink .txt{animation:blink 1s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:.15}}
+
+.lcdbtn{width:36px;min-height:44px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font-size:13px;cursor:pointer}
+.lcdbtn:hover{background:var(--cell)}
+.lcdbtn:disabled{opacity:.35;cursor:default}
+#bankMsg{flex-basis:100%;margin:-6px 0 0;font-size:13px;color:var(--soft)}
+#bankMsg:empty{display:none}
+
+/* Botão de gravar: vermelho de verdade quando está gravando, piscando quando espera o Play. */
+#rec{min-width:116px;min-height:44px;font-weight:800}
+#rec::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:9px;vertical-align:-1px;background:#ff5a4a}
+#rec[data-phase=rec]{background:#ff5a4a;border-color:#ff5a4a;color:#1c0503}
+#rec[data-phase=rec]::before{border-radius:2px;background:#1c0503}
+#rec[data-phase=armed]::before,#rec[data-phase=wait]::before{animation:blink 1s steps(2,jump-none) infinite}
+
+/* Controles deslizantes: o "pino" é a tampa de um botão giratório de mixer, com serrilhado na borda e o risco
+   que mostra a posição (só aparência: continua sendo arrastado para os lados). --rot vem de js/ui/dials.js. */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(#000a,#0000) ,var(--deck);box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff14}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--deck);box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff14}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;
+  background:
+    conic-gradient(from var(--rot,0deg),var(--a) 0 5deg,#0000 5deg 355deg,var(--a) 355deg),
+    radial-gradient(circle at 42% 34%,#7a7e86 0,#3b3e44 38%,#1f2024 62%,#0000 63%),
+    repeating-conic-gradient(#101113 0 6deg,#4a4d54 6deg 12deg);
+  box-shadow:0 3px 5px #000a,0 0 0 1px #000}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;
+  background:
+    conic-gradient(from var(--rot,0deg),var(--a) 0 5deg,#0000 5deg 355deg,var(--a) 355deg),
+    radial-gradient(circle at 42% 34%,#7a7e86 0,#3b3e44 38%,#1f2024 62%,#0000 63%),
+    repeating-conic-gradient(#101113 0 6deg,#4a4d54 6deg 12deg);
+  box-shadow:0 3px 5px #000a,0 0 0 1px #000}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 3px 5px #000a,0 0 0 1px #000,0 0 0 4px color-mix(in srgb,var(--a) 25%,transparent)}
+.lanehead input[type=range]::-webkit-slider-thumb,.rowhead input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-8px}
+.lanehead input[type=range]::-moz-range-thumb{width:22px;height:22px}
+
+/* Celular: cada visor numa linha só, sem a etiqueta deitada. */
+@media(max-width:600px){.console{width:100%;gap:6px;padding:8px}.console > b{display:none}.lcd{flex:1;padding:5px 8px 6px}.seg{font-size:15px}.ann{gap:6px;font-size:8.5px;overflow:hidden;white-space:nowrap}.ann i:not(.on){display:none}#rec{min-width:0;padding:0 10px}.lcdbtn{width:32px}}
+@media(prefers-reduced-motion:reduce){.ann i.blink.on,.seg.blink .txt,#rec::before{animation:none!important}}

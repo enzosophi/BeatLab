@@ -1,8 +1,14 @@
 // Cena do café: luz, câmera, animação e cliques. Quem mostra e esconde é js/cafe/index.js.
-import { T, box } from './three.js';
-import { state, isOn, played, onMesa, stepDur, on } from '../state.js';
+import { T } from './three.js';
+import { state, style, isOn, played, onMesa, on } from '../state.js';
 import { isPlaying } from '../audio/sequencer.js';
-import { buildRoom } from './room.js';
+import { inks } from '../ui/covers.js';
+import { buildLight, mirrorFloor } from './light.js';
+import { createLens } from './lens.js';
+import { graniteDetail } from './textures.js';
+import { createParticles } from './particles.js';
+import { buildEaster } from './easter.js';
+import { buildRoom, sway, swayAmp } from './room.js';
 import { buildBar, TOP } from './bar.js';
 import { buildShelf } from './shelf.js';
 
@@ -10,44 +16,22 @@ const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 let lite = false; // computador sem placa de vídeo: quase uma foto, para não atrapalhar o som
 const still = () => lite || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// Reflexos: uma salinha de luz (janela grande à esquerda, forro claro) vira o mapa de ambiente.
-function environment(renderer) {
-  const s = new T.Scene(), put = (w, h, d, x, y, z, color) => {
-    const m = new T.Mesh(box(w, h, d), new T.MeshBasicMaterial({ color }));
-    m.position.set(x, y, z); s.add(m);
-  };
-  s.background = new T.Color('#8f9190');
-  put(0.2, 6, 14, -8, 3, 0, new T.Color(5, 5.3, 5.6)); put(14, 0.2, 10, 0, 6, 0, '#d8d8d6');
-  put(16, 0.2, 16, 0, -2, 0, '#57585a'); put(3, 0.2, 1, 3, 5.5, 1, new T.Color(6, 5.6, 5));
-  const p = new T.PMREMGenerator(renderer), t = p.fromScene(s, 0.03).texture;
-  p.dispose();
-  return t;
-}
-
 export function createScene(canvas, { onPick, onHover, onDeck }) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // sombras calculadas só quando algo muda de lugar
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
 
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 0.05, 60);
   scene.background = new T.Color('#c9cccd');
-  scene.environment = environment(renderer);
-  scene.environmentIntensity = 0.55;
-  scene.add(new T.HemisphereLight('#f4f7fa', '#77746f', 0.75));
-  const sun = new T.DirectionalLight('#fff6e8', 2.1);
-  sun.position.set(-7.5, 8, 7.5); sun.target.position.set(-1, 0.6, -1);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -9, right: 7, top: 8, bottom: -7, near: 1, far: 30 });
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
-  scene.add(sun, sun.target);
+  buildLight(scene, renderer);
 
   const room = buildRoom(scene), bar = buildBar(scene), shelf = buildShelf(scene);
   const shadows = () => (renderer.shadowMap.needsUpdate = true);
+  const egg = buildEaster(scene, shadows);
   shelf.ready.then(shadows);
+  const lens = createLens(renderer), mirror = mirrorFloor(room.floor, scene, graniteDetail());
+  mirror.on = true;
 
   // ---- câmera: pose atual + leve olhar seguindo o ponteiro
   const V = (...a) => new T.Vector3(...a), pose = { p: V(), l: V() };
@@ -82,10 +66,19 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     flight = { t0: performance.now(), from: shelf.covers[i].userData.home.clone(), i, done };
   });
   bar.decks[1].rec.material[1].map = shelf.label(5);
+  const spark = createParticles(scene, { disc: V(deckX, TOP + 0.15, 0.02), cups: bar.cups, cones: room.cones });
+  const tint = () => { const k = inks(style()); spark.ink(k.a, k.b, k.deep); };
+  on('style', tint);
+  tint();
+  // Sem placa de vídeo (o navegador desenha no processador): começa direto no modo leve.
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+  if (/swiftshader|llvmpipe|basic render|software/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '')) {
+    lite = true; mirror.on = false; spark.show(false);
+  }
   const landing = V(deckX, TOP + 0.142, 0.02);
 
   // ---- ponteiro
-  const ray = new T.Raycaster(), pt = new T.Vector2(), hits = [...shelf.hits, ...bar.hits];
+  const ray = new T.Raycaster(), pt = new T.Vector2(), hits = [...shelf.hits, ...bar.hits, ...egg.hits];
   let hover = null, down = null;
   const pick = e => {
     const r = canvas.getBoundingClientRect();
@@ -104,7 +97,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   canvas.addEventListener('pointerup', e => {
     if (!down || trip || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return;
     const h = pick(e);
-    if (h && 'i' in h) onPick(h.i); else if (h?.deck) onDeck();
+    if (h && 'i' in h) onPick(h.i); else if (h?.deck) onDeck(); else if (h?.egg) egg.next();
   });
 
   // ---- a batida mexe na cena
@@ -112,12 +105,14 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   on('step', s => {
     if (s < 0) return;
     const hit = k => onMesa(k) && isOn(k, played(k, s));
-    if (hit('kick') || hit('bass')) kick = 1;
-    level = Math.max(level, 0.3 + 0.35 * hit('kick') + 0.3 * (hit('snare') || hit('clap')) + 0.15 * (hit('ch') || hit('oh')));
+    const boom = hit('kick') || hit('bass'), now = 0.35 * boom + 0.3 * (hit('snare') || hit('clap')) + 0.15 * (hit('ch') || hit('oh'));
+    if (boom) kick = 1;
+    level = Math.max(level, 0.3 + now);
+    if (running && now && !flight && !still()) spark.beat(now, boom);
   });
 
   const off = new T.Color('#1c1d1f');
-  let running = false, last = 0, beat = 0, slow = 0, ratio = Math.min(devicePixelRatio, 1.75);
+  let running = false, last = 0, began = 0, slow = 0, ratio = lite ? 0.5 : Math.min(devicePixelRatio, 1.75);
   function frame(now) {
     if (!running) return;
     if (lite) setTimeout(() => requestAnimationFrame(frame), 1500); else requestAnimationFrame(frame);
@@ -125,11 +120,14 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     // Computador sem fôlego: baixa a resolução aos poucos.
     slow = now - last > 34 ? slow + Math.min(12, (now - last) / 34) : Math.max(0, slow - 1);
     last = now;
-    if (slow > 25 && ratio > 0.4) { ratio = Math.max(0.4, ratio * 0.75); slow = 0; renderer.setPixelRatio(ratio); }
-    else if (slow > 50 && !lite) { lite = true; if (trip) trip.ms = 1; if (flight) flight.t0 = 0; }
+    if (now - began < 2500) slow = 0; // os primeiros quadros sempre engasgam
+    if (slow > 25 && mirror.on) { mirror.on = false; slow = 0; } // primeiro abre mão do reflexo, depois da resolução
+    else if (slow > 25 && ratio > 0.4) { ratio = Math.max(0.4, ratio * 0.75); slow = 0; fit(); }
+    else if (slow > 50 && !lite) { lite = true; spark.show(false); if (trip) trip.ms = 1; if (flight) flight.t0 = 0; }
     tick(now, dt, playing);
-    renderer.render(scene, cam);
+    draw();
   }
+  function draw() { mirror.render(renderer, cam); lens.render(scene, cam, performance.now()); }
 
   function tick(now, dt, playing) {
     if (trip) {
@@ -163,40 +161,39 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
       f.rotation.set((1 - e) * 1.45, 0, 0);
       if (k === 1) { f.visible = false; setRecord(flight.i); const d = flight.done; flight = null; d(true); }
     }
-    // DJ e clientes balançam a cabeça no tempo; caixas e luzes do mixer seguem o bumbo.
-    if (playing) beat += dt / (stepDur() * 4);
-    const nod = playing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
-    [bar.dj, ...room.people].forEach((p, i) => {
-      p.head.rotation.x += (p.tilt + nod * (i ? 0.07 : 0.15) - p.head.rotation.x) * (1 - Math.exp(-dt * 14));
-      p.body.rotation.z = playing ? Math.sin(beat * Math.PI + i) * 0.012 : 0;
-    });
+    // Caixas e luzes do mixer seguem a batida.
     kick *= Math.exp(-dt * 9); level *= Math.exp(-dt * 6);
     room.cones.forEach(c => c.scale.set(1 + kick * 0.05, 1 + kick * 0.5, 1 + kick * 0.05));
     bar.leds.forEach(l => l.m.material.color.copy(playing && level * 7 > l.i ? l.on : off));
-    bar.steam.forEach(s => {
-      const u = s.userData, k = (now / 4200 + u.ph) % 1;
-      s.position.set(u.x + Math.sin(k * 5 + u.ph * 9) * 0.012, u.y + k * 0.24, u.z);
-      s.scale.setScalar(0.04 + k * 0.1);
-      s.material.opacity = Math.sin(k * Math.PI) * 0.22;
-    });
+    sway.value = now / 1000;
+    swayAmp.value = still() ? 0 : 1;
+    egg.update(dt);
+    if (!lite) spark.update(now, dt);
   }
 
+  // Resolução do desenho, do reflexo e das partículas.
+  function fit() {
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(innerWidth, innerHeight, false);
+    lens.size(innerWidth * ratio, innerHeight * ratio);
+    mirror.size(innerWidth * ratio, innerHeight * ratio);
+    spark.size(innerHeight * ratio * 1.2);
+  }
   function resize() {
     cam.aspect = innerWidth / innerHeight;
     cam.fov = cam.aspect < 1 ? 46 : 44;
     cam.updateProjectionMatrix();
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(innerWidth, innerHeight, false);
+    fit();
     if (!trip && running) { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); }
   }
   addEventListener('resize', () => running && resize());
 
   return {
     // Prepara os materiais em segundo plano, para a tela não travar ao abrir.
-    ready: shelf.ready.then(() => renderer.compileAsync(scene, cam)), arrive, dive, play, setRecord, refresh: shelf.refresh, busy: () => !!trip,
-    run() { running = true; resize(); shadows(); last = performance.now(); requestAnimationFrame(frame); },
+    ready: shelf.ready.then(() => { renderer.setRenderTarget(lens.rt); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); return p; }), arrive, dive, play, setRecord, refresh: shelf.refresh, busy: () => !!trip,
+    run() { running = true; resize(); shadows(); last = began = performance.now(); requestAnimationFrame(frame); },
     pause() { running = false; },
-    render() { tick(performance.now(), 0.016, isPlaying()); renderer.render(scene, cam); },
-    pose,
+    render() { tick(performance.now(), 0.016, isPlaying()); draw(); },
+    pose, scene, egg, // usados nos testes
   };
 }

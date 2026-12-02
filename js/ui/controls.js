@@ -1,6 +1,7 @@
 // Painel: nome do gênero, Play, controles, restaurar/limpar e atalho de teclado.
 import { state, style, on, emit, resetPattern, clearPattern } from '../state.js';
 import { toggle } from '../audio/sequencer.js';
+import { dial } from './dials.js';
 
 const $ = id => document.getElementById(id);
 
@@ -10,6 +11,7 @@ function syncKnobs() {
   $('swing').value = state.swing;
   $('swingO').textContent = state.swing + '%';
   $('nowName').textContent = style().nome;
+  dial($('bpm')); dial($('swing'));
 }
 
 export function initControls() {

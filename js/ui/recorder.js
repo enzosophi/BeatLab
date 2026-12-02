@@ -1,16 +1,32 @@
-// Botão Gravar e a lista de gravações: ouvir, baixar (WAV) e apagar.
+// Botão Gravar, o visor da gravação (REC e o tempo) e a lista de gravações: ouvir, baixar (WAV) e apagar.
 import { state, style, on } from '../state.js';
 import { isPlaying, stop } from '../audio/sequencer.js';
 import { record, stopRecording, isRecording, MAX } from '../audio/recorder.js';
+import { lcdText, lcdFlag } from './lcd.js';
 
 const $ = id => document.getElementById(id);
-const btn = $('rec'), loops = $('recLoops'), msg = $('recMsg'), box = $('takes');
+const btn = $('rec'), lcd = $('recLcd'), msg = $('recMsg'), say = $('recSay'), box = $('takes');
+const LOOPS = [0, 1, 2, 4, 8], WIDTH = 9;
+let loops = 0, phase = 'off';
+const loopName = n => (n ? `${n} volta${n > 1 ? 's' : ''}` : 'livre');
 const takes = [];
 let count = 0, about = null;
 const player = new Audio();
 let playingId = null;
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const clock2 = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// O visor: --:-- parado, AGUARDA armada, PRONTO esperando a virada, REC e o tempo gravando.
+function show(secs = 0) {
+  const text = { off: '    --:--', armed: 'AGUARDA', wait: 'PRONTO', rec: `REC ${clock2(secs)}` }[phase];
+  lcdText(lcd, text, WIDTH);
+  lcd.querySelector('.seg').classList.toggle('blink', phase === 'armed');
+  lcdFlag(lcd, 'rec', phase === 'rec');
+  lcdFlag(lcd, 'armed', phase === 'armed');
+  lcd.querySelector('[data-f=dur]').textContent = loopName(loops).toUpperCase();
+  $('durPrev').disabled = $('durNext').disabled = phase !== 'off';
+}
 
 function render() {
   box.hidden = !takes.length;
@@ -34,7 +50,7 @@ async function toggle() {
   render();
   about = { nome: style().nome, id: style().id, bpm: state.bpm };
   try {
-    await record(+loops.value);
+    await record(loops);
   } catch (e) {
     console.warn('Gravação:', e);
     msg.textContent = 'Não deu para gravar neste navegador.';
@@ -43,13 +59,23 @@ async function toggle() {
 
 export function initRecorder() {
   btn.addEventListener('click', toggle);
+  const dur = d => { loops = LOOPS[Math.max(0, Math.min(LOOPS.length - 1, LOOPS.indexOf(loops) + d))]; show(); say.textContent = `Duração: ${loopName(loops)}`; };
+  $('durPrev').addEventListener('click', () => dur(-1));
+  $('durNext').addEventListener('click', () => dur(1));
+  show();
 
-  on('rec', ({ phase, secs }) => {
+  on('rec', e => {
+    const before = phase;
+    phase = e.phase;
     const live = phase !== 'off';
-    btn.textContent = live ? 'Parar gravação' : 'Gravar';
+    btn.textContent = phase === 'armed' ? 'Cancelar' : live ? 'Parar' : 'Gravar';
+    btn.dataset.phase = phase;
     btn.setAttribute('aria-pressed', live);
-    loops.disabled = live;
-    msg.textContent = phase === 'wait' ? 'Esperando a volta começar…' : phase === 'rec' ? `Gravando ${clock(secs)}` : '';
+    show(e.secs);
+    if (phase !== before) {
+      say.textContent = { armed: 'Gravação armada: começa quando você apertar Play.', wait: 'Gravação começa na próxima volta.', rec: 'Gravando.', off: '' }[phase];
+      msg.textContent = phase === 'armed' ? 'Gravação armada. Aperte Play para começar.' : '';
+    }
   });
 
   on('recorded', ({ blob, secs }) => {

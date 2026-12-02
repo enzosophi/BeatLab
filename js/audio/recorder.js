@@ -1,7 +1,8 @@
 // Gravador: copia as amostras que saem para a caixa de som e monta um arquivo WAV.
 // Livre: grava até mandar parar. Com voltas: começa e termina exatamente na virada do loop, para emendar.
+// Com a música parada, a gravação fica armada (fases: armed → rec) e só começa quando alguém aperta Play.
 import { A, initAudio } from './context.js';
-import { isPlaying, start, stop } from './sequencer.js';
+import { isPlaying } from './sequencer.js';
 import { on, emit } from '../state.js';
 
 const LAT = 0.006;    // atraso do compressor: o som sai esse tanto depois da hora marcada
@@ -60,10 +61,9 @@ function take(at, l, r) {
 }
 
 function finish() {
-  const { chunks, from, to, own } = rec, sr = A.ctx.sampleRate;
+  const { chunks, from, to } = rec, sr = A.ctx.sampleRate;
   rec = null;
   const a = Math.round((from + LAT) * sr), n = Math.round((to - from) * sr);
-  if (own && isPlaying()) stop();
   emit('rec', { phase: 'off' });
   if (n > 0) emit('recorded', { blob: wav(chunks, a, n, sr), secs: n / sr });
 }
@@ -86,23 +86,21 @@ function wav(chunks, a, n, sr) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-// loops = 0 grava livre; senão, quantas voltas. Com a música parada, começa a tocar junto.
+// loops = 0 grava livre; senão, quantas voltas. Com a música parada, fica armada esperando o Play.
 export async function record(loops = 0) {
   if (rec) return;
   initAudio();
   await A.ctx.resume();
   await (tap ||= buildTap().catch(e => { tap = null; throw e; }));
   if (rec) return; // clicou duas vezes enquanto preparava
-  const own = !isPlaying();
-  rec = { chunks: [], loops, bars: 0, own, from: !own && !loops ? A.ctx.currentTime : null, to: null, secs: 0 };
-  emit('rec', { phase: rec.from === null ? 'wait' : 'rec', secs: 0 });
-  if (own) start();
+  const playing = isPlaying();
+  rec = { chunks: [], loops, bars: 0, armed: !playing, from: playing && !loops ? A.ctx.currentTime : null, to: null, secs: 0 };
+  emit('rec', { phase: rec.armed ? 'armed' : rec.from === null ? 'wait' : 'rec', secs: 0 });
 }
 
 export function stopRecording() {
   if (!rec) return;
-  if (rec.own && isPlaying()) return stop(); // o 'play' abaixo encerra com a cauda
-  if (rec.from === null) cancel();
+  if (rec.from === null) cancel(); // ainda armada ou esperando a volta: desiste
   else rec.to ??= A.ctx.currentTime;
 }
 
@@ -114,11 +112,12 @@ function cancel() {
 // O sequenciador avisa a hora exata em que cada volta começa.
 on('bar', t => {
   if (!rec || rec.to !== null) return;
-  if (rec.from === null) rec.from = t;
+  rec.armed = false; // o Play começou a primeira volta
+  if (rec.from === null) { rec.from = t; emit('rec', { phase: 'rec', secs: 0 }); }
   else if (rec.loops && ++rec.bars === rec.loops) rec.to = t;
 });
 on('play', playing => {
-  if (playing || !rec || rec.to !== null) return;
+  if (playing || !rec || rec.to !== null || rec.armed) return;
   if (rec.from === null) return cancel();
   rec.to = Math.max(rec.from, A.ctx.currentTime) + TAIL;
 });

@@ -2,7 +2,7 @@
 import { T, std, add, box, cyl, random } from './three.js';
 import { STYLES } from '../data/styles/index.js';
 import { coverSVG, inks } from '../ui/covers.js';
-import { vinyl } from './textures.js';
+import { vinyl, spine } from './textures.js';
 
 const X0 = -2.02, GAP = 0.385, SIZE = 0.335, LEDGE = 1.23, WALL = -1.9;
 
@@ -35,7 +35,7 @@ export function buildShelf(scene) {
 
   // Lombadas: um único desenho repetido centenas de vezes, para ficar leve.
   const cols = ['#e9e4d8', '#d8d2c4', '#f2efe8', '#c8bfae', '#a9a294', '#6e6a63', '#3a3835', '#23211f', '#8d5a45', '#a8423a', '#c98a4b', '#5f7d86', '#39566b', '#7a8d6a', '#d6b8ac', '#b7a1b5'];
-  const n = 560, m = new T.InstancedMesh(box(1, 1, 1), std('#ffffff', 0.75), n), o = new T.Object3D(), c = new T.Color();
+  const n = 560, m = new T.InstancedMesh(box(1, 1, 1), std('#ffffff', 0.75, 0, spine()), n), o = new T.Object3D(), c = new T.Color();
   let x = cx - len / 2 + 0.04, k = 0;
   for (; k < n && x < cx + len / 2 - 0.04; k++) {
     const w = rnd(0.0045, 0.0085);

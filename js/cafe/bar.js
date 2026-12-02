@@ -1,18 +1,18 @@
-// O balcão de concreto e o que está em cima dele: dois toca-discos, mixer, café coado e o DJ.
+// O balcão de concreto e o que está em cima dele: dois toca-discos, mixer, fone e café coado.
 import { T, std, add, box, cyl, ball, rbox, tube } from './three.js';
-import { concrete } from './textures.js';
+import { concrete, CONCRETE_SIZE, speckle, brushed } from './textures.js';
+import { rescale } from './noise.js';
 import { contact } from './room.js';
-import { person } from './people.js';
 
 export const TOP = 1.02; // altura do tampo
 
 function deck(g, x, hits) {
-  const d = new T.Group(), body = std('#131315', 0.42), metal = std('#b9bbbd', 0.25, 0.95);
+  const d = new T.Group(), body = std('#1a1a1d', 0.5, 0, speckle(60, 60)), metal = std('#c6c8ca', 1, 0.95, brushed(1, 1));
   d.position.set(x, TOP, 0.02);
   d.rotation.y = Math.PI; // virado para o DJ, que fica atrás do balcão
   g.add(d);
   add(d, rbox(0.46, 0.36, 0.085, 0.012), body, 0, 0.066, 0).rotation.x = -Math.PI / 2;
-  add(d, box(0.45, 0.012, 0.35), std('#1f2022', 0.5), 0, 0.112, 0);
+  add(d, box(0.45, 0.012, 0.35), std('#26272a', 0.55, 0.2, speckle(14, 11)), 0, 0.112, 0);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(d, cyl(0.028, 0.032, 0.026, 18), std('#0a0a0a', 0.6), a * 0.19, 0.013, b * 0.14));
 
   // Prato com a borda pontilhada e o disco em cima.
@@ -56,7 +56,7 @@ function mixer(g, x) {
   m.position.set(x, TOP, 0.02);
   m.rotation.y = Math.PI;
   g.add(m);
-  add(m, rbox(0.25, 0.35, 0.1, 0.01), std('#161618', 0.42), 0, 0.06, 0).rotation.x = -Math.PI / 2;
+  add(m, rbox(0.25, 0.35, 0.1, 0.01), std('#1c1c1f', 0.5, 0, speckle(50, 50)), 0, 0.06, 0).rotation.x = -Math.PI / 2;
   const cap = std('#d8d9da', 0.4), blk = std('#2d2e31', 0.5), red = std('#c9412b', 0.5);
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
     add(m, cyl(0.0085, 0.01, 0.018, 14), r === 3 && c % 3 === 0 ? red : blk, -0.085 + c * 0.057, 0.119, -0.135 + r * 0.042);
@@ -90,39 +90,54 @@ function coffee(g) {
   add(g, cyl(0.038, 0.038, 0.004, 28), brew, x + 0.24, TOP + 0.096, z + 0.02, false);
   // Chaleira de bico fino
   const k = new T.Group();
-  k.position.set(0.9, TOP + 0.22, z); k.rotation.z = -0.42; // na mão do DJ, despejando
+  k.position.set(0.82, TOP, z + 0.06); k.rotation.y = 0.35;
   g.add(k);
   add(k, cyl(0.06, 0.085, 0.14, 36), steel, 0, 0.07, 0);
   add(k, cyl(0.05, 0.058, 0.016, 30), std('#151516', 0.5), 0, 0.148, 0);
   add(k, ball(0.013), std('#151516', 0.5), 0, 0.166, 0);
   add(k, tube([[0.07, 0.035, 0], [0.12, 0.05, 0], [0.115, 0.12, 0], [0.15, 0.155, 0], [0.175, 0.15, 0]], 0.0075, 30, 8), steel);
   add(k, tube([[-0.055, 0.13, 0], [-0.12, 0.14, 0], [-0.125, 0.06, 0], [-0.085, 0.03, 0]], 0.009, 24, 8), std('#151516', 0.5));
-  [[x, z, 0.16], [x + 0.24, z + 0.02, 0.11]].forEach(([a, b, s]) => contact(g, a, b, s, s, 0.6, TOP + 0.002));
+  [[x, z, 0.16], [x + 0.24, z + 0.02, 0.11], [0.82, z + 0.06, 0.24]].forEach(([a, b, s]) => contact(g, a, b, s, s, 0.6, TOP + 0.002));
 
-  add(g, tube([[x - 0.005, TOP + 0.285, z], [x, TOP + 0.25, z], [x + 0.002, TOP + 0.2, z]], 0.003, 8, 6), std('#b9d0d8', 0.1, 0, { transparent: true, opacity: 0.6 }), 0, 0, 0, false);
+  // De onde sai o vapor: coador, xícara e chaleira.
+  return [[x, TOP + 0.2, z, 1], [x + 0.24, TOP + 0.1, z + 0.02, 0.8], [0.97, TOP + 0.15, z, 0.6]];
+}
 
-  // Vapor saindo do café.
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const q = c.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
-  const map = new T.CanvasTexture(c);
-  return Array.from({ length: 5 }, (_, i) => {
-    const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0 }));
-    s.userData = { x: i % 2 ? x + 0.24 : x, z, y: TOP + (i % 2 ? 0.1 : 0.2), ph: i / 5 };
-    g.add(s);
-    return s;
+// Fone de DJ largado no balcão.
+function headphones(g, x, z) {
+  const h = new T.Group(), black = std('#151517', 0.5, 0, speckle(8, 8)), pad = std('#26262a', 0.95);
+  h.position.set(x, TOP, z); h.rotation.y = -0.7;
+  g.add(h);
+  add(h, new T.TorusGeometry(0.085, 0.011, 12, 40, Math.PI), black, 0, 0.03, 0).rotation.x = -Math.PI / 2 + 0.08;
+  [-1, 1].forEach(s => {
+    add(h, cyl(0.045, 0.045, 0.035, 32), black, s * 0.085, 0.03, 0.035).rotation.x = 0.1;
+    add(h, new T.TorusGeometry(0.033, 0.013, 12, 30), pad, s * 0.085, 0.053, 0.035).rotation.x = -Math.PI / 2;
   });
+  add(h, tube([[-0.09, 0.012, 0.07], [-0.16, 0.006, 0.14], [-0.3, 0.006, 0.1], [-0.42, 0.006, 0.0]], 0.0035, 30, 6), black);
+  contact(g, x, z, 0.26, 0.22, 0.6, TOP + 0.002);
+}
+
+// O bloco do balcão: planta de cantos arredondados levantada até o tampo, com as arestas boleadas.
+// As coordenadas de textura saem em metros, então o concreto tem o mesmo tamanho em todas as faces.
+function block(g, w, d, h) {
+  const r = 0.018, plinth = 0.035, s = new T.Shape(), x = w / 2 - r, y = d / 2 - r;
+  s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI);
+  s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, Math.PI * 2);
+  const bev = 0.014, geo = new T.ExtrudeGeometry(s, { depth: h - plinth - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * 0.9, bevelOffset: -bev * 0.9, bevelSegments: 4, curveSegments: 6 });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, plinth + bev, 0);
+  const k = 1 / CONCRETE_SIZE, sides = std('#ffffff', 1, 0, { ...rescale(concrete(), k, k), normalScale: new T.Vector2(1, 1) });
+  // O tampo é o mesmo concreto, mais polido pelo uso.
+  const top = std('#f4f2ee', 1, 0, { ...rescale(concrete(), k, k, 0.37, 0.21), normalScale: new T.Vector2(0.45, 0.45), roughness: 0.82 });
+  add(g, geo, [top, sides]);
+  // Rodapé recuado: a linha de sombra que faz o bloco "flutuar" um pouco, como na foto.
+  add(g, box(w - 0.05, plinth, d - 0.05), std('#2a2a2b', 0.9), 0, plinth / 2, 0);
 }
 
 export function buildBar(scene) {
   const g = new T.Group(), hits = [];
   scene.add(g);
-  const c = concrete(), face = std('#ffffff', 0.9, 0, { ...c, bumpScale: 2.2 });
-  const side = face.clone(), top = std('#ffffff', 0.72, 0, { map: c.map.clone() });
-  side.map = c.map.clone(); side.map.repeat.set(0.2, 1); side.bumpMap = c.bumpMap.clone(); side.bumpMap.repeat.set(0.2, 1);
-  top.map.repeat.set(1, 0.28); top.map.offset.set(0.3, 0.02);
-  add(g, box(5.2, TOP, 0.98), [side, side, top, top, face, face], 0, TOP / 2, 0);
+  block(g, 5.2, 0.98, TOP);
   contact(g, 0, 0, 5.4, 1.15, 0.85);
 
   // Bancada baixa atrás, presa na parede.
@@ -130,7 +145,7 @@ export function buildBar(scene) {
   add(g, box(3.9, 0.03, 0.02), std('#1a1a1a', 0.8), -0.1, 0.93, -1.515, false);
   add(g, box(3.96, 0.03, 0.4), std('#e6e5e1', 0.5), -0.1, 0.985, -1.7);
 
-  const decks = [deck(g, -1.72, hits), deck(g, -0.86, hits)], leds = mixer(g, -1.29), steam = coffee(g);
-  const dj = person(g, { x: 1.05, z: -0.72, top: '#17181a', leg: '#17181a', hair: '#0e0c0b', work: true });
-  return { hits, decks, leds, steam, dj };
+  const decks = [deck(g, -1.72, hits), deck(g, -0.86, hits)], leds = mixer(g, -1.29), cups = coffee(g);
+  headphones(g, -0.42, 0.1);
+  return { hits, decks, leds, cups };
 }

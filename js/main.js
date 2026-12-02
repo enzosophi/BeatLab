@@ -2,6 +2,7 @@
 import { selectStyle } from './state.js';
 import { initControls } from './ui/controls.js';
 import { initBanks } from './ui/banks.js';
+import { initDials } from './ui/dials.js';
 import { initRecorder } from './ui/recorder.js';
 import { initPalette } from './ui/palette.js';
 import { initGrid } from './ui/grid.js';
@@ -20,3 +21,4 @@ initSleeve();
 initKit();
 selectStyle(0);
 initCafe();
+initDials();

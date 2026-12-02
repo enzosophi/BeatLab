@@ -25,10 +25,7 @@ h3{font-size:18px;font-stretch:115%}
 .btn.full{background:var(--paper);border-color:var(--paper);color:var(--ink)}
 .btn.full:hover{background:#fff}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;cursor:pointer;margin:0}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--edge)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,var(--body) 0 2.5px,var(--a) 3px 100%);margin-top:-8px}
-input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--edge)}
-input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:radial-gradient(circle,var(--body) 0 2.5px,var(--a) 3px 100%)}
+/* Texto só para leitor de tela. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 kbd{font:600 14px "Schibsted Grotesk",sans-serif;border:1px solid currentColor;border-bottom-width:3px;border-radius:4px;padding:0 6px}
 @media(prefers-reduced-motion:reduce){body{transition:none}}

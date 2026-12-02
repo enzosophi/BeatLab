@@ -27,30 +27,33 @@ export const BANKS = [
   // Punch de pista: bumbo com clique, caixa e chimbal de ruído. Sintetizado, sem samples.
   { id: 'house', nome: 'House 909', syn: { kp: 51, kd: 0.34, ks: 5.2, kc: 0.5, st: 1900, hn: 1 } },
   {
-    id: 'jazz', nome: 'Jazz ao vivo', vol: LIVE_VOL, cut: { kick: 0.5, snare: 0.6, ch: 0.25, oh: 0.6 },
+    // Bumbo do microfone "mid", tocado mais leve: macio, como no jazz.
+    id: 'jazz', nome: 'Jazz ao vivo', vol: { ...LIVE_VOL, kick: 1.3 }, cut: { kick: 0.5, snare: 0.6, ch: 0.25, oh: 0.6 },
     f: {
       ...live({
-        kick: 'lofi/kick/lofi_kick_snon_vl4_rr1.flac', snare: 'lofi/snare/lofi_snare_center_vl9.flac',
+        kick: 'mid/kick/mid_kick_snoff_vl2_rr1.flac', snare: 'lofi/snare/lofi_snare_center_vl9.flac',
         ch: 'lofi/hh/lofi_hh_closed_vl3_rr1.flac', oh: 'lofi/hh/lofi_hh_half_vl2_rr1.flac', cow: cowbell,
       }),
       clap: claps,
     },
   },
   {
-    id: 'lofi', nome: 'Lo-fi macio', vol: LIVE_VOL, cut: { kick: 0.4, snare: 0.35, ch: 0.16, oh: 0.45 },
+    // Bumbo do microfone "mid": redondo e limpo. O do microfone lo-fi tinha ruído de médios e chiado na cauda.
+    id: 'lofi', nome: 'Lo-fi macio', vol: { ...LIVE_VOL, kick: 1.3 }, cut: { kick: 0.4, snare: 0.35, ch: 0.16, oh: 0.45 },
     f: {
       ...live({
-        kick: 'lofi/kick/lofi_kick_snoff_vl4_rr1.flac', snare: 'lofi/snare/lofi_snare_muted_vl9.flac',
+        kick: 'mid/kick/mid_kick_snoff_vl3_rr1.flac', snare: 'lofi/snare/lofi_snare_muted_vl9.flac',
         ch: 'lofi/hh/lofi_hh_closed_vl2_rr1.flac', oh: 'lofi/hh/lofi_hh_half_vl2_rr1.flac', cow: cowbell,
       }),
       clap: claps,
     },
   },
   {
-    id: 'boombap', nome: 'Boom bap', vol: LIVE_VOL, cut: { kick: 0.35, snare: 0.4, ch: 0.2, oh: 0.5 },
+    // Bumbo captado pelo microfone da caixa: tem mais ataque, o "boom" seco do boom bap.
+    id: 'boombap', nome: 'Boom bap', vol: { ...LIVE_VOL, kick: 1.3 }, cut: { kick: 0.35, snare: 0.4, ch: 0.2, oh: 0.5 },
     f: {
       ...live({
-        kick: 'lofi/kick/lofi_kick_snoff_vl4_rr1.flac', snare: 'lofi/snare/lofi_snare_rimshot_vl8.flac',
+        kick: 'snaremic/kick/snaremic_kick_snoff_vl3_rr1.flac', snare: 'lofi/snare/lofi_snare_rimshot_vl8.flac',
         ch: 'lofi/hh/lofi_hh_closed_vl4_rr1.flac', oh: 'lofi/hh/lofi_hh_half_vl3_rr1.flac', cow: cowbell,
       }),
       clap: claps,
