@@ -20,6 +20,7 @@
   <script>if (location.hash !== '#estudio') document.getElementById('cafe').hidden = false;</script>
   <canvas id="cafeView" aria-hidden="true"></canvas>
   <p id="cafeMsg" role="status"></p>
+  <p class="walk-hint" aria-hidden="true"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas para andar, <kbd>Shift</kbd> para ir mais rápido, arraste para olhar</span><span class="touch">Arraste aqui embaixo para andar e no resto da tela para olhar</span></p>
   <div class="cafe-ui">
     <p class="word">Beat Lab</p>
     <div class="cafe-rec" role="group" aria-label="Escolher o disco">
@@ -33,6 +34,7 @@
         <button class="btn" data-shot="balcao" aria-pressed="false">Balcão</button>
         <button class="btn" data-shot="frente" aria-pressed="false">Frente</button>
         <button class="btn" data-shot="livre" aria-pressed="false" title="Arraste para girar, roda para aproximar, botão direito para deslocar">Livre</button>
+        <button class="btn" data-shot="cliente" aria-pressed="false" title="Andar pelo café">Cliente</button>
       </div>
       <button class="btn" id="cafePlay">Play</button>
       <button class="btn go-in" id="cafeEnter">Entrar</button>

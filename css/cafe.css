@@ -29,3 +29,11 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 .head .btn{flex:none}
 @media(max-width:860px){.cafe-ui{justify-content:center}.cafe-ui .word{width:100%;text-align:center}.cafe-ui .go-in{padding-inline:24px}}
 @media(prefers-reduced-motion:reduce){#cafe,#cafeView,.cafe-ui{transition:none}}
+/* Modo cliente: dica de como andar, no topo; no toque, mostra onde fica o joystick. */
+.walk-hint{position:absolute;top:16px;left:50%;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:4px;background:#17181acc;color:#fff;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
+.walk-hint kbd{border-color:#ffffff80;margin-right:2px}
+.walk-hint .touch{display:none}
+#cafe.walking .walk-hint{opacity:1}
+#cafe.walking #cafeView{cursor:grab}
+@media(pointer:coarse){.walk-hint .keys{display:none}.walk-hint .touch{display:inline}
+  #cafe.walking::after{content:"";position:absolute;left:28px;bottom:150px;width:96px;height:96px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff1a;pointer-events:none}}

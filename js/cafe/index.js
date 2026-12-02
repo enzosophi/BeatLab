@@ -80,11 +80,12 @@ export function initCafe() {
   $('cafePrev').addEventListener('click', () => step(-1));
   $('cafeNext').addEventListener('click', () => step(1));
   $('cafePlay').addEventListener('click', toggle);
-  // Troca de câmera: Ambiente, Balcão, Frente ou Livre. Tecla C passa para a próxima.
+  // Troca de câmera: Ambiente, Balcão, Frente, Livre ou Cliente (andar pelo café). Tecla C passa para a próxima.
   const shots = [...document.querySelectorAll('[data-shot]')];
   const aim = name => {
     shots.forEach(b => b.setAttribute('aria-pressed', b.dataset.shot === name));
     view?.setShot(name);
+    box.classList.toggle('walking', name === 'cliente');
   };
   shots.forEach(b => b.addEventListener('click', () => aim(b.dataset.shot)));
   document.addEventListener('keydown', e => {
@@ -95,7 +96,7 @@ export function initCafe() {
   on('style', () => label());
   on('play', playing => ($('cafePlay').textContent = playing ? 'Parar' : 'Play'));
   document.addEventListener('keydown', e => {
-    if (!opened) return;
+    if (!opened || view?.shot() === 'cliente') return; // no modo cliente as setas andam
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   });

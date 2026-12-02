@@ -6,6 +6,7 @@ import { inks } from '../ui/covers.js';
 import { buildLight, mirrorFloor } from './light.js';
 import { createLens } from './lens.js';
 import { graniteDetail } from './textures.js';
+import { createWalker } from './walk.js';
 import { createParticles } from './particles.js';
 import { buildEaster } from './easter.js';
 import { buildRoom, sway, swayAmp } from './room.js';
@@ -63,6 +64,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   };
   const homePose = () => {
     if (shot === 'livre') return { p: pose.p.clone(), l: pose.l.clone() };
+    if (shot === 'cliente') { const o = { p: V(), l: V() }; walker.pose(o); return o; }
     const [p, l] = SHOTS[shot][cam.aspect < 0.9 ? 'tall' : 'wide'];
     return { p: V(...p), l: V(...l) };
   };
@@ -113,8 +115,14 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   };
   // Câmera livre: arrastar gira, botão direito (ou Shift) desloca, roda aproxima. Toque: um dedo gira.
   let drag = null;
+  const walker = createWalker(canvas);
   canvas.addEventListener('contextmenu', e => shot === 'livre' && e.preventDefault());
   canvas.addEventListener('pointermove', e => {
+    if (shot === 'cliente' && drag && !trip && !walker.usesPointer(e.pointerId)) {
+      walker.look(e.clientX - drag.x, e.clientY - drag.y);
+      drag.x = e.clientX; drag.y = e.clientY;
+      return;
+    }
     if (shot === 'livre' && drag && !trip) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY;
@@ -137,6 +145,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   canvas.addEventListener('pointerleave', () => { hover = null; aim = { x: 0, y: 0 }; onHover(null); });
   canvas.addEventListener('pointerdown', e => {
     down = [e.clientX, e.clientY];
+    if (shot === 'cliente') drag = { x: e.clientX, y: e.clientY };
     if (shot === 'livre') { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); }
   });
   addEventListener('pointerup', () => (drag = null));
@@ -182,12 +191,13 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   function draw() { mirror.render(renderer, cam); lens.render(scene, cam, performance.now()); }
 
   function tick(now, dt, playing) {
+    if (shot === 'cliente' && !trip) { walker.update(dt, still()); walker.pose(pose); }
     if (trip) {
       const k = Math.min(1, (now - trip.t0) / trip.ms), e = ease(Math.max(0, k));
       pose.p.lerpVectors(trip.p0, trip.to.p, e); pose.l.lerpVectors(trip.l0, trip.to.l, e);
       if (k === 1) { const d = trip.done; trip = null; d(); }
     }
-    const soft = 1 - Math.exp(-dt * 4), free = still() || shot === 'livre' ? 0 : 1;
+    const soft = 1 - Math.exp(-dt * 4), free = still() || shot === 'livre' || shot === 'cliente' ? 0 : 1;
     look.x += ((trip ? 0 : aim.x) - look.x) * soft; look.y += ((trip ? 0 : aim.y) - look.y) * soft;
     const reach = Math.min(1, pose.p.distanceTo(pose.l) / 6) * free;
     cam.position.copy(pose.p).add(V(look.x * 0.75 * reach, -look.y * 0.3 * reach, 0));
@@ -248,12 +258,14 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     pause() { running = false; },
     shot: () => shot,
     setShot(name) {
-      if (name === shot || !(SHOTS[name] || name === 'livre')) return;
+      if (name === shot || !(SHOTS[name] || name === 'livre' || name === 'cliente')) return;
       shot = name;
+      walker.enable(name === 'cliente');
+      if (name === 'cliente') walker.start(); // entra pela porta da frente
       if (name === 'livre') { trip = null; fromPose(); return; } // começa de onde a câmera está
       if (running) go(homePose(), 1300); else { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); }
     },
     render() { tick(performance.now(), 0.016, isPlaying()); draw(); },
-    pose, scene, egg, // usados nos testes
+    pose, scene, egg, walker, // usados nos testes
   };
 }
