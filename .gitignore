@@ -1,6 +1,7 @@
 .DS_Store
 node_modules/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 # Capas de disco dos easter eggs: imagens com direitos autorais, ficam só no seu computador.
 img/capas/*
 !img/capas/LEIA.md

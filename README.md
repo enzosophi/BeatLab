@@ -3,16 +3,59 @@
 Bateria eletrônica no navegador que mostra estilos de beat (808, trap, boom bap, drill, funk, lo-fi, house, reggaeton).
 HTML + CSS + JavaScript puro, sem framework, sem build e sem dependências. Os sons são sintetizados na hora (Web Audio API), sem samples.
 
-## Rodar
+## Como rodar localmente
 
-Os módulos JS (`import`) não funcionam abrindo o arquivo direto (`file://`). Use qualquer servidor local:
+> **Não abra o `index.html` com dois cliques.** O navegador bloqueia os módulos JavaScript (`import`)
+> em arquivos abertos direto do disco (`file://`), e a página aparece sem a grade e sem som.
+> É preciso um servidor local. Não precisa instalar nada no projeto: escolha **uma** das opções abaixo.
+
+### Opção 1 — VS Code + Live Server (recomendada)
+
+1. Abra a pasta do projeto no VS Code (`File → Open Folder…`).
+2. Instale a extensão **Live Server** (Ritwick Dey). O VS Code sugere ela sozinho ao abrir a pasta.
+3. Clique com o botão direito no `index.html` → **Open with Live Server**
+   (ou clique em **Go Live** na barra azul, canto inferior direito).
+4. O navegador abre em `http://127.0.0.1:5500`. A página recarrega sozinha a cada arquivo salvo.
+
+Para parar: clique em **Port: 5500** na barra inferior.
+
+### Opção 2 — Terminal com Node.js
+
+Precisa do [Node.js](https://nodejs.org) instalado. No terminal, dentro da pasta do projeto:
 
 ```bash
-npx serve .              # ou
-python -m http.server    # e abra http://localhost:8000
+npx serve .
 ```
 
-No VS Code, a extensão **Live Server** também funciona.
+Abra o endereço que aparecer (normalmente `http://localhost:3000`). Para parar: `Ctrl + C`.
+
+### Opção 3 — Terminal com Python
+
+Precisa do Python instalado. No terminal, dentro da pasta do projeto:
+
+```bash
+python -m http.server 8000      # no Linux/macOS pode ser python3
+```
+
+Abra `http://localhost:8000`. Para parar: `Ctrl + C`.
+
+### Deu problema?
+
+| O que acontece | Causa provável | Solução |
+|---|---|---|
+| Página abre, mas sem a grade de passos e sem botões de estilo | Abriu o arquivo direto (`file://...` na barra de endereço) | Use uma das opções acima; o endereço deve começar com `http://` |
+| Grade aparece, mas não sai som | O navegador só libera áudio depois de um clique | Clique em **Play**; confira o volume do knob e do sistema |
+| Som baixo ou sem grave | Caixas de notebook não reproduzem o grave do 808 | Use fone ou caixa de som |
+| Mudei o código e nada mudou | Cache do navegador | `Ctrl + Shift + R` para recarregar sem cache |
+| `npx` ou `python` "não é reconhecido" | Node.js ou Python não instalado / fora do PATH | Instale, ou use a Opção 1 |
+| Erro dizendo que a porta está em uso | Outro servidor já está rodando nela | Feche o outro, ou troque a porta (`npx serve . -l 3001`, `python -m http.server 8001`) |
+
+Erros de JavaScript aparecem no console do navegador: `F12` → aba **Console**.
+
+### Publicar (GitHub Pages)
+
+No repositório: **Settings → Pages → Branch: `main` / `(root)` → Save**.
+Em alguns minutos o site fica em `https://enzosophi.github.io/BeatLab/`. Cada `git push` na `main` atualiza o site.
 
 ## Estrutura
 
