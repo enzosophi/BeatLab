@@ -119,7 +119,8 @@ export function lengthFrom(k, s) {
 // O que toca de fato no passo s, já contando as repetições automáticas.
 export function played(k, s, so = song()) {
   const v = so.p[k][s], every = so.auto[k];
-  if (isOn(k, v) || typeof every !== 'number' || s % every || isCut(k, s, so)) return v;
+  // Normal (0, sem valor) ou Contínuo ('hold'): toca só o que está aceso. Cuidado: s % 0 dá NaN, que não é falso.
+  if (isOn(k, v) || !(every > 0) || s % every || isCut(k, s, so)) return v;
   if (!isMel(k)) return 1;
   const src = sourceOf(k, s, so, false);
   return src === null ? 0 : so.p[k][src];
@@ -128,7 +129,7 @@ export function played(k, s, so = song()) {
 // Contínuo numa linha vazia já acende o primeiro passo, para dar som.
 export function setAuto(k, mode) {
   const so = song();
-  so.auto[k] = mode;
+  if (mode) so.auto[k] = mode; else delete so.auto[k]; // Normal: some de vez, sem sobrar 0 guardado
   if (mode === 'hold' && sourceOf(k, 0, so, false) === null) { so.p[k][0] = isMel(k) ? 0 : 1; setCut(k, 0, false); }
   emit('pattern');
 }
