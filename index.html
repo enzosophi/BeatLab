@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/crate.css">
 <link rel="stylesheet" href="css/machine.css">
 <link rel="stylesheet" href="css/lcd.css">
+<link rel="stylesheet" href="css/piano.css">
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/sleeve.css">
 <link rel="stylesheet" href="css/cafe.css">
@@ -63,6 +64,7 @@
           <h2 id="nowName" aria-live="polite"></h2>
           <div class="btns">
             <button class="btn full" id="open" aria-haspopup="dialog">Abrir a capa</button>
+            <button class="btn" id="openPiano" aria-haspopup="dialog">Piano</button>
             <button class="btn" id="reset">Restaurar padrão</button>
             <button class="btn" id="clear">Limpar</button>
           </div>
@@ -135,6 +137,40 @@
   </div>
 </section>
 </main>
+
+<dialog id="piano" aria-labelledby="pianoTitle">
+  <div class="pwrap">
+    <div class="phead">
+      <h2 id="pianoTitle">Piano</h2>
+      <div class="console" role="group" aria-label="Timbre">
+        <b aria-hidden="true">SOM</b>
+        <button class="lcdbtn" id="patchPrev" aria-label="Timbre anterior">◀</button>
+        <div class="lcd" id="patchLcd" tabindex="0" role="button" aria-describedby="patchSay" title="Clique para trocar o timbre">
+          <div class="ann"><i data-f="own">DO ESTILO</i></div>
+          <div class="seg"><span class="unlit"></span><span class="txt"></span></div>
+        </div>
+        <button class="lcdbtn" id="patchNext" aria-label="Próximo timbre">▶</button>
+        <span class="sr" id="patchSay" aria-live="polite"></span>
+      </div>
+      <button class="btn" id="pianoClose">Fechar</button>
+    </div>
+    <div class="pkb">
+      <div class="pkeys" id="pkeys" aria-label="Teclado do piano"></div>
+      <div class="pkbar">
+        <button class="btn" id="octDown" aria-label="Uma oitava abaixo">Oitava −</button>
+        <button class="btn" id="octUp" aria-label="Uma oitava acima">Oitava +</button>
+        <span id="poct"></span>
+        <span>Toque com o mouse ou com as teclas <kbd>Z</kbd> <kbd>S</kbd> <kbd>X</kbd> <kbd>D</kbd> <kbd>C</kbd>… e <kbd>Q</kbd> <kbd>2</kbd> <kbd>W</kbd> <kbd>3</kbd> <kbd>E</kbd>…</span>
+      </div>
+    </div>
+    <div>
+      <h3>Acordes do estilo</h3>
+      <p class="phint">A linha Piano el. da mesa toca estes acordes: cada clique num passo passa para o próximo (A, B, C…). Escolha um para ouvir e mudar.</p>
+    </div>
+    <div class="pchords" id="pchords"></div>
+    <div class="pedit" id="pedit"></div>
+  </div>
+</dialog>
 
 <dialog id="sleeve" aria-labelledby="slName">
   <div class="gate">

@@ -1,0 +1,33 @@
+/* Tela do piano: visor do timbre, teclado de três oitavas e os acordes do estilo. */
+#piano{width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:8px;background:var(--body);color:var(--paper);box-shadow:0 30px 80px #000a}
+#piano::backdrop{background:#000a}
+.pwrap{display:flex;flex-direction:column;gap:18px;padding:20px 22px 24px}
+.phead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.phead h2{font-size:30px;margin-right:auto}
+.phead .console{margin:0}
+.phint{margin:0;color:var(--soft);font-size:14px;max-width:70ch}
+
+.pkb{position:relative;overflow-x:auto;padding:12px;border-radius:6px;background:var(--deck);box-shadow:inset 0 2px 6px #000a}
+.pkeys{position:relative;display:flex;height:170px;min-width:660px;touch-action:none;user-select:none}
+.pk{border:0;padding:0;cursor:pointer;font:600 11px "Schibsted Grotesk",system-ui,sans-serif}
+.pk.white{flex:1;position:relative;margin:0 1px;border-radius:0 0 5px 5px;background:linear-gradient(#f4f1ea,#e4ded2);box-shadow:inset 0 -6px 0 #cfc7b8;color:#6d665a;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px}
+.pk.black{position:relative;z-index:2;flex:none;width:0;margin:0}
+.pk.black::before{content:"";position:absolute;left:-11px;top:0;width:22px;height:104px;border-radius:0 0 4px 4px;background:linear-gradient(#2a2a2d,#141416);box-shadow:inset 0 -5px 0 #000,0 3px 4px #0006}
+.pk.white.reach{box-shadow:inset 0 -6px 0 color-mix(in oklab,var(--a) 60%,#cfc7b8)}
+.pk.white.down,.pk.white.lit{background:linear-gradient(color-mix(in oklab,var(--a) 55%,#fff),color-mix(in oklab,var(--a) 75%,#fff))}
+.pk.black.down::before,.pk.black.lit::before{background:linear-gradient(var(--a),color-mix(in oklab,var(--a),#000 35%))}
+.pkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font-size:13px;color:var(--soft)}
+.pkbar .btn{min-height:36px;padding:0 10px}
+
+.pchords{display:flex;flex-wrap:wrap;gap:8px}
+.pchord{min-width:96px;min-height:64px;padding:8px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--deck);color:var(--paper);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px}
+.pchord small{font:700 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.pchord b{font:800 20px var(--display);font-stretch:110%}
+.pchord.on{background:var(--a);border-color:var(--a);color:var(--ink)}
+.pchord.on small{color:var(--ink)}
+.pchord.add{align-items:center;justify-content:center;font-size:26px;color:var(--soft);border-style:dashed}
+.pedit{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px}
+.pedit label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;color:var(--soft)}
+.pedit select{min-height:44px;min-width:110px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:var(--deck);color:var(--paper);font:600 15px "Schibsted Grotesk",system-ui,sans-serif}
+.pedit .btn[disabled]{opacity:.4;cursor:default}
+@media(max-width:600px){.pwrap{padding:14px}.phead h2{font-size:24px}.pkeys{height:140px}.pk.black::before{height:86px}}

@@ -7,6 +7,7 @@ export default {
     { n: 'Dm9', m: [50, 53, 57, 60, 64] },
     { n: 'Cmaj9', m: [48, 52, 55, 59, 62] },
   ],
+  piano: 'fita', // timbre do piano (js/audio/keys.js)
   capa: 'morros', cores: { deep: '#4b3868', a: '#f6a9b8', b: '#f2d48a', paper: '#f3e4f0' },
   desc: 'Um boom bap mais lento e abafado, feito para tocar ao fundo enquanto se estuda. O filtro corta os agudos como fita ou vinil gasto, e a caixa entra um pouco atrasada.',
   rep: ['Filtro passa-baixa abafando o conjunto', 'Swing e caixa atrasada: a bateria "preguiçosa"', 'Chimbal baixinho e caixa macia'],
