@@ -79,8 +79,8 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   // Mergulho no disco: sobe em cima do prato e desce até o selo encher a tela.
   const dive = async () => {
     aim = { x: 0, y: 0 };
-    await go({ p: V(deckX, TOP + 0.75, 0.5), l: V(deckX, TOP + 0.07, deckZ) }, 1500);
-    await go({ p: V(deckX, TOP + 0.17, deckZ + 0.01), l: V(deckX, TOP + 0.06, deckZ + 0.001) }, 900);
+    await go({ p: V(deckX, TOP + 0.75, 0.5), l: V(deckX, TOP + 0.07, deckZ) }, 1100);
+    await go({ p: V(deckX, TOP + 0.3, deckZ + 0.01), l: V(deckX, TOP + 0.06, deckZ + 0.001) }, 600);
   };
 
   // ---- disco: sai da capa, voa até o prato
@@ -171,7 +171,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   });
 
   // ---- a batida mexe na cena
-  let kick = 0, level = 0;
+  let kick = 0, level = 0, boost = 0;
   on('step', s => {
     if (s < 0) return;
     const hit = k => onMesa(k) && isOn(k, played(k, s));
@@ -221,7 +221,8 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     cam.position.copy(pose.p).add(V(look.x * 0.75 * reach, -look.y * 0.3 * reach, 0));
     cam.lookAt(pose.l.x + look.x * 0.5 * reach, pose.l.y - look.y * 0.22 * reach, pose.l.z);
 
-    const spin = playing ? dt * 3.49 : 0; // 33⅓ rpm
+    boost *= Math.exp(-dt * 1.2);
+    const spin = (playing ? dt * 3.49 : 0) + boost * dt; // 33⅓ rpm; boost = a jog acelerando ao entrar
     bar.decks[0].plate.rotation.y -= spin;
     bar.decks.forEach((d, i) => {
       const to = !i && playing && !flight ? -0.62 : 0;
@@ -275,6 +276,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     ready: shelf.ready.then(() => { renderer.setRenderTarget(lens.rt); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); return p; }), arrive, dive, play, setRecord, refresh: shelf.refresh, busy: () => !!trip,
     run() { running = true; resize(); shadows(); last = began = performance.now(); win = { t: 0, n: 0 }; requestAnimationFrame(frame); },
     pause() { running = false; },
+    spinUp() { boost = 40; },
     shot: () => shot,
     setShot(name) {
       if (name === shot || !(SHOTS[name] || name === 'livre' || name === 'cliente')) return;

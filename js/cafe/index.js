@@ -4,6 +4,8 @@ import { state, style, on, selectStyle } from '../state.js';
 import { STYLES } from '../data/styles/index.js';
 import { isPlaying, start, toggle } from '../audio/sequencer.js';
 import { loadThree } from './three.js';
+import { dropRecord } from './record.js';
+import { audition } from '../audio/sequencer.js';
 
 const $ = id => document.getElementById(id);
 const box = $('cafe'), site = $('site'), msg = $('cafeMsg');
@@ -62,13 +64,13 @@ async function enter() {
   if (!opened || box.classList.contains('leaving')) return;
   opened = false;
   box.classList.add('leaving');
-  if (view && box.classList.contains('lit')) await view.dive();
-  box.classList.add('gone');
-  setTimeout(() => {
+  // A câmera desce sobre a jog, que acelera; um scratch marca a troca, e o disco cresce até virar o estúdio.
+  if (view && box.classList.contains('lit')) { view.spinUp(); audition('scratch'); await view.dive(); }
+  await dropRecord(document.body, () => {
     view?.pause();
     box.hidden = true;
-    box.classList.remove('leaving', 'lit', 'gone');
-  }, 500);
+    box.classList.remove('leaving', 'lit');
+  });
   site.inert = false;
   document.documentElement.classList.remove('in-cafe');
   history.replaceState(null, '', '#estudio');
