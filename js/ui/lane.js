@@ -11,6 +11,7 @@ import { tuneHTML, refHz, fmtHz } from './tune.js';
 import { keysBody } from './notepad.js';
 import { rollBody } from './roll.js';
 import { smpBody } from './sampler.js';
+import { synBody } from './synth.js';
 
 const seq = document.getElementById('seq');
 
@@ -31,8 +32,8 @@ function showMode(k, kind) {
   emit('panel');
   seq.querySelector(`[data-kmode="${kind}"]`)?.focus({ preventScroll: true });
 }
-const BTN = { low: 'lane', hz: 'tune', keys: 'keys', roll: 'keys', smp: 'smp' }; // data-*-btn que abre cada painel
-const NAME = { low: 'Grave', hz: 'Hz', keys: 'Teclado', roll: 'Piano roll', smp: 'Sample' };
+const BTN = { low: 'lane', hz: 'tune', keys: 'keys', roll: 'keys', smp: 'smp', syn: 'syn' }; // data-*-btn que abre cada painel
+const NAME = { low: 'Grave', hz: 'Hz', keys: 'Teclado', roll: 'Piano roll', smp: 'Sample', syn: 'Synth' };
 export function closePanel(focusBtn = false) {
   if (!open) return;
   const { k, kind } = open;
@@ -102,6 +103,7 @@ const HINT = {
   nota: 'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima). Para apagar, clique na tecla acesa ou aperte Delete.',
   roll: 'Cada linha é uma nota e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr a nota (arrastando para a direita já escolhe a duração), clique na nota para apagar e arraste para mudar a altura ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada nota.',
   smp: 'Carregue um arquivo de áudio (ou solte aqui). Arraste as bordas na onda para escolher o trecho; One-shot toca o trecho uma vez, Loop repete enquanto a nota durar. As notas da linha mudam a altura do sample.',
+  syn: 'Comece por um preset e mexa à vontade: as ondas dos dois osciladores, o unison (vozes desafinadas e abertas, som largo), o glide (a nota escorrega da anterior) e o filtro. Duplo clique num controle volta ao valor do preset.',
   acorde: 'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Para apagar, clique no acorde aceso ou aperte Delete.',
 };
 export function panelHTML(k, own) {
@@ -115,7 +117,7 @@ export function panelHTML(k, own) {
       <span>${HINT[kind === 'keys' ? r.mel : kind]}</span>
       <button class="dclose" data-close aria-label="Fechar o painel ${NAME[kind]} de ${nameOf(k)}" title="Fechar (Esc)">×</button>
     </div>
-    ${kind === 'keys' ? keysBody(k, own) : kind === 'roll' ? rollBody(k, own) : kind === 'smp' ? smpBody(k) : barsHTML(k, kind, own)}
+    ${kind === 'keys' ? keysBody(k, own) : kind === 'roll' ? rollBody(k, own) : kind === 'smp' ? smpBody(k) : kind === 'syn' ? synBody(k) : barsHTML(k, kind, own)}
   </section>`;
 }
 function barsHTML(k, kind, own) {
@@ -258,7 +260,7 @@ seq.addEventListener('keydown', e => {
 addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.querySelector('dialog[open]')) closePanel(true); });
 document.addEventListener('click', e => {
   if (!open || paint) return;
-  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn], [data-keys-btn], [data-smp-btn]')) return;
+  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn], [data-keys-btn], [data-smp-btn], [data-syn-btn]')) return;
   closePanel();
 });
 

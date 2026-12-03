@@ -57,7 +57,8 @@
 .smpb{grid-column:3;grid-row:1;min-width:26px;min-height:24px;display:grid;place-items:center;padding:0}
 .smpb.edited{color:#6fd3ff}
 .smpb[aria-expanded=true]{background:#6fd3ff;color:var(--ink)}
-.hassmp .keyb{grid-column:4}.hassmp .out{grid-column:5}.hassmp .autosel{grid-column:2/6}
+.synb{color:var(--soft)}.synb.edited{color:var(--a)}.synb[aria-expanded=true]{background:var(--a);color:var(--ink)}
+.hassmp .keyb{grid-column:4;min-width:22px}.hassmp .smpb{min-width:22px}.hassmp .lab{padding:0 2px}.hassmp .out{grid-column:5}.hassmp .autosel{grid-column:2/6}
 .lowb{grid-column:2;grid-row:2;justify-self:start}
 .tuneb{grid-column:2;grid-row:2;justify-self:start;margin-left:62px}
 .tuneb.edited{color:var(--a)}
@@ -322,3 +323,37 @@
 .sctl input[type=range]{width:130px}
 .sctl select{min-height:36px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
 .smode{display:flex;gap:4px}
+
+/* meu synth */
+.drawer.syn{border-top-color:var(--a)}
+.synbox{position:sticky;left:0;width:calc(100cqw - 24px);display:grid;gap:10px}
+.synbox select{min-height:36px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
+.ydesc{flex:1 1 260px;color:var(--soft);font-size:13px}
+.ygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:10px}
+.ygrid fieldset{margin:0;border:1px solid var(--edge);border-radius:6px;padding:6px 10px 10px;display:grid;align-content:start;gap:8px;min-width:0}
+.ygrid legend{padding:0 4px;font:800 13px var(--display);color:var(--a)}
+.ygrid fieldset.off .srow{opacity:.45}
+.sk{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--soft)}
+.sk output{min-width:58px;color:var(--paper);font-variant-numeric:tabular-nums}
+.sk input[type=range]{width:96px}
+.swaves{display:flex;flex-wrap:wrap;gap:4px}
+.wv{min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;font-size:13px}
+.adsr{margin:0;border:1px solid var(--edge);border-radius:6px;padding:6px 10px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}
+.adsr legend{padding:0 4px;font:800 13px var(--display);color:var(--a)}
+.ygrid .adsr{grid-column:1/-1}
+.egraph{width:220px;height:64px;flex:none;background:var(--deck);border-radius:4px}
+.egraph .eline{fill:color-mix(in oklab,var(--a),transparent 82%);stroke:var(--a);stroke-width:2;stroke-linejoin:round}
+.egraph circle{fill:var(--paper)}
+.egraph text{fill:var(--soft);font:700 10px system-ui}
+.adsr .srow{flex:1 1 420px}
+
+/* mixer: solo, pan e medidores */
+.solo[aria-pressed=true]{background:#6fd3ff;color:var(--ink);border-color:#6fd3ff}
+.strip.soloed{box-shadow:inset 0 0 0 1px #6fd3ff}
+.panf output{width:42px}
+.vu{--l:0;--h:0;position:relative;height:7px;border-radius:2px;background:var(--deck);overflow:hidden}
+.vu i{position:absolute;inset:0;background:linear-gradient(90deg,#9dff8a 0 72%,var(--a) 72% 89%,#ff5a5a 89%);clip-path:inset(0 calc((1 - var(--l)) * 100%) 0 0)}
+.vu b{position:absolute;top:0;bottom:0;width:2px;left:calc(var(--h) * 100% - 2px);background:var(--paper);opacity:calc(var(--h) * 4)}
+.vu.clip{box-shadow:0 0 0 1px #ff5a5a}
+.vu.master{width:140px;height:9px;margin-left:auto}
+.flab{width:26px;font:700 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}

@@ -74,3 +74,21 @@ export function mono(speed = 0.02) {
     },
   };
 }
+
+// Envelope ADSR num parâmetro: sai de `rest`, sobe até `peak` em a segundos (Ataque), cai até o nível de
+// Sustentação (s, de 0 a 1 do caminho) em cerca de d segundos (Decaimento), fica lá enquanto a nota dura (`len`)
+// e volta a `rest` em cerca de r segundos (Soltura). Como as notas são agendadas antes da hora, o valor no fim da
+// nota é calculado aqui, e não lido do parâmetro. Devolve a hora em que o som acaba.
+export function adsr(P, t, rest, peak, e, len) {
+  const sus = rest + (peak - rest) * e.s, a = Math.max(0.001, e.a), tau = Math.max(0.001, e.d / 3), end = t + len;
+  P.setValueAtTime(rest, t);
+  if (len <= a) {
+    P.linearRampToValueAtTime(rest + (peak - rest) * (len / a), end);
+  } else {
+    P.linearRampToValueAtTime(peak, t + a);
+    P.setTargetAtTime(sus, t + a, tau);
+    P.setValueAtTime(sus + (peak - sus) * Math.exp(-(len - a) / tau), end);
+  }
+  P.setTargetAtTime(rest, end, Math.max(0.001, e.r / 4)); // em r segundos chega a 98% do caminho
+  return end + Math.max(0.004, e.r);
+}

@@ -5,6 +5,7 @@
 import { A, initAudio } from './context.js';
 import { smpOf, emit } from '../state.js';
 import { midiOf } from '../data/rows.js';
+import { adsr } from './synth.js';
 
 export const SMP_KEYS = ['smp1', 'smp2', 'smp3', 'smp4'];
 export const MAX_MB = 40, MAX_SECS = 60; // acima disso o sample fica pesado na memória (60 s estéreo ≈ 21 MB)
@@ -113,13 +114,14 @@ export function samplerVoice(k) {
     let dur = len || once;
     if (o.loop) { n.loop = true; n.loopStart = a; n.loopEnd = b; }
     else dur = Math.min(dur, once);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(d.gain, t + FADE);
-    g.gain.setValueAtTime(d.gain, Math.max(t + FADE, t + dur - FADE * 2));
-    g.gain.linearRampToValueAtTime(0, t + dur);
+    // ADSR do volume, com um mínimo de entrada e de saída contra estalos. No One-shot a soltura acontece antes do
+    // fim do trecho (senão o som acabaria seco); no Loop, depois da nota, com o trecho ainda repetindo.
+    const env = { a: Math.max(FADE, o.a), d: o.d, s: o.s, r: Math.max(FADE, o.r) };
+    const gate = o.loop ? dur : Math.max(FADE, dur - (len && len < once ? 0 : Math.min(env.r, dur * 0.5)));
+    const stopAt = adsr(g.gain, t, 0, d.gain, env, gate);
     n.connect(g).connect(A.ch[k].in);
     n.start(t, a);
-    n.stop(t + dur + 0.02);
+    n.stop(Math.min(stopAt, o.loop ? Infinity : t + once) + 0.02);
     const list = (playing[k] ||= []);
     list.push({ n, g });
     n.onended = () => { const i = list.findIndex(x => x.n === n); if (i >= 0) list.splice(i, 1); };

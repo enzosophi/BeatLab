@@ -2,8 +2,9 @@
 import { STYLES } from './data/styles/index.js';
 import { ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
+import { SYN_PRESETS, SYN_DEFAULT, SYN_LIMITS, WAVES, presetOf } from './data/synths.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '' }, smp: {} };
+export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '' }, smp: {}, syn: {} };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -60,7 +61,7 @@ function fresh(i) {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
     low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, art: {}, rate: {},
-    vol: {}, mute: {}, kit: {}, intro: 0,
+    vol: {}, mute: {}, kit: {}, pan: {}, solo: {}, intro: 0,
     steps: s.steps || 24,
   };
 }
@@ -116,11 +117,26 @@ export function setIntro(n) {
   emit('pattern');
 }
 
-// ---- mixer: volume de cada instrumento (1 = normal, até 1,5) e mudo.
+// ---- mixer: volume de cada instrumento (1 = normal, até 1,5), mudo, solo e pan.
+// Com algum instrumento da mesa em solo, só os que estão em solo tocam (o mudo continua valendo).
 export const VOL_MAX = 1.5;
 export const volOf = (k, so = song()) => so.vol?.[k] ?? 1;
 export const isMuted = (k, so = song()) => !!so.mute?.[k];
-export const gainOf = k => (isMuted(k) ? 0 : volOf(k));
+export const isSolo = (k, so = song()) => !!so.solo?.[k];
+export const anySolo = (so = song()) => so.mesa.some(k => so.solo?.[k]);
+export const isSilenced = (k, so = song()) => isMuted(k, so) || (anySolo(so) && !isSolo(k, so));
+export const gainOf = k => (isSilenced(k) ? 0 : volOf(k));
+export function setSolo(k, on) {
+  if (on) (song().solo ||= {})[k] = true; else delete (song().solo ||= {})[k];
+  emit('mix'); // muda o volume de todos
+}
+// Pan: −1 = todo à esquerda, 0 = no meio, 1 = todo à direita.
+export const panOf = (k, so = song()) => so.pan?.[k] || 0;
+export function setPan(k, v) {
+  const x = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
+  if (x) (song().pan ||= {})[k] = x; else delete (song().pan ||= {})[k];
+  emit('pan', k);
+}
 export function setVol(k, v) {
   const x = Math.round(Math.max(0, Math.min(VOL_MAX, v)) * 100) / 100;
   if (x === 1) delete (song().vol ||= {})[k]; else (song().vol ||= {})[k] = x;
@@ -358,12 +374,36 @@ export function setSongMode(on) {
 // como o arquivo. start/end = trecho (0 a 1 do som), rev = ao contrário, loop = repete o trecho enquanto a nota
 // durar (senão One-shot: toca o trecho uma vez), root = nota original do sample (0 = dó … 11 = si; null = não sei).
 export const SMP_MIN_GAP = 0.002;
-export const smpOf = k => (state.smp[k] ||= { start: 0, end: 1, rev: false, loop: false, root: null });
+// a d s r = envelope ADSR do volume (segundos; s de 0 a 1). O padrão deixa o sample como foi gravado.
+export const SMP_ENV = { a: [0, 2], d: [0, 2], s: [0, 1], r: [0, 3] };
+export const smpOf = k => (state.smp[k] ||= { start: 0, end: 1, rev: false, loop: false, root: null, a: 0, d: 0.2, s: 1, r: 0.01 });
 export function setSmp(k, patch) {
   const o = Object.assign(smpOf(k), patch);
   o.start = Math.max(0, Math.min(1 - SMP_MIN_GAP, o.start));
   o.end = Math.max(o.start + SMP_MIN_GAP, Math.min(1, o.end));
+  Object.entries(SMP_ENV).forEach(([key, [lo, hi]]) => { o[key] = Math.max(lo, Math.min(hi, +o[key] || 0)); });
   emit('smp', k);
+}
+
+// ---- Meu synth: ajustes de cada um (valem para todos os estilos). `preset` = de qual preset veio; mexer num
+// ajuste o marca como 'custom' (feito à mão); `from` lembra de qual preset ele partiu.
+export const synOf = k => (state.syn[k] ||= { preset: SYN_DEFAULT[k] || SYN_PRESETS[0].id, ...presetOf(SYN_DEFAULT[k] || SYN_PRESETS[0].id).p });
+export function setSyn(k, patch, keepPreset = false) {
+  const o = synOf(k);
+  for (const [key, v] of Object.entries(patch)) {
+    if (key === 'w1' || key === 'w2') { if (WAVES[v] || (key === 'w2' && v === 'off')) o[key] = v; continue; }
+    const lim = SYN_LIMITS[key];
+    if (lim && Number.isFinite(+v)) o[key] = Math.max(lim[0], Math.min(lim[1], +v));
+  }
+  if (!keepPreset && o.preset !== 'custom') { o.from = o.preset; o.preset = 'custom'; }
+  emit('syn', k);
+}
+export function setSynPreset(k, id) {
+  const p = presetOf(id);
+  if (!p) return;
+  setSyn(k, p.p, true);
+  synOf(k).preset = synOf(k).from = id;
+  emit('syn', k);
 }
 
 export function resetPattern() {

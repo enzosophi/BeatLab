@@ -57,6 +57,10 @@ export const ROWS = [
   { k: 'whitenoise', n: 'Ruído branco', g: 'fx', low: 600, hold: true, pump: true, hz: 1000 },
   { k: 'sidechain', n: 'Sidechain', g: 'fx', low: 120 },
 
+  // Meu synth: a pessoa monta o som (ondas, unison, glide, filtro) no painel do botão de knob (audio/mysynth.js).
+  { k: 'syn1', n: 'Meu synth 1', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true, syn: true },
+  { k: 'syn2', n: 'Meu synth 2', g: 'mel', low: 160, mel: 'nota', base: 24, hold: true, syn: true },
+
   // Sampler: tocam um arquivo de áudio da pessoa (audio/sampler.js). Guardam notas como os instrumentos de nota:
   // a nota 0 toca o sample como foi gravado (ou, com a nota original definida, a tônica do estilo).
   { k: 'smp1', n: 'Sampler 1', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },

@@ -13,6 +13,8 @@ import { initMixer } from './ui/mixer.js';
 import { initTap } from './ui/tap.js';
 import { initParts } from './ui/parts.js';
 import { initSampler } from './ui/sampler.js';
+import { initSynth } from './ui/synth.js';
+import { initAdsr } from './ui/adsr.js';
 import { initGrid } from './ui/grid.js';
 import { initCrate } from './ui/crate.js';
 import { initSleeve } from './ui/sleeve.js';
@@ -31,6 +33,8 @@ initMixer();
 initTap();
 initParts();
 initSampler();
+initSynth();
+initAdsr();
 
 // Desempenho: o navegador só deixa criar o áudio depois de um gesto, e criar demora (cerca de 0,2 s). Fazendo isso
 // no primeiro toque em qualquer lugar da página, o Play já encontra o áudio pronto e a primeira batida sai na hora.

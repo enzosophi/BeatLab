@@ -13,6 +13,7 @@ export const EN = {
   lead: 'Synth lead', supersaw: 'Supersaw', hypnolead: 'Hypnotic lead',
   scratch: 'Scratch', vox: 'Vocal shout', crackle: 'Vinyl crackle', riser: 'Riser', snareroll: 'Snare roll',
   whitenoise: 'White noise', sidechain: 'Sidechain',
+  syn1: 'My synth 1', syn2: 'My synth 2',
   smp1: 'Sampler 1', smp2: 'Sampler 2', smp3: 'Sampler 3', smp4: 'Sampler 4',
 };
 

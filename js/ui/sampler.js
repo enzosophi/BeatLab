@@ -4,6 +4,7 @@
 import { on, smpOf, setSmp, tuneOf, setTune, TUNE_MAX } from '../state.js';
 import { PT_NOTES } from '../data/scales.js';
 import { nameOf } from '../data/names.js';
+import { adsrHTML } from './adsr.js';
 import { sampleOf, loadFile, clearSample, MAX_MB, MAX_SECS } from '../audio/sampler.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 
@@ -53,6 +54,7 @@ export function smpBody(k) {
           ${PT_NOTES.map((n, i) => `<option value="${i}"${o.root === i ? ' selected' : ''}>${n}</option>`).join('')}
         </select></label>
     </div>
+    ${adsrHTML('smp', k)}
   </div>`;
 }
 

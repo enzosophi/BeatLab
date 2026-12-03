@@ -1,6 +1,6 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setIntro, INTRO_OPTIONS, songMode } from '../state.js';
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setIntro, INTRO_OPTIONS, songMode, synOf } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { nameOf } from '../data/names.js';
@@ -9,6 +9,8 @@ import { panelHTML, isOpen, togglePanel } from './lane.js';
 import { isTuned } from './tune.js';
 import { armDrag } from './drag.js';
 import { sampleOf } from '../audio/sampler.js';
+import { presetOf } from '../data/synths.js';
+const synName = k => presetOf(synOf(k).preset)?.n || 'feito à mão';
 
 const seq = document.getElementById('seq');
 let cols = [], shown = -1;
@@ -52,6 +54,8 @@ function autoHTML(r) {
     ${OPT(0, 'Normal', m)}${canHold(r.k) ? OPT('hold', 'Contínuo', m) : ''}${REPEATS.map(n => OPT(n, n === 1 ? 'Todo passo' : `A cada ${n}`, m)).join('')}</select>`;
 }
 
+// Ícone do botão Synth: um knob.
+const KNOB_ICON = '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 7L3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 // Ícone do botão Sample: uma onda.
 const WAVE_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><path d="M1 6h2l1.5-4 2 8 2-10 2 12 2-9 1.5 5 1-2h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 // Ícone do botão Teclado: três teclas brancas e duas pretas.
@@ -60,10 +64,11 @@ const KEYS_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="
 function rowHTML(k) {
   const r = rowOf(k), p = pattern()[k], own = rateOf(k) !== 1 ? ' own' : ''; // own: anda no próprio BPM
   return `<div class="row${own}" data-k="${k}">
-    <div class="rowhead${r.smp ? ' hassmp' : ''}">
+    <div class="rowhead${r.smp || r.syn ? ' hassmp' : ''}">
       <button class="grip" data-grip="${k}" aria-label="Mover ${nameOf(r.k)} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
       <button class="lab" data-a="${k}" title="Ouvir ${nameOf(r.k)}">${nameOf(r.k)}</button>
       ${r.mel ? `<button class="mini keyb" data-keys-btn="${k}" aria-expanded="${isOpen(k, 'keys')}" aria-label="Teclado: escolher ${r.mel === 'nota' ? 'as notas' : 'os acordes'} de ${nameOf(r.k)}" title="Escolher ${r.mel === 'nota' ? 'as notas num teclado de piano' : 'os acordes'}">${KEYS_ICON}</button>` : ''}
+      ${r.syn ? `<button class="mini smpb synb${synOf(k).preset === 'custom' ? ' edited' : ''}" data-syn-btn="${k}" aria-expanded="${isOpen(k, 'syn')}" aria-label="Synth de ${nameOf(r.k)}: preset, ondas, unison, glide e filtro" title="Montar o som: ${synName(k)}">${KNOB_ICON}</button>` : ''}
       ${r.smp ? `<button class="mini smpb${sampleOf(k) ? ' edited' : ''}" data-smp-btn="${k}" aria-expanded="${isOpen(k, 'smp')}" aria-label="Sample de ${nameOf(r.k)}: carregar e cortar o áudio" title="${sampleOf(k) ? `Sample: ${sampleOf(k).name}` : 'Carregar um arquivo de áudio'}">${WAVE_ICON}</button>` : ''}
       <button class="mini out" data-out="${k}" aria-label="Tirar ${nameOf(r.k)} da mesa" title="Tirar da mesa">×</button>
       <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${isOpen(k, 'low')}" title="Grave de cada passo">Grave</button>
@@ -142,7 +147,7 @@ seq.addEventListener('click', e => {
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
-  const panel = d.tuneBtn ? ['tune', 'hz'] : d.laneBtn ? ['lane', 'low'] : d.keysBtn ? ['keys', 'keys'] : d.smpBtn ? ['smp', 'smp'] : null;
+  const panel = d.tuneBtn ? ['tune', 'hz'] : d.laneBtn ? ['lane', 'low'] : d.keysBtn ? ['keys', 'keys'] : d.smpBtn ? ['smp', 'smp'] : d.synBtn ? ['syn', 'syn'] : null;
   if (panel) {
     const k = d[panel[0] + 'Btn'];
     togglePanel(k, panel[1]); // redesenha pelo evento 'panel'
