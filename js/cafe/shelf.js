@@ -1,4 +1,4 @@
-// A parede de discos: uma prateleira cheia de lombadas e, embaixo, as nove capas dos gêneros de frente.
+// A parede de discos: uma prateleira cheia de lombadas e, embaixo, as capas dos gêneros de frente.
 import { T, std, add, box, cyl, random } from './three.js';
 import { STYLES } from '../data/styles/index.js';
 import { coverSVG, inks } from '../ui/covers.js';

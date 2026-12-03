@@ -38,7 +38,15 @@ export function audition(row, v = isMel(row) ? 0 : 1, s = pattern()[row].findInd
   if (!playing || row === 'bass') resetBass();
   if (row === 'keys') resetKeys();
   delete held[row]; // se estava segurando nota, o próximo passo retoma
+  if (row === 'sidechain' && !playing) return pumpDemo();
   trigger(row, A.ctx.currentTime + 0.02, v);
+}
+
+// O Sidechain sozinho não tem som: parado, mostra o efeito com um acorde de synth pad e quatro bumbos.
+function pumpDemo() {
+  const s = { ...style(), ...bank().syn }, t = A.ctx.currentTime + 0.03, beat = stepDur() * 4;
+  VOICES.synthpad(t, s, 0, beat * 4);
+  for (let b = 0; b < 4; b++) { VOICES.kick(t + b * beat, s); VOICES.sidechain(t + b * beat, s); }
 }
 
 // ---- som contínuo: o que cada instrumento está segurando

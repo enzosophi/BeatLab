@@ -6,6 +6,7 @@
 // mel    'nota' guarda semitons, 'acorde' guarda qual acorde; sem `mel`, guarda forte/fraco
 // hold   consegue sustentar o som (opção Contínuo)
 // base   (notas) quantos semitons acima da raiz do estilo fica a nota 0
+// pump   abaixa junto com o Sidechain (os da mesa de 'Graves e melodias' sempre abaixam)
 // O chimbal fechado vem antes do aberto para o "choke" funcionar.
 export const GROUPS = { bat: 'Bateria', perc: 'Percussão', mel: 'Graves e melodias', fx: 'Efeitos' };
 
@@ -33,6 +34,7 @@ export const ROWS = [
   { k: 'keys', n: 'Piano el.', g: 'mel', low: 250, mel: 'acorde', hold: true },
   { k: 'organ', n: 'Órgão', g: 'mel', low: 250, mel: 'acorde', hold: true },
   { k: 'pad', n: 'Cordas', g: 'mel', low: 250, mel: 'acorde', hold: true },
+  { k: 'synthpad', n: 'Synth pad', g: 'mel', low: 250, mel: 'acorde', hold: true },
   { k: 'guitar', n: 'Violão', g: 'mel', low: 250, mel: 'nota', base: 24 },
   { k: 'vibes', n: 'Vibrafone', g: 'mel', low: 400, mel: 'nota', base: 36 },
   { k: 'flute', n: 'Flauta', g: 'mel', low: 400, mel: 'nota', base: 36, hold: true },
@@ -40,8 +42,11 @@ export const ROWS = [
 
   { k: 'scratch', n: 'Scratch', g: 'fx', low: 900 },
   { k: 'vox', n: 'Voz', g: 'fx', low: 700 },
-  { k: 'crackle', n: 'Chiado', g: 'fx', low: 1500, hold: true },
-  { k: 'riser', n: 'Subida', g: 'fx', low: 900, hold: true },
+  { k: 'crackle', n: 'Chiado', g: 'fx', low: 1500, hold: true, pump: true },
+  { k: 'riser', n: 'Subida', g: 'fx', low: 900, hold: true, pump: true },
+  { k: 'snareroll', n: 'Snare roll', g: 'fx', low: 400, hold: true },
+  { k: 'whitenoise', n: 'Ruído branco', g: 'fx', low: 600, hold: true, pump: true },
+  { k: 'sidechain', n: 'Sidechain', g: 'fx', low: 120 },
 ];
 
 const BY = Object.fromEntries(ROWS.map(r => [r.k, r]));

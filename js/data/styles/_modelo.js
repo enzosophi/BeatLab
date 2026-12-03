@@ -31,6 +31,7 @@ export default {
   chords: [                  // opcional: acordes do piano elétrico (senão, js/data/chords.js)
     { n: 'Dm9', m: [50, 53, 57, 60, 64] },
   ],
+  auto: { pad: 'hold' },      // opcional: modo de cada linha (0 Normal, 'hold' Contínuo, 1 Todo passo, 2 A cada 2...)
   piano: 'rhodes',           // opcional: timbre do piano (rhodes, fita, quente, house, sinos, stab; js/audio/keys.js)
   capa: 'modulos',           // opcional: desenho da capa do disco (nomes em ART, js/ui/covers.js)
   // opcional: tintas da capa, que também pintam o site: deep = fundo escuro; a, b e paper = claras

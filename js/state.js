@@ -39,7 +39,7 @@ function fresh(i) {
   return {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
-    low: {}, auto: {}, cut: {},
+    low: {}, auto: { ...s.auto }, cut: {},
     steps: s.steps || 24,
   };
 }

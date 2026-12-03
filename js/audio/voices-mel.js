@@ -6,7 +6,7 @@ import { midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { env, noise, osc, filter, gain, hz, mono, sustain } from './synth.js';
 
-const one = { upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), flute: mono(0.03), lead: mono(0.015) };
+const one = { upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), synthpad: mono(0.2), flute: mono(0.03), lead: mono(0.015) };
 
 // Contrabaixo acústico: corda dedilhada que perde brilho rápido, com o baque do dedo no começo.
 function upright(t, s, semis) {
@@ -54,6 +54,31 @@ function pad(t, s, i, len) {
   g.gain.setValueAtTime(0.045, t + Math.max(0.22, len || 1.3));
   g.gain.linearRampToValueAtTime(0.0001, t + dur);
   one.pad.next(t, g, A.ch.pad.in);
+}
+
+// Synth pad: três serras desafinadas por nota e uma quadrada uma oitava abaixo, num filtro que respira devagar.
+// Mais largo e mais brilhante que as Cordas; com o Sidechain, faz o "bombear" do house e do eletro-pop.
+function synthpad(t, s, i, len) {
+  const c = chordsOf(s), g = gain(), lp = filter('lowpass', 2000, 0.9), dur = len ? len + 0.6 : 2.6, sub = gain();
+  c[i % c.length].m.forEach((m, k) => {
+    [-14, 0, 14].forEach(d => { osc('sawtooth', hz(m), t, dur + 0.1, lp).detune.value = d; });
+    if (!k) osc('square', hz(m) / 2, t, dur + 0.1, sub); // só a nota de baixo ganha o reforço grave
+  });
+  sub.gain.value = 0.5;
+  sub.connect(lp);
+  const lfo = gain();
+  lfo.gain.value = 700;
+  osc('sine', 0.25, t, dur + 0.1, lfo);
+  lfo.connect(lp.frequency);
+  lp.frequency.setValueAtTime(900, t);
+  lp.frequency.linearRampToValueAtTime(2200, t + 0.5);
+  lp.connect(g);
+  const G = g.gain, peak = 0.034, end = Math.max(0.5, len || 1.8);
+  G.setValueAtTime(0.0001, t);
+  G.linearRampToValueAtTime(peak, t + 0.35);
+  G.setValueAtTime(peak, t + end);
+  G.linearRampToValueAtTime(0.0001, t + dur);
+  one.synthpad.next(t, g, A.ch.synthpad.in);
 }
 
 // Violão: corda de Karplus-Strong (um estalo de ruído girando num laço que vai perdendo brilho).
@@ -135,8 +160,8 @@ function lead(t, s, semis, len) {
   one.lead.next(t, g, A.ch.lead.in);
 }
 
-export const MEL = { upright, organ, pad, guitar, vibes, flute, lead };
-export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, flute: one.flute.reset, lead: one.lead.reset };
+export const MEL = { upright, organ, pad, synthpad, guitar, vibes, flute, lead };
+export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, synthpad: one.synthpad.reset, flute: one.flute.reset, lead: one.lead.reset };
 export const resetMel = () => { if (A.ctx) Object.values(one).forEach(m => m.reset()); };
 
 on('style', () => resetMel());

@@ -8,5 +8,6 @@ import funk from './funk.js';
 import lofi from './lofi.js';
 import house from './house.js';
 import reggaeton from './reggaeton.js';
+import eletropop from './eletropop.js';
 
-export const STYLES = [classico808, trap, boombap, jazzhop, drill, funk, lofi, house, reggaeton];
+export const STYLES = [classico808, trap, boombap, jazzhop, drill, funk, lofi, house, eletropop, reggaeton];

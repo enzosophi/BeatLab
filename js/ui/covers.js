@@ -121,6 +121,24 @@ const ART = {
     hits(p, 'ch').forEach(({ i, soft }) => (o += rect(i * 25 + 2, 376, 21, soft ? 10 : 24, 'paper')));
     return o;
   },
+  // Sol de neon listrado sobre um chão quadriculado. Cada bumbo é uma faixa do sol; o chimbal acende as linhas
+  // do chão; o synth pad faz o halo; as palmas são as linhas do horizonte.
+  neon(p) {
+    const cx = 200, cy = 168, R = 112, kicks = hits(p, 'kick').length, n = Math.min(7, Math.max(3, kicks >> 1));
+    let o = bg('deep');
+    if (hits(p, 'synthpad').length || hits(p, 'pad').length) o += circ(cx, cy, R + 22, 'b', 'fill-opacity="0.22"') + circ(cx, cy, R + 10, 'b', 'fill-opacity="0.3"');
+    o += circ(cx, cy, R, 'a');
+    for (let j = 0; j < n; j++) o += rect(0, cy + 8 + j * (R / n), 400, 2 + j * 2.6, 'deep'); // faixas cada vez mais largas
+    const hz = 292;
+    o += rect(0, hz - 3, 400, 4, 'b');
+    for (let i = 0; i < 16; i++) {
+      const on = p.ch[i] || p.oh[i], x = (i - 7.5) * 62 + 200;
+      o += `<line x1="${200 + (i - 7.5) * 9}" y1="${hz}" x2="${x}" y2="400" stroke="var(--${on ? 'b' : 'paper'})" stroke-opacity="${on ? 0.9 : 0.25}" stroke-width="${p.oh[i] ? 4 : 2}"/>`;
+    }
+    const rows = 2 + Math.min(4, hits(p, 'clap').length + hits(p, 'snare').length);
+    for (let j = 1; j <= rows; j++) o += rect(0, hz + 108 * (j / rows) ** 2 - 1, 400, 2, 'b');
+    return o;
+  },
   // Azulejo de folhas, um quadro por passo: bumbo e caixa pintam a folha, e a caixa vira a direção dela.
   folhas(p) {
     let o = bg('deep');

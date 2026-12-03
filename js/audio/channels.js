@@ -1,4 +1,5 @@
 // Um canal por instrumento: voz -> [saturação] -> grave (low shelf) -> master.
+// Melodias e efeitos de fundo passam antes pelo "duck", o ganho que o Sidechain abaixa a cada batida.
 // O grave vem depois da saturação, senão ela achataria o aumento.
 import { A } from './context.js';
 import { on } from '../state.js';
@@ -17,14 +18,19 @@ function driveInto(ctx, dest) {
 }
 
 // Devolve { instrumento: { in, drive, low } }. `in` = entrada limpa; `drive` = entrada com saturação.
+// O canal do Sidechain guarda o `duck` (ele mesmo não faz som).
 export function buildChannels(ctx, dest) {
-  return Object.fromEntries(ROWS.map(r => {
+  const duck = ctx.createGain();
+  duck.connect(dest);
+  const ch = Object.fromEntries(ROWS.map(r => {
     const low = ctx.createBiquadFilter();
     low.type = 'lowshelf';
     low.frequency.value = r.low;
-    low.connect(dest);
+    low.connect(r.g === 'mel' || r.pump ? duck : dest);
     return [r.k, { in: low, low, drive: r.drive ? driveInto(ctx, low) : low }];
   }));
+  ch.sidechain.duck = duck;
+  return ch;
 }
 
 // Grave por período: o sequenciador chama isto a cada passo. O filtro começa a mudar um instante antes

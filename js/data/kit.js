@@ -20,6 +20,7 @@ export const KIT = [
   { k: 'cuica', n: 'Cuíca', d: 'O gemido do samba.', s: 'Dente de serra que sobe de 330 a 720 Hz por um filtro estreito.' },
   { k: 'upright', n: 'Contrabaixo', d: 'O baixo acústico do jazz: redondo e curto.', s: 'Triangular e serra com filtro que fecha, mais o baque do dedo.' },
   { k: 'organ', n: 'Órgão', d: 'Acordes curtos e quentes, clássicos do house.', s: 'Senoides na fundamental, oitava e quinta, como as barras do instrumento.' },
+  { k: 'synthpad', n: 'Synth pad', d: 'Cama larga e brilhante de synth. Com o Sidechain, "bombeia" junto com o bumbo.', s: 'Três serras desafinadas por nota e uma quadrada uma oitava abaixo, num filtro que respira devagar.' },
   { k: 'pad', n: 'Cordas', d: 'Cama de acordes que entra devagar.', s: 'Duas serras desafinadas por nota, com filtro em 1,3 kHz.' },
   { k: 'guitar', n: 'Violão', d: 'Corda dedilhada, nota por nota.', s: 'Karplus-Strong: um estalo de ruído girando num laço que perde brilho.' },
   { k: 'vibes', n: 'Vibrafone', d: 'Lâminas de metal com tremolo.', s: 'Síntese FM com modulador quatro vezes mais agudo.' },
@@ -29,4 +30,7 @@ export const KIT = [
   { k: 'vox', n: 'Voz', d: 'Um "ei" curto para responder à batida.', s: 'Dente de serra por três formantes, do "e" ao "i".' },
   { k: 'crackle', n: 'Chiado', d: 'Poeira de vinil ao fundo.', s: 'Estalinhos de ruído espalhados ao acaso.' },
   { k: 'riser', n: 'Subida', d: 'O vento que sobe antes da virada.', s: 'Ruído em filtro que abre de 300 a 7500 Hz.' },
+  { k: 'snareroll', n: 'Snare roll', d: 'A caixa acelerando até o drop. No Contínuo, acelera durante todo o trecho.', s: 'Caixas sintetizadas cada vez mais juntas, mais fortes e mais agudas.' },
+  { k: 'whitenoise', n: 'Ruído branco', d: 'Num passo, o "chuá" depois da virada; no Contínuo, uma parede de ruído que cresce.', s: 'Ruído branco num passa-altas que varre: sobe no impacto, desce na subida.' },
+  { k: 'sidechain', n: 'Sidechain', d: 'Não faz som: a cada passo aceso, abaixa melodias e efeitos e solta devagar, o "bombear" do house. Clique para ouvir um exemplo.', s: 'Compressão por sidechain simulada: um ganho que cai para 12% (ou 55% no fraco) e volta em um tempo.' },
 ];

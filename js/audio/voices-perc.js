@@ -1,8 +1,9 @@
 // Percussão e efeitos sintetizados. Cada voz recebe (t, s, lvl): hora, estilo e força do passo.
 import { A } from './context.js';
 import { env, noise, osc, filter, gain, mono } from './synth.js';
+import { stepDur, on, SOFT } from '../state.js';
 
-const one = { crackle: mono(0.03), riser: mono(0.02) };
+const one = { crackle: mono(0.03), riser: mono(0.02), snareroll: mono(0.02), whitenoise: mono(0.04) };
 
 const METAL = [205.3, 304.4, 369.6, 522.7, 540, 800]; // as mesmas quadradas desafinadas do chimbal
 
@@ -157,5 +158,67 @@ function riser(t, s, lvl = 1, len = 0) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 }
 
-export const PERC_RELEASE = { crackle: one.crackle.reset, riser: one.riser.reset };
-export const PERC = { rim, tom, ride, crash, shaker, conga, clave, pand, agogo, cuica, scratch, vox, crackle, riser };
+// Snare roll: a caixa repetindo cada vez mais rápido e mais forte, a virada antes do drop.
+// Num passo, rola por um tempo (4 passos); no contínuo, acelera durante todo o trecho, de semicolcheias a fusas.
+function snareHit(t, lvl, semis, dest, st) {
+  const n = gain(), o = gain(), f = 210 * 2 ** (semis / 12);
+  noise(t, 0.16).connect(filter('highpass', st || 1600)).connect(n).connect(dest);
+  env(n, t, 0.42 * lvl, 0.1);
+  const tri = osc('triangle', f, t, 0.1, o);
+  tri.frequency.setValueAtTime(f, t);
+  tri.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.06);
+  env(o, t, 0.3 * lvl, 0.06);
+  o.connect(dest);
+}
+function snareroll(t, s, lvl = 1, len = 0) {
+  const sd = stepDur(), dur = len || sd * 4, g = gain();
+  g.gain.value = 1;
+  for (let x = 0; x < dur - 0.01;) {
+    const p = x / dur;
+    snareHit(t + x, lvl * (0.25 + 0.75 * p * p), p * 5, g, s.st);
+    x += Math.max(0.03, len ? sd * (1 - 0.75 * p) : sd * (0.5 - 0.25 * p));
+  }
+  one.snareroll.next(t, g, A.ch.snareroll.in);
+}
+
+// Ruído branco: num passo, o "chuá" que estoura e vai sumindo para o agudo (o impacto depois da virada);
+// no contínuo, uma parede de ruído que cresce e vai ficando mais encorpada até o fim do trecho.
+function whitenoise(t, s, lvl = 1, len = 0) {
+  const g = gain(), hp = filter('highpass', 200, 0.7), G = g.gain;
+  if (len) {
+    noise(t, len + 0.1).connect(hp).connect(g);
+    hp.frequency.setValueAtTime(5000, t);
+    hp.frequency.exponentialRampToValueAtTime(250, t + len);
+    G.setValueAtTime(0.003, t);
+    G.exponentialRampToValueAtTime(0.22 * lvl, t + len * 0.97);
+    G.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
+  } else {
+    const dur = Math.max(1, stepDur() * 8);
+    noise(t, dur + 0.1).connect(hp).connect(g);
+    hp.frequency.setValueAtTime(150, t);
+    hp.frequency.exponentialRampToValueAtTime(9000, t + dur);
+    G.setValueAtTime(0.0001, t);
+    G.exponentialRampToValueAtTime(0.3 * lvl, t + 0.006);
+    G.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  one.whitenoise.next(t, g, A.ch.whitenoise.in);
+}
+
+// Sidechain: não toca nada; abaixa as melodias e os efeitos de fundo e solta devagar, o "bombear" do house.
+// Forte abaixa quase tudo; fraco ('o') abaixa pela metade.
+function sidechain(t, s, lvl = 1) {
+  const G = A.ch.sidechain.duck.gain, low = lvl === SOFT ? 0.55 : 0.12;
+  G.setTargetAtTime(low, t, 0.004);
+  G.setTargetAtTime(1, t + 0.035, stepDur() * 0.9);
+}
+const unduck = (t = A.ctx?.currentTime) => {
+  if (!A.ctx) return;
+  const G = A.ch.sidechain.duck.gain;
+  G.cancelScheduledValues(t);
+  G.setTargetAtTime(1, t, 0.02);
+};
+on('play', playing => { if (!playing) unduck(); });
+on('style', () => unduck());
+
+export const PERC_RELEASE = { crackle: one.crackle.reset, riser: one.riser.reset, snareroll: one.snareroll.reset, whitenoise: one.whitenoise.reset };
+export const PERC = { rim, tom, ride, crash, shaker, conga, clave, pand, agogo, cuica, scratch, vox, crackle, riser, snareroll, whitenoise, sidechain };
