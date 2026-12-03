@@ -1,5 +1,6 @@
 // Todos os instrumentos que podem ir para a mesa. `k` precisa existir em VOICES (js/audio/voices.js).
-// g      grupo na prateleira de instrumentos
+// g      família do som (cor do bloco; 'mel' abaixa com o Sidechain). As abas da prateleira ficam em shelf.js
+// role   'baixo' nos instrumentos de nota que fazem a linha de baixo
 // low    até que frequência (Hz) vai o grave deste som. É relativo: o chimbal não tem nada em 120 Hz,
 //        então o "grave" dele é a parte mais baixa do que ele tem
 // drive  passa pela saturação          roll  aceita ×2, ×3 e ×4 num passo
@@ -7,9 +8,8 @@
 // hold   consegue sustentar o som (opção Contínuo)
 // hz     frequência de referência que aparece na afinação (o bumbo usa a do estilo; notas e acordes, a da nota)
 // base   (notas) quantos semitons acima da raiz do estilo fica a nota 0
-// pump   abaixa junto com o Sidechain (os da mesa de 'Graves e melodias' sempre abaixam)
+// pump   abaixa junto com o Sidechain (os de g: 'mel' sempre abaixam)
 // O chimbal fechado vem antes do aberto para o "choke" funcionar.
-export const GROUPS = { bat: 'Bateria', perc: 'Percussão', mel: 'Graves e melodias', fx: 'Efeitos' };
 
 export const ROWS = [
   { k: 'kick', n: 'Bumbo', g: 'bat', low: 120, drive: true },
@@ -30,8 +30,8 @@ export const ROWS = [
   { k: 'agogo', n: 'Agogô', g: 'perc', low: 1100, hz: 905 },
   { k: 'cuica', n: 'Cuíca', g: 'perc', low: 600, hz: 330 },
 
-  { k: 'bass', n: '808 baixo', g: 'mel', low: 120, drive: true, mel: 'nota', base: 0, hold: true },
-  { k: 'upright', n: 'Contrabaixo', g: 'mel', low: 160, mel: 'nota', base: 12 },
+  { k: 'bass', n: '808 baixo', g: 'mel', role: 'baixo', low: 120, drive: true, mel: 'nota', base: 0, hold: true },
+  { k: 'upright', n: 'Contrabaixo', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12 },
   { k: 'keys', n: 'Piano el.', g: 'mel', low: 250, mel: 'acorde', hold: true },
   { k: 'organ', n: 'Órgão', g: 'mel', low: 250, mel: 'acorde', hold: true },
   { k: 'pad', n: 'Cordas', g: 'mel', low: 250, mel: 'acorde', hold: true },
@@ -43,11 +43,11 @@ export const ROWS = [
   { k: 'flute', n: 'Flauta', g: 'mel', low: 400, mel: 'nota', base: 36, hold: true },
   { k: 'lead', n: 'Sintetizador', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true },
   { k: 'supersaw', n: 'Supersaw', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true },
-  { k: 'synthbass', n: 'Synth baixo', g: 'mel', low: 160, mel: 'nota', base: 12, hold: true },
+  { k: 'synthbass', n: 'Synth baixo', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12, hold: true },
   { k: 'darkpad', n: 'Pad sombrio', g: 'mel', low: 250, mel: 'acorde', hold: true },
-  { k: 'rollbass', n: 'Baixo rolante', g: 'mel', low: 160, drive: true, mel: 'nota', base: 12 },
+  { k: 'rollbass', n: 'Baixo rolante', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12 },
   { k: 'hypnolead', n: 'Lead hipnótico', g: 'mel', low: 300, mel: 'nota', base: 36 },
-  { k: 'rbass', n: 'Baixo reverso', g: 'mel', low: 160, drive: true, mel: 'nota', base: 12 },
+  { k: 'rbass', n: 'Baixo reverso', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12 },
 
   { k: 'scratch', n: 'Scratch', g: 'fx', low: 900, hz: 180 },
   { k: 'vox', n: 'Voz', g: 'fx', low: 700, hz: 196 },

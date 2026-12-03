@@ -123,9 +123,13 @@
       </div>
       <div class="takes" id="takes" hidden></div>
       <div class="palette">
-        <h2 id="palLab">Instrumentos</h2>
-        <div class="set" id="groups" role="group" aria-label="Grupos de instrumentos"></div>
+        <div class="palhead">
+          <h2 id="palLab">Instrumentos</h2>
+          <input type="search" id="palQ" class="psearch" placeholder="Buscar: piano, hi-hat, baixo…" autocomplete="off" spellcheck="false" aria-label="Buscar instrumento por nome ou apelido">
+        </div>
+        <div class="set ptabs" id="groups" role="group" aria-label="Grupos de instrumentos"></div>
         <div class="set blocks" id="blocks" role="group" aria-labelledby="palLab"></div>
+        <p class="palhint" id="palHint"></p>
       </div>
       <div class="pager" id="pager" hidden>
         <button class="lcdbtn" id="pageL" aria-label="Passos anteriores">◀</button>
