@@ -5,6 +5,7 @@ import { steps, on, emit, style, lowAt, hasLow, setLow, LOW_MAX, isOn, pattern, 
   setStepTune, STEP_TUNE_MAX } from '../state.js';
 import { rowOf, midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
+import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { tuneHTML, refHz, fmtHz } from './tune.js';
 import { keysBody } from './notepad.js';
@@ -60,7 +61,7 @@ const firstOn = k => Math.max(0, Array.from({ length: steps() }, (_, s) => s).fi
 function barHTML(k, kind, s) {
   const K = KIND[kind], v = K.get(k, s), off = kind === 'hz' && !isOn(k, played(k, s));
   return `<i class="bar g${(s >> 2) % 2 + 1}${v ? ' set' : ''}${off ? ' off' : ''}${kind === 'hz' && sel[k] === s ? ' pick' : ''}" data-s="${s}" data-bar="${s}"
-    style="--v:${v / K.max}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${K.name} de ${rowOf(k).n}, passo ${s + 1}"
+    style="--v:${v / K.max}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${K.name} de ${nameOf(k)}, passo ${s + 1}"
     aria-valuemin="${-K.max}" aria-valuemax="${K.max}" aria-valuenow="${v}" aria-valuetext="${K.say(k, s)}" title="Passo ${s + 1}: ${K.say(k, s)}"></i>`;
 }
 const valsHTML = (k, kind) => Array.from({ length: steps() }, (_, s) => `<small class="bv" data-bv="${s}">${KIND[kind].label(k, s)}</small>`).join('');
@@ -69,7 +70,7 @@ function lowHead(k) {
   const all = lowAt(k, 0), same = Array.from({ length: steps() }, (_, s) => lowAt(k, s)).every(v => v === all);
   return `<div class="lanehead">
       <label>Faixa toda <output data-o="all">${same ? lowText(all) : 'variado'}</output>
-        <input type="range" data-lowall min="${-LOW_MAX}" max="${LOW_MAX}" value="${same ? all : 0}" aria-label="Grave de ${rowOf(k).n} na faixa toda"></label>
+        <input type="range" data-lowall min="${-LOW_MAX}" max="${LOW_MAX}" value="${same ? all : 0}" aria-label="Grave de ${nameOf(k)} na faixa toda"></label>
       <button class="mini lz" data-lanezero>Zerar grave</button>
     </div>`;
 }
@@ -86,17 +87,17 @@ function hzHead(k) {
 const HINT = {
   low: 'Arraste por cima das barras para subir ou baixar o grave de cada passo. Duplo clique zera um passo.',
   hz: 'Em cima, a afinação e o BPM do instrumento inteiro. Embaixo, o Hz de cada passo: arraste a barra (com Shift, ajuste fino), use as setas ou digite o Hz do passo escolhido.',
-  nota: 'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima) e Delete faz uma pausa.',
-  acorde: 'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Delete faz uma pausa.',
+  nota: 'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima). Para apagar, clique na tecla acesa ou aperte Delete.',
+  acorde: 'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Para apagar, clique no acorde aceso ou aperte Delete.',
 };
 export function panelHTML(k, own) {
   if (!open || open.k !== k) return '';
   const { kind } = open, r = rowOf(k);
-  return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${NAME[kind]} de ${r.n}">
+  return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${NAME[kind]} de ${nameOf(k)}">
     <div class="dhead">
-      <b>${NAME[kind]} · ${r.n}</b>
+      <b>${NAME[kind]} · ${nameOf(k)}</b>
       <span>${HINT[kind === 'keys' ? r.mel : kind]}</span>
-      <button class="dclose" data-close aria-label="Fechar o painel ${NAME[kind]} de ${r.n}" title="Fechar (Esc)">×</button>
+      <button class="dclose" data-close aria-label="Fechar o painel ${NAME[kind]} de ${nameOf(k)}" title="Fechar (Esc)">×</button>
     </div>
     ${kind === 'keys' ? keysBody(k, own) : barsHTML(k, kind, own)}
   </section>`;

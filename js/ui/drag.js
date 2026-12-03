@@ -1,6 +1,6 @@
 // Arrastar um bloco (da prateleira ou da própria mesa) até uma posição da mesa. Funciona com mouse, caneta e dedo.
 import { song, placeTrack } from '../state.js';
-import { rowOf } from '../data/rows.js';
+import { nameOf } from '../data/names.js';
 
 const deck = document.getElementById('deck'), seq = document.getElementById('seq');
 const START = 6, EDGE = 70; // px para virar arraste; px da borda da tela que rola a página
@@ -30,7 +30,7 @@ function begin() {
   d.on = true;
   d.ghost = document.createElement('div');
   d.ghost.className = 'ghost';
-  d.ghost.textContent = rowOf(d.k).n;
+  d.ghost.textContent = nameOf(d.k);
   d.line = document.createElement('div');
   d.line.className = 'dropline';
   document.body.append(d.ghost);

@@ -1,6 +1,6 @@
 // Controles do painel "Hz" de um instrumento (o painel e as barras de cada passo ficam em lane.js): afinação do
 // instrumento inteiro (mostrada em Hz) e andamento próprio.
-import { state, style, bank, on, tuneOf, setTune, rateOf, setRate, hasStepTune, TUNE_MAX, RATE_MIN, RATE_MAX } from '../state.js';
+import { state, style, bankOf, on, tuneOf, setTune, rateOf, setRate, hasStepTune, TUNE_MAX, RATE_MIN, RATE_MAX } from '../state.js';
 import { rowOf, midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
@@ -11,7 +11,7 @@ export const isTuned = k => !!tuneOf(k) || rateOf(k) !== 1 || hasStepTune(k);
 const hzOfMidi = m => 440 * 2 ** ((m - 69) / 12);
 // Frequência de referência: o bumbo usa a do estilo (ou do kit), notas a nota de baixo, acordes a nota mais grave.
 export function refHz(k) {
-  const r = rowOf(k), s = { ...style(), ...bank().syn };
+  const r = rowOf(k), s = { ...style(), ...bankOf(k).syn };
   if (k === 'kick') return s.kp;
   if (r.mel === 'nota') return hzOfMidi(midiOf(k, s, 0));
   if (r.mel === 'acorde') return hzOfMidi(chordsOf(s)[0].m[0]);

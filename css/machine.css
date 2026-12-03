@@ -28,11 +28,16 @@
 .row,.lane{display:grid;grid-template-columns:var(--cols);gap:4px}
 .top-row{align-items:end}
 .steps,.rowhead,.lanehead{position:sticky;left:-12px;z-index:2;background:var(--deck);margin-left:-12px;padding:0 6px 0 12px}
-.steps{font-weight:600;font-size:13px;color:var(--soft);white-space:nowrap}
+.steps{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-weight:600;font-size:13px;color:var(--soft);white-space:nowrap}
+.introl.edited{color:var(--b)}
+.introl.edited select{border-color:var(--b)}
 .steps select{min-height:30px;margin-left:4px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
 .led{text-align:center;font-weight:600;font-size:12px;color:var(--soft);padding-bottom:2px}
 .led::after{content:"";display:block;width:8px;height:8px;border-radius:50%;margin:3px auto 0;background:var(--cell)}
 .led.now::after{background:var(--paper)}
+.led.intro{color:var(--b);padding-top:3px;background:linear-gradient(var(--b),var(--b)) top/100% 3px no-repeat}
+.led.intro::after{background:color-mix(in oklab,var(--b) 45%,var(--cell))}
+.led.lstart{color:var(--paper);box-shadow:-4px 0 0 -2px var(--b)}
 .rowhead{display:grid;grid-template-columns:20px 1fr auto auto;grid-template-rows:24px 20px;column-gap:2px;align-items:center}
 .grip{grid-row:1/3;align-self:stretch;border:0;border-radius:4px;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--edge) 1.6px,transparent 2px) 50% 50%/7px 7px}
 .grip:hover{background-color:var(--cell)}
@@ -111,11 +116,40 @@
 .bv{grid-row:2;font:700 10.5px/16px "Schibsted Grotesk",system-ui,sans-serif;font-stretch:80%;text-align:center;color:var(--soft);white-space:nowrap;overflow:hidden}
 .drawer.low .bv{color:var(--a)}
 
+/* mixer */
+.mixer{margin-top:14px;border:1px solid var(--edge);border-radius:6px;padding:0 12px}
+.mixer summary{min-height:46px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none;padding:6px 0}
+.mixer summary::-webkit-details-marker{display:none}
+.mixer summary::before{content:"▸";color:var(--a);font-weight:800;transition:transform .15s}
+.mixer[open] summary::before{transform:rotate(90deg)}
+.mixer summary b{font-family:var(--display);font-size:16px;font-weight:800}
+.mixer summary span{color:var(--soft);font-size:13px}
+.strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;padding-bottom:12px}
+.strip{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:4px;background:var(--cell)}
+.strip.muted{opacity:.55}
+.strip.kitown{box-shadow:inset 3px 0 0 var(--b)}
+.shead{display:flex;align-items:center;gap:6px}
+.shead .lab{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--paper);font:700 14px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mute{min-width:32px;min-height:28px;font-weight:800;border:1px solid var(--edge);text-align:center}
+.mute[aria-pressed=true]{background:var(--a);color:var(--ink);border-color:var(--a)}
+.fader{display:flex;align-items:center;gap:8px}
+.fader input{flex:1;min-width:0;accent-color:var(--a);height:28px}
+.fader output{width:42px;text-align:right;font:700 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.kitsel{min-height:30px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 13px "Schibsted Grotesk",system-ui,sans-serif;padding:0 4px}
+.kitsel.only{display:flex;align-items:center;color:var(--soft);border-style:dashed}
+.strip.kitown .kitsel{border-color:var(--b)}
+.knote{min-height:0;font-size:11.5px;color:var(--soft)}
+.knote:empty{display:none}
+
 /* prateleira de instrumentos */
 .palette{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .palhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .palette h2{font-size:16px;margin:0}
 .psearch{flex:0 1 300px;min-width:0;min-height:40px;padding:0 12px;border-radius:4px;border:1px solid var(--edge);background:var(--cell);color:var(--paper);font:500 14px "Schibsted Grotesk",system-ui,sans-serif}
+.plang{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--soft)}
+.plang span{margin-right:2px}
+.plang .chip{min-height:34px;padding:0 9px;font-size:13px}
+.palhint i{font-style:normal;color:var(--paper);opacity:.75}
 .psearch::placeholder{color:var(--soft)}
 .psearch:focus{outline:2px solid var(--a);outline-offset:1px}
 .palette .set{display:flex;flex-wrap:wrap;gap:6px}
@@ -143,7 +177,6 @@
 .st.on{background:var(--gc);box-shadow:none}
 .st.on:hover{background:color-mix(in oklab,var(--gc),#fff 20%)}
 .st.mel{font:700 12px var(--display);font-stretch:78%;overflow:hidden;white-space:nowrap}
-.st.nota.on{touch-action:pan-x;cursor:ns-resize}
 .st.on.soft{background:color-mix(in oklab,var(--gc) 46%,var(--cell))}
 /* som contínuo: a nota que segue, a batida automática e o silêncio marcado */
 .st.tail{position:relative;box-shadow:none;overflow:visible}

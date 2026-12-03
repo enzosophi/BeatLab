@@ -1,0 +1,30 @@
+// Nomes dos instrumentos em inglês, como aparecem em DAWs, kits e tutoriais. Um botão na prateleira troca os nomes
+// da tela inteira (prateleira, mesa, mixer e painéis); a escolha fica guardada neste navegador.
+import { emit } from '../state.js';
+import { rowOf } from './rows.js';
+
+export const EN = {
+  kick: 'Kick', snare: 'Snare', clap: 'Clap', rim: 'Rimshot', ch: 'Closed hi-hat', oh: 'Open hi-hat',
+  ride: 'Ride', crash: 'Crash', tom: 'Tom',
+  cow: 'Cowbell', shaker: 'Shaker', conga: 'Conga', clave: 'Clave', pand: 'Tambourine', agogo: 'Agogo bell', cuica: 'Cuica',
+  bass: '808 bass', upright: 'Upright bass', synthbass: 'Synth bass', rollbass: 'Rolling bass', rbass: 'Reverse bass',
+  keys: 'Electric piano', organ: 'Organ', pad: 'Strings', synthpad: 'Synth pad', darkpad: 'Dark pad',
+  guitar: 'Acoustic guitar', eguitar: 'Electric guitar', sologtr: 'Lead guitar', vibes: 'Vibraphone', flute: 'Flute',
+  lead: 'Synth lead', supersaw: 'Supersaw', hypnolead: 'Hypnotic lead',
+  scratch: 'Scratch', vox: 'Vocal shout', crackle: 'Vinyl crackle', riser: 'Riser', snareroll: 'Snare roll',
+  whitenoise: 'White noise', sidechain: 'Sidechain',
+};
+
+let lang = 'pt';
+try { if (localStorage.getItem('beatlab.names') === 'en') lang = 'en'; } catch { /* sem armazenamento: fica em português */ }
+
+export const namesLang = () => lang;
+export const nameOf = k => (lang === 'en' ? EN[k] : rowOf(k).n) || rowOf(k).n;
+// O nome no outro idioma, se for diferente (para mostrar entre parênteses na dica).
+export const otherName = k => { const o = lang === 'en' ? rowOf(k).n : EN[k]; return o && o !== nameOf(k) ? o : ''; };
+
+export function setNamesLang(l) {
+  lang = l === 'en' ? 'en' : 'pt';
+  try { localStorage.setItem('beatlab.names', lang); } catch { /* ignora */ }
+  emit('pattern'); // redesenha mesa, mixer, lista de sons e prateleira com os nomes novos
+}

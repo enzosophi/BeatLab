@@ -4,7 +4,7 @@ import { state, style, on } from '../state.js';
 import { buildChannels } from './channels.js';
 import { buildFx } from './fx.js';
 
-export const A = { ctx: null, master: null, mix: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0, art: '' }; // cents/art: afinação e efeito da nota que está sendo criada
+export const A = { ctx: null, master: null, mix: null, send: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0, art: '' }; // cents/art: afinação e efeito da nota que está sendo criada
 
 // Limitador suave: não mexe em nada até 0,85 e arredonda o resto até 1, para o grave alto não estalar.
 function limiter(ctx) {
@@ -41,8 +41,8 @@ export function initAudio() {
 
   // Todos os canais somam no `mix` antes do volume: é onde o loop do gravador escuta e toca.
   A.mix = ctx.createGain();
-  buildFx(ctx, A.mix, A.master);
-  A.ch = buildChannels(ctx, A.mix);
+  A.send = buildFx(ctx, A.mix, A.master).send; // entrada do reverb: cada canal manda uma parte
+  A.ch = buildChannels(ctx, A.mix, A.send);
 
   // Afinação por instrumento: osciladores, filtros e samples criados enquanto uma voz toca já nascem com o
   // detune dela (A.cents, posto pelo sequenciador). Assim nenhuma voz precisa saber da afinação.

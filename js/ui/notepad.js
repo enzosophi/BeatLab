@@ -33,7 +33,7 @@ function stripHTML(k, own) {
       <div class="kmove">
         <button class="mini lz" data-kmove="-1" aria-label="Passo anterior">◀</button>
         <button class="mini lz" data-kmove="1" aria-label="Próximo passo">▶</button>
-        <button class="mini lz" data-krest title="Apaga a nota do passo (Delete)">Pausa</button>
+        <button class="mini lz" data-krest title="Apaga a nota do passo e passa para o próximo (Delete)">Apagar</button>
       </div>
       <label class="kwalk"><input type="checkbox" data-kwalk${walk ? ' checked' : ''}> Avançar sozinho</label>
     </div>
@@ -94,16 +94,23 @@ function pick(k, s) {
 }
 
 // Põe `v` (semitons ou acorde; null = pausa) no passo escolhido, como um clique na grade faria.
-function put(k, v) {
+function put(k, v, advance = walk) {
   const s = selOf(k), mode = autoOf(k);
   pattern()[k][s] = v;
   if (rowOf(k).art) setArt(k, s, v === null ? '' : brush[k] || '');
   if (v !== null) setCut(k, s, false);
   else if (mode && !isCut(k, s)) setCut(k, s, mode === 'hold' || s % mode === 0); // sem isso o contínuo tocaria por cima
   if (v !== null) audition(k, v, s);
-  if (walk) sel[k] = (s + 1) % steps();
+  if (advance) sel[k] = (s + 1) % steps();
   emit('pattern'); // redesenha a grade (e o painel) com a nota nova
   emit('edit');    // a capa do disco acompanha
+}
+
+// Tecla (ou acorde) que já está no passo escolhido apaga a nota, sem andar; as outras escrevem.
+function strike(k, v) {
+  const cur = pattern()[k][selOf(k)];
+  if (isOn(k, cur) && cur === v) return put(k, null, false);
+  put(k, v);
 }
 
 // Redesenhar troca os botões: devolve o foco ao equivalente.
@@ -114,7 +121,7 @@ seq.addEventListener('pointerdown', e => {
   if (!key || e.button) return;
   e.preventDefault(); // toca já no aperto, sem esperar o clique
   const k = box().dataset.drawer;
-  put(k, +key.dataset.km);
+  strike(k, +key.dataset.km);
   refocus(`[data-km="${key.dataset.km}"]`);
 });
 seq.addEventListener('click', e => {
@@ -123,7 +130,7 @@ seq.addEventListener('click', e => {
   const k = dr.dataset.drawer, t = e.target;
   const st = t.closest('[data-ks]'), kc = t.closest('[data-kc]'), mv = t.closest('[data-kmove]');
   if (st) { pick(k, +st.dataset.ks); const v = pattern()[k][sel[k]]; if (isOn(k, v)) audition(k, v, sel[k]); return; }
-  if (kc) { put(k, +kc.dataset.kc); return refocus(`[data-kc="${kc.dataset.kc}"]`); }
+  if (kc) { strike(k, +kc.dataset.kc); return refocus(`[data-kc="${kc.dataset.kc}"]`); }
   if (mv) { pick(k, selOf(k) + +mv.dataset.kmove); return; }
   const ka = t.closest('[data-kart]');
   if (ka) {
@@ -137,7 +144,7 @@ seq.addEventListener('click', e => {
   }
   if (t.closest('[data-krest]')) { put(k, null); return refocus('[data-krest]'); }
   if (t.closest('[data-kpiano]')) openPiano();
-  if (t.closest('.kkeys [data-km]') && e.detail === 0) { put(k, +t.closest('[data-km]').dataset.km); refocus(`[data-km="${t.closest('[data-km]').dataset.km}"]`); } // Enter/espaço numa tecla
+  if (t.closest('.kkeys [data-km]') && e.detail === 0) { strike(k, +t.closest('[data-km]').dataset.km); refocus(`[data-km="${t.closest('[data-km]').dataset.km}"]`); } // Enter/espaço numa tecla
 });
 seq.addEventListener('change', e => { if ('kwalk' in e.target.dataset) walk = e.target.checked; });
 

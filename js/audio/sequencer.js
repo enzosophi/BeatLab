@@ -5,7 +5,7 @@ import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo } from './channels.js';
-import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, on, emit } from '../state.js';
+import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, on, emit } from '../state.js';
 import { ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -23,7 +23,7 @@ function voice(row, t, s, v, len) {
 // (`sd`, a duração do passo dele). A afinação do instrumento, a do passo `step` e a do modo de velocidade
 // (nightcore, slowed...) valem para tudo o que a voz criar agora.
 export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
-  const s = { ...style(), ...bank().syn };
+  const s = { ...style(), ...bankOf(row).syn }; // cada instrumento pode usar um kit diferente (Mixer)
   t += s.lag?.[row] || 0;
   A.cents = tuneOf(row) + stepTuneAt(row, step) + speedCents();
   A.art = artAt(row, step); // bend, slide ou vibrato da Guitarra solo
@@ -77,11 +77,11 @@ function holdStep(k, t) {
 }
 
 // Instrumento com BPM próprio: os passos dele que caem dentro deste passo da mesa, cada um na sua hora.
-// Ele dá a volta nos passos sozinho; o swing não vale para ele.
+// Ele dá a volta nos passos sozinho (a intro dele também toca uma vez só); o swing não vale para ele.
 function ownSteps(k, r, sd) {
-  const n = steps(), a = Math.ceil(tick * r - 1e-9), b = Math.ceil((tick + 1) * r - 1e-9);
+  const n = steps(), i0 = introOf(), a = Math.ceil(tick * r - 1e-9), b = Math.ceil((tick + 1) * r - 1e-9);
   for (let j = a; j < b; j++) {
-    const s = j % n, t = nextT + (j / r - tick) * sd, v = played(k, s);
+    const s = j < i0 ? j : i0 + (j - i0) % (n - i0), t = nextT + (j / r - tick) * sd, v = played(k, s);
     lowTo(k, lowAt(k, s), t);
     queue.push({ row: k, step: s, t });
     if (isOn(k, v)) trigger(k, t, v, autoOf(k) === 'hold' ? lengthFrom(k, s) * sd / r + REST : undefined, sd / r, s);
@@ -90,8 +90,12 @@ function ownSteps(k, r, sd) {
 
 function schedule() {
   while (nextT < A.ctx.currentTime + LOOKAHEAD) {
-    if (cur >= steps()) cur = 0; // a mesa pode ter encolhido
-    if (!cur) emit('bar', nextT);
+    const i0 = introOf();
+    if (cur >= steps()) cur = i0; // a mesa pode ter encolhido
+    // 'intro' marca o começo da música quando há intro; 'bar', o começo de cada volta do loop (o loop do
+    // gravador emenda aí). Sem intro, a primeira volta já começa no passo 1.
+    if (!cur && i0) emit('intro', nextT);
+    if (cur === i0) emit('bar', nextT);
     const sd = stepDur(), swingDelay = cur % 2 ? (state.swing / 100) * sd : 0;
     const t = nextT + swingDelay;
     ROWS.forEach(({ k }) => {
@@ -107,7 +111,7 @@ function schedule() {
     queue.push({ step: cur, t });
     queue.sort((a, b) => a.t - b.t);
     nextT += sd;
-    cur = (cur + 1) % steps();
+    cur = cur + 1 >= steps() ? i0 : cur + 1; // depois do fim, volta para o primeiro passo depois da intro
     tick++;
   }
 }

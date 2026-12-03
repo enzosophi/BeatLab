@@ -12,6 +12,14 @@ export const emit = (evt, data) => (listeners[evt] || []).forEach(fn => fn(data)
 export const style = () => STYLES[state.si];
 // 'auto' segue o kit indicado pelo estilo; escolher um kit à mão vale para todos os estilos.
 export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank));
+// Kit de um instrumento só (mistura de kits, no Mixer): sem escolha, segue o kit geral.
+export const kitOf = (k, so = song()) => so.kit?.[k] || '';
+export const bankOf = k => BANKS.find(b => b.id === kitOf(k)) || bank();
+export function setKit(k, id) {
+  const m = (song().kit ||= {});
+  if (id) m[k] = id; else delete m[k];
+  emit('kit', k);
+}
 // ---- efeitos gerais: reverb (liga e desliga) e um modo de velocidade, como girar o disco mais rápido ou mais
 // devagar: a batida inteira acelera (ou desacelera) e a afinação sobe (ou desce) junto, na mesma proporção.
 export const SPEEDS = { nightcore: 1.3, speedup: 1.15, slowed: 0.82 };
@@ -52,6 +60,7 @@ function fresh(i) {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
     low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, art: {}, rate: {},
+    vol: {}, mute: {}, kit: {}, intro: 0,
     steps: s.steps || 24,
   };
 }
@@ -95,6 +104,30 @@ export function placeTrack(k, at = song().mesa.length) {
 export function removeTrack(k) {
   song().mesa = song().mesa.filter(x => x !== k);
   emit('pattern');
+}
+
+// ---- intro: os primeiros `intro` passos tocam uma vez só, quando a música começa; depois o loop volta para o
+// passo seguinte à intro, até o próximo Play. 0 = sem intro (o loop é a mesa inteira).
+export const INTRO_OPTIONS = [4, 8, 12, 16, 24, 32, 48, 64, 96];
+export const introOf = (so = song()) => (so.intro > 0 && so.intro < so.steps ? so.intro : 0);
+export function setIntro(n) {
+  song().intro = Math.max(0, n | 0);
+  emit('pattern');
+}
+
+// ---- mixer: volume de cada instrumento (1 = normal, até 1,5) e mudo.
+export const VOL_MAX = 1.5;
+export const volOf = (k, so = song()) => so.vol?.[k] ?? 1;
+export const isMuted = (k, so = song()) => !!so.mute?.[k];
+export const gainOf = k => (isMuted(k) ? 0 : volOf(k));
+export function setVol(k, v) {
+  const x = Math.round(Math.max(0, Math.min(VOL_MAX, v)) * 100) / 100;
+  if (x === 1) delete (song().vol ||= {})[k]; else (song().vol ||= {})[k] = x;
+  emit('mix', k);
+}
+export function setMute(k, on) {
+  if (on) (song().mute ||= {})[k] = true; else delete (song().mute ||= {})[k];
+  emit('mix', k);
 }
 
 export function setSteps(n) {

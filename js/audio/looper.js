@@ -5,13 +5,13 @@
 import { A, initAudio } from './context.js';
 import { isPlaying } from './sequencer.js';
 import { makeTap } from './recorder.js';
-import { state, steps, stepDur, speedRate, on, emit } from '../state.js';
+import { state, steps, introOf, stepDur, speedRate, on, emit } from '../state.js';
 
 let layers = [], phase = 'off', src = 'mesa', cap = null, tapped = null, live = [], bars = [];
 let inMix = null, inMic = null, mic = null, out = null;
 export const loopState = () => ({ phase, layers: layers.length, src, secs: layers.at(-1)?.duration || 0 });
 const say = () => emit('loop', loopState());
-const cycle = () => steps() * stepDur();
+const cycle = () => (steps() - introOf()) * stepDur(); // a intro toca uma vez só e fica fora do loop
 
 // A entrada do gravador do loop: a mesa (antes do volume) ou o microfone. O loop toca no mesmo `mix`.
 async function build() {
@@ -20,6 +20,9 @@ async function build() {
   out = A.ctx.createGain();
   out.gain.value = state.loopVol ?? 0.9;
   out.connect(A.mix);
+  const verb = A.ctx.createGain(); // o loop gravado também ganha reverb (um pouco menos: ele já traz o bumbo junto)
+  verb.gain.value = 0.5;
+  out.connect(verb).connect(A.send);
   inMix = A.ctx.createGain();
   inMic = A.ctx.createGain();
   inMic.gain.value = 0;

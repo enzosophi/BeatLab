@@ -113,6 +113,14 @@ function cancel() {
   emit('rec', { phase: 'off' });
 }
 
+// Com intro, a gravação armada começa junto com ela; a volta seguinte (a primeira do loop) não conta.
+on('intro', t => {
+  if (!rec || rec.to !== null || !rec.armed) return;
+  rec.armed = false;
+  rec.from = t;
+  rec.bars = -1;
+  emit('rec', { phase: 'rec', secs: 0 });
+});
 // O sequenciador avisa a hora exata em que cada volta começa.
 on('bar', t => {
   if (!rec || rec.to !== null) return;

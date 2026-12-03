@@ -125,6 +125,9 @@
       <div class="palette">
         <div class="palhead">
           <h2 id="palLab">Instrumentos</h2>
+          <div class="plang" id="palLang" role="group" aria-label="Idioma dos nomes dos instrumentos" title="Nomes dos instrumentos em português ou em inglês">
+            <span aria-hidden="true">Nomes</span><button class="chip" data-lang="pt" aria-pressed="true">PT</button><button class="chip" data-lang="en" aria-pressed="false" lang="en">EN</button>
+          </div>
           <input type="search" id="palQ" class="psearch" placeholder="Buscar: piano, hi-hat, baixo…" autocomplete="off" spellcheck="false" aria-label="Buscar instrumento por nome ou apelido">
         </div>
         <div class="set ptabs" id="groups" role="group" aria-label="Grupos de instrumentos"></div>
@@ -139,7 +142,11 @@
         <label class="follow"><input type="checkbox" id="follow" checked> Seguir o passo tocando</label>
       </div>
       <div class="deck scroll" id="deck"><div class="seq" id="seq"></div></div>
-      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas, arraste o passo para cima ou para baixo para mudar a altura, ou abra o teclado (o ícone de piano ao lado do nome): escolha o passo e toque a tecla; nos acordes, ele mostra os acordes do estilo. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento, e também o Hz de cada passo. Os painéis fecham no ×, no Esc ou com um clique fora deles. Em Efeitos, o Reverb soma com os outros; Nightcore, Slowed e Speed up mudam a velocidade e a afinação juntas, como um disco girando mais rápido ou mais devagar (um de cada vez).</p>
+      <details class="mixer" open>
+        <summary><b>Mixer</b> <span>Volume, mudo e kit de cada instrumento. Troque o kit de um instrumento só para misturar kits.</span></summary>
+        <div class="strips" id="mixer" role="group" aria-label="Mixer"></div>
+      </details>
+      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas e nos acordes, o clique só põe e apaga; para escolher a nota, abra o teclado (o ícone de piano ao lado do nome), escolha o passo e toque a tecla (clicar na tecla acesa apaga). Com um passo selecionado, Delete apaga. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento, e também o Hz de cada passo. Em Intro, escolha quantos passos do começo tocam uma vez só: depois a música repete do passo seguinte em diante, até o próximo Play. No Mixer, abaixe ou silencie cada instrumento e troque o kit de um instrumento só para misturar kits. Os painéis fecham no ×, no Esc ou com um clique fora deles. Em Efeitos, o Reverb soma com os outros; Nightcore, Slowed e Speed up mudam a velocidade e a afinação juntas, como um disco girando mais rápido ou mais devagar (um de cada vez).</p>
     </div>
   </div>
 </section>

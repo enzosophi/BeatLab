@@ -6,17 +6,18 @@ import { on, onMesa, placeTrack, style } from '../state.js';
 import { ROWS } from '../data/rows.js';
 import { KIT } from '../data/kit.js';
 import { SHELF, SUGGEST, ALIAS, shelfOf } from '../data/shelf.js';
+import { EN, nameOf, otherName, namesLang, setNamesLang } from '../data/names.js';
 import { audition } from '../audio/sequencer.js';
 import { armDrag } from './drag.js';
 
 const tabs = document.getElementById('groups'), box = document.getElementById('blocks');
-const hint = document.getElementById('palHint'), q = document.getElementById('palQ');
+const hint = document.getElementById('palHint'), q = document.getElementById('palQ'), langs = document.getElementById('palLang');
 let group = 'sug';
 
 const rowOf = k => ROWS.find(r => r.k === k);
 const about = k => KIT.find(x => x.k === k)?.d || '';
 const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const words = Object.fromEntries(ROWS.map(r => [r.k, plain([r.n, r.k, ALIAS[r.k] || '', shelfOf(r.k).n, about(r.k)].join(' '))]));
+const words = Object.fromEntries(ROWS.map(r => [r.k, plain([r.n, EN[r.k] || '', r.k, ALIAS[r.k] || '', shelfOf(r.k).n, about(r.k)].join(' '))]));
 
 // O que o estilo já traz (na ordem da mesa) e o que vale a pena experimentar com ele.
 function suggested() {
@@ -32,7 +33,7 @@ function found(text) {
 const block = k => {
   const r = rowOf(k), used = onMesa(k);
   return `<button class="block ${r.g}${used ? ' used' : ''}" data-k="${k}" aria-describedby="palHint"
-    title="${used ? 'Já está na mesa. Clique para ouvir' : 'Arraste para a mesa, ou clique para pôr no fim'}">${r.n}${used ? '<small>na mesa</small>' : ''}</button>`;
+    title="${used ? 'Já está na mesa. Clique para ouvir' : 'Arraste para a mesa, ou clique para pôr no fim'}">${nameOf(k)}${used ? '<small>na mesa</small>' : ''}</button>`;
 };
 const section = (label, ks) => ks.length ? `<span class="plabel">${label}</span>${ks.map(block).join('')}` : '';
 
@@ -50,6 +51,7 @@ const rest = () => { hint.textContent = restText(); };
 
 function render() {
   const text = q.value.trim();
+  langs.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === namesLang()));
   tabs.innerHTML = [{ id: 'sug', n: `Para ${style().nome}` }, ...SHELF].map(t =>
     `<button class="chip${t.id === 'sug' ? ' sug' : ''}" data-g="${t.id}" aria-pressed="${!text && t.id === group}">${t.id === 'sug' ? '<i aria-hidden="true">★</i> ' : ''}${t.n}</button>`).join('');
   if (text) {
@@ -83,7 +85,8 @@ function tell(e) {
   const b = e.target.closest?.('.block');
   if (!b) return;
   const k = b.dataset.k;
-  hint.innerHTML = `<b>${rowOf(k).n}</b> <span class="ptag">${shelfOf(k).n}</span> ${about(k)}`;
+  const other = otherName(k);
+  hint.innerHTML = `<b>${nameOf(k)}</b>${other ? ` <i>(${other})</i>` : ''} <span class="ptag">${shelfOf(k).n}</span> ${about(k)}`;
 }
 
 export function initPalette() {
@@ -97,6 +100,7 @@ export function initPalette() {
     tabs.querySelector(`[data-g="${group}"]`).focus();
   });
   q.addEventListener('input', render);
+  langs.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) { setNamesLang(b.dataset.lang); b.focus(); } });
   q.addEventListener('keydown', e => {
     if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; render(); }
     if (e.key === 'Enter') { const k = found(q.value.trim())[0]; if (q.value.trim() && k) { e.preventDefault(); add(k); } }

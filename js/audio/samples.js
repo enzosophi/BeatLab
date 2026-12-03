@@ -1,8 +1,9 @@
 // Bancos de samples: baixa só quando o banco é escolhido, guarda na memória e toca.
 // Enquanto carrega (ou se falhar), playSample devolve false e o som sintetizado assume.
 import { A, initAudio } from './context.js';
-import { bank, on, emit, stepDur } from '../state.js';
+import { bank, bankOf, song, on, emit, stepDur } from '../state.js';
 import { isMel, midiOf } from '../data/rows.js';
+import { BANKS } from '../data/banks.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
@@ -96,7 +97,7 @@ function wantNote(row, smp, s, v) {
 
 // Nas linhas de nota, `v` é a nota (semitons) e `len` a duração de uma nota segurada; nas outras, `v` é a força.
 export function playSample(row, t, s, v = 1, len) {
-  const smp = loaded[bank().id]?.[row];
+  const smp = loaded[bankOf(row).id]?.[row];
   if (!smp) return false;
   const isHat = row === 'ch' || row === 'oh', mel = isMel(row);
   if (isHat) choke(t);
@@ -122,9 +123,16 @@ export function playSample(row, t, s, v = 1, len) {
   return true;
 }
 
+// Nome do kit cujo sample este instrumento está tocando ('' se toca o sintetizado).
+export const sampleKit = row => (loaded[bankOf(row).id]?.[row] ? bankOf(row).nome : '');
+
 // status: 'loading' | 'ready' | 'partial' | 'error'. `rows` = linhas que já tocam sample.
+// Carrega o kit geral e também os kits escolhidos para um instrumento só no Mixer.
 function refresh() {
-  const b = bank();
+  const ids = new Set([bank().id, ...Object.values(song().kit || {})]);
+  ids.forEach(id => { const b = BANKS.find(x => x.id === id); if (b) load(b); });
+}
+function load(b) {
   const tell = (status, error) =>
     emit('bankstatus', { id: b.id, status, rows: Object.keys(loaded[b.id] || {}), reason: error ? error.message : '' });
   if (!b.f || !missing(b).length) return tell('ready');
@@ -139,3 +147,4 @@ function refresh() {
 
 on('bank', refresh);
 on('style', refresh); // no automático, o estilo troca o kit
+on('kit', refresh);
