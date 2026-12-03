@@ -38,6 +38,7 @@ export const ROWS = [
   { k: 'synthpad', n: 'Synth pad', g: 'mel', low: 250, mel: 'acorde', hold: true },
   { k: 'guitar', n: 'Violão', g: 'mel', low: 250, mel: 'nota', base: 24 },
   { k: 'eguitar', n: 'Guitarra', g: 'mel', low: 200, mel: 'nota', base: 12 },
+  { k: 'sologtr', n: 'Guitarra solo', g: 'mel', low: 200, mel: 'nota', base: 24, hold: true, art: true }, // art: bend, slide e vibrato por passo
   { k: 'vibes', n: 'Vibrafone', g: 'mel', low: 400, mel: 'nota', base: 36 },
   { k: 'flute', n: 'Flauta', g: 'mel', low: 400, mel: 'nota', base: 36, hold: true },
   { k: 'lead', n: 'Sintetizador', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true },

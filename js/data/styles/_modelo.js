@@ -4,7 +4,7 @@
 // Padrões: um caractere por semicolcheia (4 por tempo), até 128. Os mais curtos se repetem até encher.
 // Os instrumentos que podem ser usados estão em js/data/rows.js; os que têm padrão já começam na mesa.
 //   '.' = nada   'x' = toca   'o' = fraco (nota-fantasma)   '2' '3' '4' = roll (só em 'ch' e 'shaker')
-//   Notas ('bass', 'upright', 'guitar', 'eguitar', 'supersaw', 'synthbass', 'rbass', 'rollbass', 'hypnolead', 'vibes', 'flute', 'lead'): 'x' = nota raiz, letras = semitons acima da raiz (a=0, b=1, c=2, d=3 ... h=7)
+//   Notas ('bass', 'upright', 'guitar', 'eguitar', 'sologtr', 'supersaw', 'synthbass', 'rbass', 'rollbass', 'hypnolead', 'vibes', 'flute', 'lead'): 'x' = nota raiz, letras = semitons acima da raiz (a=0, b=1, c=2, d=3 ... h=7)
 //   Acordes ('keys', 'organ', 'pad', 'synthpad', 'darkpad'): letras = qual acorde da lista `chords` (a = primeiro, b = segundo...)
 // Linhas que você não usar podem ficar de fora.
 export default {

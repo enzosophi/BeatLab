@@ -1,6 +1,6 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf } from '../state.js';
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
@@ -30,8 +30,9 @@ const GHOST_SAY = { tail: ', som contínuo', auto: ', toca sozinho', cut: ', sil
 
 function cellHTML(r, s, v) {
   const lit = isOn(r.k, v), soft = !r.mel && v === SOFT, ghost = ghostOf(r.k, s);
-  const label = ghost === 'auto' && r.mel ? labelOf(r, played(r.k, s)) : labelOf(r, v);
-  const say = `${r.n}, passo ${s + 1}${soft ? ', fraco' : ''}${r.mel && label ? ', ' + label : ''}${GHOST_SAY[ghost] || ''}`;
+  const art = r.art && lit ? artAt(r.k, s) : ''; // bend, slide ou vibrato da Guitarra solo
+  const label = (ghost === 'auto' && r.mel ? labelOf(r, played(r.k, s)) : labelOf(r, v)) + ART_MARK[art];
+  const say = `${r.n}, passo ${s + 1}${soft ? ', fraco' : ''}${r.mel && label ? ', ' + label.replace(ART_MARK[art], '') : ''}${art ? ', ' + ARTS[art] : ''}${GHOST_SAY[ghost] || ''}`;
   return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}">${label}</button>`;
 }
 

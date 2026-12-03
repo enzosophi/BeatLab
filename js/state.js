@@ -51,7 +51,7 @@ function fresh(i) {
   return {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
-    low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, rate: {},
+    low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, art: {}, rate: {},
     steps: s.steps || 24,
   };
 }
@@ -164,6 +164,15 @@ export function setStepTune(k, cents, from = 0, to = MAX_STEPS - 1) {
   const a = ((song().ptune ||= {})[k] ||= new Array(MAX_STEPS).fill(0));
   a.fill(Math.round(Math.max(-STEP_TUNE_MAX, Math.min(STEP_TUNE_MAX, cents))), from, to + 1);
   emit('tune', k);
+}
+// Efeito de mão esquerda de cada passo, nos instrumentos que aceitam (art: true em rows.js):
+// '' nenhum, 'b1' bend de meio tom, 'b2' bend de um tom, 'sl' slide da nota anterior, 'vb' vibrato.
+export const ARTS = { '': 'Normal', b1: 'Bend ½ tom', b2: 'Bend 1 tom', sl: 'Slide', vb: 'Vibrato' };
+export const ART_MARK = { '': '', b1: '↑', b2: '⇑', sl: '/', vb: '~' };
+export const artAt = (k, s, so = song()) => (s >= 0 && so.art?.[k]?.[s]) || '';
+export function setArt(k, s, v) {
+  const a = ((song().art ||= {})[k] ||= []);
+  if (v) a[s] = v; else delete a[s];
 }
 export const rateOf = (k, so = song()) => so.rate[k] || 1;
 export function setRate(k, r) {

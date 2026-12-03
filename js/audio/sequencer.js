@@ -5,7 +5,7 @@ import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo } from './channels.js';
-import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, rateOf, on, emit } from '../state.js';
+import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, on, emit } from '../state.js';
 import { ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -26,6 +26,7 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   const s = { ...style(), ...bank().syn };
   t += s.lag?.[row] || 0;
   A.cents = tuneOf(row) + stepTuneAt(row, step) + speedCents();
+  A.art = artAt(row, step); // bend, slide ou vibrato da Guitarra solo
   try {
     if (rowOf(row).roll && v > 1) {
       const d = sd / v;
@@ -35,6 +36,7 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
     }
   } finally {
     A.cents = 0;
+    A.art = '';
   }
 }
 

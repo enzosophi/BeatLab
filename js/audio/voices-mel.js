@@ -82,10 +82,11 @@ function synthpad(t, s, i, len) {
 }
 
 // Violão: corda de Karplus-Strong (um estalo de ruído girando num laço que vai perdendo brilho).
+// `secs` = duração do som guardado; `keep` = quanto a corda guarda a cada volta (mais perto de 1, soa mais tempo).
 const strings = {};
-function pluck(midi) {
-  return (strings[midi] ||= (() => {
-    const sr = A.ctx.sampleRate, n = Math.round(sr * 1.6), buf = A.ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+export function pluck(midi, secs = 1.6, keep = 0.996) {
+  return (strings[`${midi}|${secs}|${keep}|${A.ctx.sampleRate}`] ||= (() => {
+    const sr = A.ctx.sampleRate, n = Math.round(sr * secs), buf = A.ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
     const period = sr / hz(midi) - 0.5, len = Math.floor(period), frac = period - len, ring = new Float32Array(len + 1);
     let soft = 0;
     for (let i = 0; i <= len; i++) { soft += 0.45 * (Math.random() * 2 - 1 - soft); ring[i] = soft; }
@@ -96,7 +97,7 @@ function pluck(midi) {
       const a = ring[p], b = ring[(p + 1) % (len + 1)], x = b + (a - b) * frac;
       d[i] = x;
       peak = Math.max(peak, Math.abs(x));
-      ring[p] = 0.996 * 0.5 * (x + prev);
+      ring[p] = keep * 0.5 * (x + prev);
       prev = x;
       p = (p + 1) % (len + 1);
     }

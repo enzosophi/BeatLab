@@ -2,7 +2,7 @@
 // escolhe-se o passo numa faixa e toca-se a tecla do piano (ou o acorde). A nota entra no passo e a seleção
 // anda para o próximo, então dá para escrever uma melodia inteira só tocando. O painel em si (título, ×, fechar
 // ao clicar fora) fica em lane.js.
-import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on } from '../state.js';
+import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on, artAt, setArt, ARTS, ART_MARK } from '../state.js';
 import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition } from '../audio/sequencer.js';
@@ -13,13 +13,14 @@ const BLACK = [1, 3, 6, 8, 10];
 const ROW_LOW = 'zsxdcvgbhnjm', ROW_HIGH = 'q2w3er5t6y7ui'; // como na tela do piano, a partir do tom do estilo
 const sel = {};      // passo escolhido em cada instrumento
 let walk = true;     // depois de tocar, a seleção anda para o próximo passo
+const brush = {};    // efeito (bend, slide, vibrato) que vai junto nas próximas notas tocadas
 
 const firstOn = k => Math.max(0, Array.from({ length: steps() }, (_, s) => s).find(s => isOn(k, pattern()[k][s])) ?? 0);
 const selOf = k => Math.min((sel[k] ??= firstOn(k)), steps() - 1);
-function labelOf(k, v) {
+function labelOf(k, v, s = -1) {
   const r = rowOf(k);
   if (!isOn(k, v)) return '';
-  if (r.mel === 'nota') return noteName(midiOf(k, style(), v));
+  if (r.mel === 'nota') return noteName(midiOf(k, style(), v)) + (r.art ? ART_MARK[artAt(k, s)] : '');
   const cs = chordsOf(style());
   return cs[v % cs.length].n;
 }
@@ -28,7 +29,7 @@ function stripHTML(k, own) {
   const s0 = selOf(k), v = pattern()[k][s0];
   return `<div class="kstrip${own}" data-kstrip="${k}">
     <div class="lanehead">
-      <label class="pickl">Passo <output data-o="kpick">${s0 + 1}</output> <small data-o="knote">${labelOf(k, v) || 'pausa'}</small></label>
+      <label class="pickl">Passo <output data-o="kpick">${s0 + 1}</output> <small data-o="knote">${labelOf(k, v, s0) || 'pausa'}</small></label>
       <div class="kmove">
         <button class="mini lz" data-kmove="-1" aria-label="Passo anterior">◀</button>
         <button class="mini lz" data-kmove="1" aria-label="Próximo passo">▶</button>
@@ -37,7 +38,7 @@ function stripHTML(k, own) {
       <label class="kwalk"><input type="checkbox" data-kwalk${walk ? ' checked' : ''}> Avançar sozinho</label>
     </div>
     ${Array.from({ length: steps() }, (_, s) => { const x = pattern()[k][s]; return `<button class="kst g${(s >> 2) % 2 + 1}${isOn(k, x) ? ' on' : ''}${s === s0 ? ' pick' : ''}" data-s="${s}" data-ks="${s}"
-      aria-pressed="${s === s0}" aria-label="Escolher o passo ${s + 1}${isOn(k, x) ? ', ' + labelOf(k, x) : ', vazio'}">${labelOf(k, x)}</button>`; }).join('')}
+      aria-pressed="${s === s0}" aria-label="Escolher o passo ${s + 1}${isOn(k, x) ? ', ' + labelOf(k, x, s) : ', vazio'}">${labelOf(k, x, s)}</button>`; }).join('')}
   </div>`;
 }
 
@@ -48,7 +49,16 @@ function keyboardHTML(k) {
     const pc = m % 12, black = BLACK.includes(pc), lit = isOn(k, cur) && midiOf(k, s, cur) === m;
     h += `<button class="pk ${black ? 'black' : 'white'}${lit ? ' lit' : ''}${m === root ? ' root' : ''}" data-km="${m - root}" aria-label="${noteName(m)}${m === root ? ', tom do estilo' : ''}">${black ? '' : `<span>${noteName(m)}</span>`}</button>`;
   }
-  return `<div class="pkb kpad"><div class="pkeys kkeys">${h}</div></div>`;
+  return `<div class="pkb kpad">${rowOf(k).art ? artsHTML(k) : ''}<div class="pkeys kkeys">${h}</div></div>`;
+}
+
+// Efeitos da Guitarra solo: valem para as próximas notas tocadas e, se o passo escolhido já tem nota, para ela.
+function artsHTML(k) {
+  const b = brush[k] || '';
+  return `<div class="karts" role="group" aria-label="Efeito da nota">
+    <b>Efeito</b>${Object.entries(ARTS).map(([v, n]) => `<button class="chip kart" data-kart="${v}" aria-pressed="${v === b}">${ART_MARK[v] ? `<i aria-hidden="true">${ART_MARK[v]}</i> ` : ''}${n}</button>`).join('')}
+    <small>Escolha antes de tocar a tecla. Para mudar uma nota já escrita, escolha o passo e clique no efeito.</small>
+  </div>`;
 }
 
 function chordsHTML(k) {
@@ -70,11 +80,12 @@ function sync(k) {
   if (!d) return;
   const s0 = selOf(k), v = pattern()[k][s0], q = x => d.querySelector(x);
   q('[data-o="kpick"]').textContent = s0 + 1;
-  q('[data-o="knote"]').textContent = labelOf(k, v) || 'pausa';
+  q('[data-o="knote"]').textContent = labelOf(k, v, s0) || 'pausa';
   d.querySelectorAll('.kst').forEach((b, s) => { b.classList.toggle('pick', s === s0); b.setAttribute('aria-pressed', s === s0); });
   seq.querySelectorAll(`.st[data-r="${k}"]`).forEach(b => b.classList.toggle('pick', +b.dataset.s === s0));
   d.querySelectorAll('[data-km]').forEach(b => b.classList.toggle('lit', isOn(k, v) && +b.dataset.km === v));
   d.querySelectorAll('[data-kc]').forEach(b => b.classList.toggle('on', isOn(k, v) && v % chordsOf(style()).length === +b.dataset.kc));
+  d.querySelectorAll('[data-kart]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kart === (brush[k] || '')));
 }
 function pick(k, s) {
   sel[k] = (s + steps()) % steps();
@@ -86,6 +97,7 @@ function pick(k, s) {
 function put(k, v) {
   const s = selOf(k), mode = autoOf(k);
   pattern()[k][s] = v;
+  if (rowOf(k).art) setArt(k, s, v === null ? '' : brush[k] || '');
   if (v !== null) setCut(k, s, false);
   else if (mode && !isCut(k, s)) setCut(k, s, mode === 'hold' || s % mode === 0); // sem isso o contínuo tocaria por cima
   if (v !== null) audition(k, v, s);
@@ -113,6 +125,16 @@ seq.addEventListener('click', e => {
   if (st) { pick(k, +st.dataset.ks); const v = pattern()[k][sel[k]]; if (isOn(k, v)) audition(k, v, sel[k]); return; }
   if (kc) { put(k, +kc.dataset.kc); return refocus(`[data-kc="${kc.dataset.kc}"]`); }
   if (mv) { pick(k, selOf(k) + +mv.dataset.kmove); return; }
+  const ka = t.closest('[data-kart]');
+  if (ka) {
+    brush[k] = ka.dataset.kart;
+    const s = selOf(k), v = pattern()[k][s];
+    if (!isOn(k, v)) return sync(k);
+    setArt(k, s, brush[k]);
+    audition(k, v, s);
+    emit('pattern');
+    return refocus(`[data-kart="${ka.dataset.kart}"]`);
+  }
   if (t.closest('[data-krest]')) { put(k, null); return refocus('[data-krest]'); }
   if (t.closest('[data-kpiano]')) openPiano();
   if (t.closest('.kkeys [data-km]') && e.detail === 0) { put(k, +t.closest('[data-km]').dataset.km); refocus(`[data-km="${t.closest('[data-km]').dataset.km}"]`); } // Enter/espaço numa tecla

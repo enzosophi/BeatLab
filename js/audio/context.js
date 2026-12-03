@@ -4,7 +4,7 @@ import { state, style, on } from '../state.js';
 import { buildChannels } from './channels.js';
 import { buildFx } from './fx.js';
 
-export const A = { ctx: null, master: null, mix: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0 };
+export const A = { ctx: null, master: null, mix: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0, art: '' }; // cents/art: afinação e efeito da nota que está sendo criada
 
 // Limitador suave: não mexe em nada até 0,85 e arredonda o resto até 1, para o grave alto não estalar.
 function limiter(ctx) {

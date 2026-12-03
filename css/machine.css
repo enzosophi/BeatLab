@@ -102,6 +102,12 @@
 .kpad .pk.white.root{box-shadow:inset 0 -6px 0 var(--a)}
 .kchords{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .drawer.keys{border-top-color:var(--paper)}
+.karts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:10px}
+.karts b{font-weight:700;font-size:13px;color:var(--soft);margin-right:2px}
+.karts small{flex-basis:100%;font-size:12px;color:var(--soft)}
+.kart{min-height:36px;font-size:13.5px}
+.kart i{font-style:normal;font-weight:800;color:var(--a)}
+.kart[aria-pressed=true] i{color:var(--ink)}
 .bv{grid-row:2;font:700 10.5px/16px "Schibsted Grotesk",system-ui,sans-serif;font-stretch:80%;text-align:center;color:var(--soft);white-space:nowrap;overflow:hidden}
 .drawer.low .bv{color:var(--a)}
 
