@@ -3,7 +3,7 @@ import { STYLES } from './data/styles/index.js';
 import { ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '' } };
+export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '' }, smp: {} };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -109,7 +109,8 @@ export function removeTrack(k) {
 // ---- intro: os primeiros `intro` passos tocam uma vez só, quando a música começa; depois o loop volta para o
 // passo seguinte à intro, até o próximo Play. 0 = sem intro (o loop é a mesa inteira).
 export const INTRO_OPTIONS = [4, 8, 12, 16, 24, 32, 48, 64, 96];
-export const introOf = (so = song()) => (so.intro > 0 && so.intro < so.steps ? so.intro : 0);
+// No modo arranjo não há intro: a intro vira uma parte da linha do tempo.
+export const introOf = (so = song()) => (so.intro > 0 && so.intro < so.steps && !songMode(so) ? so.intro : 0);
 export function setIntro(n) {
   song().intro = Math.max(0, n | 0);
   emit('pattern');
@@ -207,6 +208,30 @@ export function setArt(k, s, v) {
   const a = ((song().art ||= {})[k] ||= []);
   if (v) a[s] = v; else delete a[s];
 }
+// ---- piano roll: duração de cada nota (em passos; 0 = a duração natural do som) e força (velocity, de 0,05 a 1;
+// 1 = normal). Só nas linhas de nota.
+export const lenAt = (k, s, so = song()) => (s >= 0 && so.len?.[k]?.[s]) || 0;
+export function setLen(k, s, n) {
+  const a = ((song().len ||= {})[k] ||= []);
+  if (n > 0) a[s] = Math.min(MAX_STEPS, Math.round(n)); else delete a[s];
+}
+export const VEL_MIN = 0.05;
+export const velAt = (k, s, so = song()) => (s >= 0 && so.vel?.[k]?.[s]) || 1;
+export function setVel(k, s, v) {
+  const a = ((song().vel ||= {})[k] ||= []), x = Math.round(Math.max(VEL_MIN, Math.min(1, v)) * 100) / 100;
+  if (x < 1) a[s] = x; else delete a[s];
+}
+// Apagar uma nota leva junto o que era só dela: duração, força e efeito.
+export function forgetNote(k, s) {
+  const so = song();
+  [so.len, so.vel, so.art].forEach(m => { if (m?.[k]) delete m[k][s]; });
+}
+// Escala da música para destacar no piano roll: { r: 0–11, t: tipo } escolhida, ou null (detectada).
+export const scaleChoice = () => song().scale || null;
+export function setScale(sc) {
+  song().scale = sc;
+  emit('panel');
+}
 export const rateOf = (k, so = song()) => so.rate[k] || 1;
 export function setRate(k, r) {
   r = Math.max(RATE_MIN, Math.min(RATE_MAX, r));
@@ -224,6 +249,123 @@ export function setLow(row, db, from = 0, to = MAX_STEPS - 1) {
   emit('low', row);
 }
 
+// ---- partes e arranjo (Playlist). Cada estilo pode ter até 8 partes (A–H): Principal, Drop, Build-up... Cada parte
+// guarda os seus passos, grave, Hz por passo, efeitos, duração/força das notas e quantos passos tem. O resto (mesa,
+// kit, volume, afinação, BPM próprio, som contínuo) vale para a música toda. A parte aberta fica "espelhada" na
+// música (song().p é o p dela), então o resto do código nem sabe que existem partes.
+// O arranjo é a linha do tempo: blocos { part, times } tocados em ordem; com o modo arranjo ligado, o Play toca a
+// sequência inteira (e recomeça no fim). Desligado, o Play repete só a parte aberta, como sempre.
+export const PART_KEYS = ['p', 'cut', 'low', 'ptune', 'art', 'len', 'vel', 'steps'];
+export const MAX_PARTS = 8, MAX_BLOCKS = 32, MAX_TIMES = 16;
+export const PART_NAMES = ['Principal', 'Variação', 'Drop', 'Build-up', 'Intro', 'Ponte', 'Final', 'Quebra'];
+export const partLetter = i => 'ABCDEFGH'[i];
+const pick = so => Object.fromEntries(PART_KEYS.map(k => [k, so[k]]));
+export function partsOf(so = song()) {
+  if (!so.parts) {
+    so.parts = [{ name: PART_NAMES[0], ...pick(so) }];
+    so.cur = 0;
+    so.arr = [{ part: 0, times: 1 }];
+    so.songMode = false;
+  }
+  return so.parts;
+}
+const savePart = so => Object.assign(partsOf(so)[so.cur], pick(so));
+const loadPart = (so, i) => { PART_KEYS.forEach(k => (so[k] = so.parts[i][k])); so.cur = i; };
+export const curPart = (so = song()) => (partsOf(so), so.cur);
+export const arrOf = (so = song()) => (partsOf(so), so.arr);
+export const songMode = (so = song()) => !!(so.parts && so.songMode && so.arr.length);
+// Duração de cada bloco do arranjo, em passos (a parte tem o seu tamanho).
+// A parte aberta guarda o tamanho na música (pode ter mudado agora); as outras, nelas mesmas.
+export const blockSteps = (b, so = song()) => ((b.part === curPart(so) ? so.steps : so.parts[b.part]?.steps) || 0) * b.times;
+
+// Troca a parte aberta. `quiet` não avisa a tela (o sequenciador avisa na hora em que a parte soa de verdade).
+export function selectPart(i, quiet = false) {
+  const so = song(), ps = partsOf(so);
+  if (i < 0 || i >= ps.length) return;
+  if (i !== so.cur) { savePart(so); loadPart(so, i); }
+  if (!quiet) { emit('pattern'); emit('part'); }
+}
+
+// Nova parte: cópia da aberta (para fazer uma variação) ou vazia, com o mesmo tamanho. Abre a nova.
+export function newPart(copy) {
+  const so = song(), ps = partsOf(so);
+  if (ps.length >= MAX_PARTS) return -1;
+  savePart(so);
+  const used = new Set(ps.map(x => x.name));
+  const name = copy ? `${ps[so.cur].name} 2` : PART_NAMES.find(n => !used.has(n)) || `Parte ${partLetter(ps.length)}`;
+  const part = copy
+    ? structuredClone({ ...ps[so.cur], name })
+    : { name, p: Object.fromEntries(ROWS.map(r => [r.k, new Array(MAX_STEPS).fill(isMel(r.k) ? null : 0)])),
+        cut: {}, low: {}, ptune: {}, art: {}, len: {}, vel: {}, steps: so.steps };
+  ps.push(part);
+  selectPart(ps.length - 1);
+  return ps.length - 1;
+}
+
+export function renamePart(i, name) {
+  const p = partsOf()[i];
+  if (!p) return;
+  p.name = String(name).trim().slice(0, 20) || PART_NAMES[i] || `Parte ${partLetter(i)}`;
+  emit('part');
+}
+
+// Apagar uma parte tira os blocos dela do arranjo. Sempre sobra pelo menos uma parte (e um bloco).
+export function deletePart(i) {
+  const so = song(), ps = partsOf(so);
+  if (ps.length < 2 || i < 0 || i >= ps.length) return;
+  savePart(so);
+  const was = so.cur;
+  ps.splice(i, 1);
+  so.arr = so.arr.filter(b => b.part !== i).map(b => ({ ...b, part: b.part > i ? b.part - 1 : b.part }));
+  if (!so.arr.length) so.arr = [{ part: 0, times: 1 }];
+  const next = was === i ? Math.min(i, ps.length - 1) : was > i ? was - 1 : was;
+  loadPart(so, next);
+  emit('pattern'); emit('part'); emit('arr');
+}
+
+// ---- blocos da linha do tempo
+export function addBlock(part, at = arrOf().length) {
+  const a = arrOf();
+  if (a.length >= MAX_BLOCKS || !partsOf()[part]) return;
+  a.splice(at, 0, { part, times: 1 });
+  emit('arr');
+}
+export function removeBlock(j) {
+  const a = arrOf();
+  if (a.length < 2) return;
+  a.splice(j, 1);
+  emit('arr');
+}
+export function moveBlock(j, d) {
+  const a = arrOf(), k = j + d;
+  if (k < 0 || k >= a.length) return;
+  [a[j], a[k]] = [a[k], a[j]];
+  emit('arr');
+}
+export function setTimes(j, n) {
+  const b = arrOf()[j];
+  if (!b) return;
+  b.times = Math.max(1, Math.min(MAX_TIMES, n | 0));
+  emit('arr');
+}
+export function setSongMode(on) {
+  partsOf();
+  song().songMode = !!on;
+  emit('arr');
+}
+
+// ---- sampler: ajustes de cada espaço (o áudio carregado fica em audio/sampler.js). Valem para todos os estilos,
+// como o arquivo. start/end = trecho (0 a 1 do som), rev = ao contrário, loop = repete o trecho enquanto a nota
+// durar (senão One-shot: toca o trecho uma vez), root = nota original do sample (0 = dó … 11 = si; null = não sei).
+export const SMP_MIN_GAP = 0.002;
+export const smpOf = k => (state.smp[k] ||= { start: 0, end: 1, rev: false, loop: false, root: null });
+export function setSmp(k, patch) {
+  const o = Object.assign(smpOf(k), patch);
+  o.start = Math.max(0, Math.min(1 - SMP_MIN_GAP, o.start));
+  o.end = Math.max(o.start + SMP_MIN_GAP, Math.min(1, o.end));
+  emit('smp', k);
+}
+
 export function resetPattern() {
   delete state.songs[style().id];
   state.bpm = style().bpm;
@@ -232,7 +374,11 @@ export function resetPattern() {
 }
 
 export function clearPattern() {
-  const { p, mesa, auto, cut } = song();
-  mesa.forEach(k => { p[k].fill(isMel(k) ? null : 0); delete auto[k]; delete cut[k]; }); // afinação e BPM ficam
+  const so = song(), { p, mesa, auto, cut } = so;
+  mesa.forEach(k => { // afinação e BPM ficam
+    p[k].fill(isMel(k) ? null : 0);
+    delete auto[k]; delete cut[k];
+    [so.len, so.vel, so.art].forEach(m => { if (m) delete m[k]; });
+  });
   emit('pattern');
 }

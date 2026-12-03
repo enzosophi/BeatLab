@@ -4,11 +4,13 @@ import { nameOf, namesLang } from '../data/names.js';
 import { song, on } from '../state.js';
 import { audition } from '../audio/sequencer.js';
 import { sampleKit } from '../audio/samples.js';
+import { sampleOf } from '../audio/sampler.js';
 
 const box = document.getElementById('kit');
 
 // Para linhas com sample já carregado, a explicação da síntese não vale: mostra de onde vem o som.
-const describe = k => (sampleKit(k.k) ? `Sample do kit ${sampleKit(k.k)}.` : k.s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const describe = k => (sampleOf(k.k) ? `Arquivo: ${esc(sampleOf(k.k).name)}.` : sampleKit(k.k) ? `Sample do kit ${sampleKit(k.k)}.` : k.s);
 
 function render() {
   box.innerHTML = song().mesa.map(m => KIT.find(k => k.k === m)).map(k => `
@@ -24,4 +26,5 @@ export function initKit() {
   on('pattern', render);
   on('bankstatus', render);
   on('kit', render);
+  on('smp', render);
 }

@@ -1,6 +1,6 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, setArt, ARTS, ART_MARK, introOf, setIntro, INTRO_OPTIONS } from '../state.js';
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setIntro, INTRO_OPTIONS, songMode } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { nameOf } from '../data/names.js';
@@ -8,6 +8,7 @@ import { audition, isPlaying } from '../audio/sequencer.js';
 import { panelHTML, isOpen, togglePanel } from './lane.js';
 import { isTuned } from './tune.js';
 import { armDrag } from './drag.js';
+import { sampleOf } from '../audio/sampler.js';
 
 const seq = document.getElementById('seq');
 let cols = [], shown = -1;
@@ -22,9 +23,16 @@ function labelOf(r, v) {
 // O que o som contínuo faz num passo apagado: 'tail' = a nota segue, 'auto' = toca sozinho, 'cut' = silêncio marcado.
 function ghostOf(k, s) {
   const mode = autoOf(k);
-  if (!mode || isOn(k, pattern()[k][s])) return '';
+  if (isOn(k, pattern()[k][s])) return '';
+  if (!mode) return heldBy(k, s) ? 'tail' : '';
   if (mode === 'hold') return isCut(k, s) ? 'cut' : sourceOf(k, s) !== null ? 'tail' : '';
   return s % mode ? '' : isCut(k, s) ? 'cut' : 'auto';
+}
+// Passo apagado que uma nota longa (duração do piano roll) ainda está segurando.
+function heldBy(k, s) {
+  if (!rowOf(k).hold) return false;
+  for (let x = s - 1; x >= 0; x--) if (isOn(k, pattern()[k][x])) return lenAt(k, x) > s - x;
+  return false;
 }
 const GHOST_SAY = { tail: ', som contínuo', auto: ', toca sozinho', cut: ', silêncio' };
 
@@ -44,16 +52,19 @@ function autoHTML(r) {
     ${OPT(0, 'Normal', m)}${canHold(r.k) ? OPT('hold', 'Contínuo', m) : ''}${REPEATS.map(n => OPT(n, n === 1 ? 'Todo passo' : `A cada ${n}`, m)).join('')}</select>`;
 }
 
+// Ícone do botão Sample: uma onda.
+const WAVE_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><path d="M1 6h2l1.5-4 2 8 2-10 2 12 2-9 1.5 5 1-2h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 // Ícone do botão Teclado: três teclas brancas e duas pretas.
 const KEYS_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect x=".5" y=".5" width="17" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M6.5 1v10M11.5 1v10" stroke="currentColor"/><rect x="4.6" y="1" width="3.2" height="6" fill="currentColor"/><rect x="10.2" y="1" width="3.2" height="6" fill="currentColor"/></svg>';
 
 function rowHTML(k) {
   const r = rowOf(k), p = pattern()[k], own = rateOf(k) !== 1 ? ' own' : ''; // own: anda no próprio BPM
   return `<div class="row${own}" data-k="${k}">
-    <div class="rowhead">
+    <div class="rowhead${r.smp ? ' hassmp' : ''}">
       <button class="grip" data-grip="${k}" aria-label="Mover ${nameOf(r.k)} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
       <button class="lab" data-a="${k}" title="Ouvir ${nameOf(r.k)}">${nameOf(r.k)}</button>
       ${r.mel ? `<button class="mini keyb" data-keys-btn="${k}" aria-expanded="${isOpen(k, 'keys')}" aria-label="Teclado: escolher ${r.mel === 'nota' ? 'as notas' : 'os acordes'} de ${nameOf(r.k)}" title="Escolher ${r.mel === 'nota' ? 'as notas num teclado de piano' : 'os acordes'}">${KEYS_ICON}</button>` : ''}
+      ${r.smp ? `<button class="mini smpb${sampleOf(k) ? ' edited' : ''}" data-smp-btn="${k}" aria-expanded="${isOpen(k, 'smp')}" aria-label="Sample de ${nameOf(r.k)}: carregar e cortar o áudio" title="${sampleOf(k) ? `Sample: ${sampleOf(k).name}` : 'Carregar um arquivo de áudio'}">${WAVE_ICON}</button>` : ''}
       <button class="mini out" data-out="${k}" aria-label="Tirar ${nameOf(r.k)} da mesa" title="Tirar da mesa">×</button>
       <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${isOpen(k, 'low')}" title="Grave de cada passo">Grave</button>
       <button class="mini tuneb${isTuned(k) ? ' edited' : ''}" data-tune-btn="${k}" aria-expanded="${isOpen(k, 'hz')}" aria-label="Hz e BPM de ${nameOf(r.k)}" title="Afinação (Hz) do instrumento e de cada passo, e BPM só deste instrumento">Hz</button>
@@ -73,8 +84,8 @@ function render() {
   seq.innerHTML = `<div class="row top-row">
       <div class="steps">
         <label>Passos <select id="steps">${opts.map(o => `<option${o === n ? ' selected' : ''}>${o}</option>`).join('')}</select></label>
-        <label class="introl${i0 ? ' edited' : ''}" title="Intro: os primeiros passos tocam uma vez só, quando você aperta Play. Depois a música fica repetindo do passo seguinte em diante, até o próximo Play.">Intro
-          <select id="intro">${OPT(0, 'Não', i0)}${intros.map(o => OPT(o, `${o} passos`, i0)).join('')}</select></label>
+        <label class="introl${i0 ? ' edited' : ''}" title="${songMode() ? 'No modo Tocar o arranjo não há intro: faça uma parte Intro e ponha no começo da linha do tempo.' : 'Intro: os primeiros passos tocam uma vez só, quando você aperta Play. Depois a música fica repetindo do passo seguinte em diante, até o próximo Play.'}">Intro
+          <select id="intro"${songMode() ? ' disabled' : ''}>${OPT(0, 'Não', i0)}${intros.map(o => OPT(o, `${o} passos`, i0)).join('')}</select></label>
       </div>
       ${Array.from({ length: n }, (_, s) => `<div class="led${s < i0 ? ' intro' : ''}${i0 && s === i0 ? ' lstart' : ''}" data-s="${s}"${s < i0 ? ' title="Intro: toca uma vez"' : i0 && s === i0 ? ' title="O loop volta para cá"' : ''}>${s + 1}</div>`).join('')}
     </div>` + (mesa.map(rowHTML).join('') || '<p class="empty">A mesa está vazia. Arraste um instrumento da prateleira para cá.</p>');
@@ -131,7 +142,7 @@ seq.addEventListener('click', e => {
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
-  const panel = d.tuneBtn ? ['tune', 'hz'] : d.laneBtn ? ['lane', 'low'] : d.keysBtn ? ['keys', 'keys'] : null;
+  const panel = d.tuneBtn ? ['tune', 'hz'] : d.laneBtn ? ['lane', 'low'] : d.keysBtn ? ['keys', 'keys'] : d.smpBtn ? ['smp', 'smp'] : null;
   if (panel) {
     const k = d[panel[0] + 'Btn'];
     togglePanel(k, panel[1]); // redesenha pelo evento 'panel'
@@ -149,7 +160,7 @@ seq.addEventListener('click', e => {
 function erase(r, s) {
   const mode = autoOf(r.k);
   setCut(r.k, s, !!mode && (mode === 'hold' || s % mode === 0));
-  if (r.art) setArt(r.k, s, '');
+  forgetNote(r.k, s); // duração, força e efeito eram só dessa nota
 }
 
 // ---- teclado do computador num passo: Delete ou Backspace apagam; nas notas, setas para cima e para baixo
@@ -194,6 +205,7 @@ seq.addEventListener('change', e => { if (e.target.id === 'intro') { setIntro(+e
 export function initGrid() {
   on('style', render);
   on('pattern', render);
+  on('arr', render); // o modo arranjo desliga a intro
   on('panel', render);
   on('step', highlight);
   // Passo de uma linha com BPM próprio.

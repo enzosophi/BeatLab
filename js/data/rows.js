@@ -56,6 +56,13 @@ export const ROWS = [
   { k: 'snareroll', n: 'Snare roll', g: 'fx', low: 400, hold: true, hz: 210 },
   { k: 'whitenoise', n: 'Ruído branco', g: 'fx', low: 600, hold: true, pump: true, hz: 1000 },
   { k: 'sidechain', n: 'Sidechain', g: 'fx', low: 120 },
+
+  // Sampler: tocam um arquivo de áudio da pessoa (audio/sampler.js). Guardam notas como os instrumentos de nota:
+  // a nota 0 toca o sample como foi gravado (ou, com a nota original definida, a tônica do estilo).
+  { k: 'smp1', n: 'Sampler 1', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
+  { k: 'smp2', n: 'Sampler 2', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
+  { k: 'smp3', n: 'Sampler 3', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
+  { k: 'smp4', n: 'Sampler 4', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
 ];
 
 const BY = Object.fromEntries(ROWS.map(r => [r.k, r]));

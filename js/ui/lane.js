@@ -9,18 +9,30 @@ import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { tuneHTML, refHz, fmtHz } from './tune.js';
 import { keysBody } from './notepad.js';
+import { rollBody } from './roll.js';
+import { smpBody } from './sampler.js';
 
 const seq = document.getElementById('seq');
 
-// ---- qual painel está aberto: { k: instrumento, kind: 'low' | 'hz' | 'keys' }
+// ---- qual painel está aberto: { k: instrumento, kind: 'low' | 'hz' | 'keys' | 'roll' }
+// Teclado e Piano roll são dois modos do mesmo botão (o do ícone de piano): ele reabre no último modo usado.
 export let open = null;
-export const isOpen = (k, kind) => open?.k === k && open.kind === kind;
+const lastMode = {};
+const group = kind => (kind === 'roll' ? 'keys' : kind);
+export const isOpen = (k, kind) => open?.k === k && group(open.kind) === group(kind);
 export function togglePanel(k, kind) {
+  if (kind === 'keys') kind = lastMode[k] || 'keys';
   open = isOpen(k, kind) ? null : { k, kind };
   emit('panel');
 }
-const BTN = { low: 'lane', hz: 'tune', keys: 'keys' }; // data-*-btn que abre cada painel
-const NAME = { low: 'Grave', hz: 'Hz', keys: 'Teclado' };
+function showMode(k, kind) {
+  lastMode[k] = kind;
+  open = { k, kind };
+  emit('panel');
+  seq.querySelector(`[data-kmode="${kind}"]`)?.focus({ preventScroll: true });
+}
+const BTN = { low: 'lane', hz: 'tune', keys: 'keys', roll: 'keys', smp: 'smp' }; // data-*-btn que abre cada painel
+const NAME = { low: 'Grave', hz: 'Hz', keys: 'Teclado', roll: 'Piano roll', smp: 'Sample' };
 export function closePanel(focusBtn = false) {
   if (!open) return;
   const { k, kind } = open;
@@ -88,6 +100,8 @@ const HINT = {
   low: 'Arraste por cima das barras para subir ou baixar o grave de cada passo. Duplo clique zera um passo.',
   hz: 'Em cima, a afinação e o BPM do instrumento inteiro. Embaixo, o Hz de cada passo: arraste a barra (com Shift, ajuste fino), use as setas ou digite o Hz do passo escolhido.',
   nota: 'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima). Para apagar, clique na tecla acesa ou aperte Delete.',
+  roll: 'Cada linha é uma nota e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr a nota (arrastando para a direita já escolhe a duração), clique na nota para apagar e arraste para mudar a altura ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada nota.',
+  smp: 'Carregue um arquivo de áudio (ou solte aqui). Arraste as bordas na onda para escolher o trecho; One-shot toca o trecho uma vez, Loop repete enquanto a nota durar. As notas da linha mudam a altura do sample.',
   acorde: 'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Para apagar, clique no acorde aceso ou aperte Delete.',
 };
 export function panelHTML(k, own) {
@@ -96,10 +110,12 @@ export function panelHTML(k, own) {
   return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${NAME[kind]} de ${nameOf(k)}">
     <div class="dhead">
       <b>${NAME[kind]} · ${nameOf(k)}</b>
+      ${r.mel === 'nota' && group(kind) === 'keys' ? `<div class="kmode" role="group" aria-label="Modo de escrever as notas">
+        <button class="chip" data-kmode="keys" aria-pressed="${kind === 'keys'}">Teclado</button><button class="chip" data-kmode="roll" aria-pressed="${kind === 'roll'}">Piano roll</button></div>` : ''}
       <span>${HINT[kind === 'keys' ? r.mel : kind]}</span>
       <button class="dclose" data-close aria-label="Fechar o painel ${NAME[kind]} de ${nameOf(k)}" title="Fechar (Esc)">×</button>
     </div>
-    ${kind === 'keys' ? keysBody(k, own) : barsHTML(k, kind, own)}
+    ${kind === 'keys' ? keysBody(k, own) : kind === 'roll' ? rollBody(k, own) : kind === 'smp' ? smpBody(k) : barsHTML(k, kind, own)}
   </section>`;
 }
 function barsHTML(k, kind, own) {
@@ -216,6 +232,8 @@ seq.addEventListener('input', e => {
 seq.addEventListener('change', e => { if ('lowall' in e.target.dataset && !isPlaying()) hear(e.target.closest('.lane').dataset.lane, 0); });
 seq.addEventListener('click', e => {
   if (e.target.closest('[data-close]')) return closePanel(true);
+  const m = e.target.closest('[data-kmode]');
+  if (m && open) return showMode(open.k, m.dataset.kmode);
   const z = e.target.closest('[data-lanezero]');
   if (z) { const lane = z.closest('.lane'); KIND[lane.dataset.kind].set(lane.dataset.lane, 0); }
 });
@@ -240,7 +258,7 @@ seq.addEventListener('keydown', e => {
 addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.querySelector('dialog[open]')) closePanel(true); });
 document.addEventListener('click', e => {
   if (!open || paint) return;
-  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn], [data-keys-btn]')) return;
+  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn], [data-keys-btn], [data-smp-btn]')) return;
   closePanel();
 });
 

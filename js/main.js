@@ -1,5 +1,6 @@
 // Ponto de entrada: liga cada parte da interface e abre no primeiro estilo.
 import { selectStyle } from './state.js';
+import { initAudio } from './audio/context.js';
 import { initControls } from './ui/controls.js';
 import { initBanks } from './ui/banks.js';
 import { initDials } from './ui/dials.js';
@@ -9,6 +10,9 @@ import { initLooper } from './ui/looper.js';
 import { initRecorder } from './ui/recorder.js';
 import { initPalette } from './ui/palette.js';
 import { initMixer } from './ui/mixer.js';
+import { initTap } from './ui/tap.js';
+import { initParts } from './ui/parts.js';
+import { initSampler } from './ui/sampler.js';
 import { initGrid } from './ui/grid.js';
 import { initCrate } from './ui/crate.js';
 import { initSleeve } from './ui/sleeve.js';
@@ -24,6 +28,14 @@ initLooper();
 initPalette();
 initGrid();
 initMixer();
+initTap();
+initParts();
+initSampler();
+
+// Desempenho: o navegador só deixa criar o áudio depois de um gesto, e criar demora (cerca de 0,2 s). Fazendo isso
+// no primeiro toque em qualquer lugar da página, o Play já encontra o áudio pronto e a primeira batida sai na hora.
+const warm = () => { initAudio(); ['pointerdown', 'keydown'].forEach(t => removeEventListener(t, warm, true)); };
+['pointerdown', 'keydown'].forEach(t => addEventListener(t, warm, true));
 initCrate();
 initSleeve();
 initKit();

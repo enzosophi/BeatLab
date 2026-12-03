@@ -2,7 +2,7 @@
 // escolhe-se o passo numa faixa e toca-se a tecla do piano (ou o acorde). A nota entra no passo e a seleção
 // anda para o próximo, então dá para escrever uma melodia inteira só tocando. O painel em si (título, ×, fechar
 // ao clicar fora) fica em lane.js.
-import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on, artAt, setArt, ARTS, ART_MARK } from '../state.js';
+import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on, artAt, setArt, ARTS, ART_MARK, forgetNote } from '../state.js';
 import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition } from '../audio/sequencer.js';
@@ -97,7 +97,8 @@ function pick(k, s) {
 function put(k, v, advance = walk) {
   const s = selOf(k), mode = autoOf(k);
   pattern()[k][s] = v;
-  if (rowOf(k).art) setArt(k, s, v === null ? '' : brush[k] || '');
+  if (v === null) forgetNote(k, s);
+  else if (rowOf(k).art) setArt(k, s, brush[k] || '');
   if (v !== null) setCut(k, s, false);
   else if (mode && !isCut(k, s)) setCut(k, s, mode === 'hold' || s % mode === 0); // sem isso o contínuo tocaria por cima
   if (v !== null) audition(k, v, s);

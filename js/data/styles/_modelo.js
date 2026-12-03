@@ -15,7 +15,7 @@ export default {
   bank: 'synth',             // opcional: kit que combina (id em js/data/banks.js)
   bpm: 105,                  // BPM inicial
   steps: 24,                 // opcional: quantos passos tocam (24 se não disser; até 128)
-  swing: 0,                  // 0–60 (%)
+  swing: 0,                  // 0–75 (%): quanto do passo a semicolcheia do contratempo atrasa
   kp: 50,                    // afinação final do bumbo (Hz)
   kd: 0.4,                   // duração do bumbo (s)
   st: 1400,                  // opcional: brilho da caixa (Hz do filtro)

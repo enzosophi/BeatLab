@@ -5,12 +5,22 @@ import { dial } from './dials.js';
 
 const $ = id => document.getElementById(id);
 
+// Nome do balanço: o atraso é a fração do passo que a semicolcheia do contratempo anda para frente.
+// Um terço do passo põe a nota no lugar da tercina (o "shuffle"); passando disso, o balanço fica arrastado.
+export function swingName(v) {
+  if (!v) return 'reto';
+  if (v < 26) return 'leve';
+  if (v <= 40) return 'tercina';
+  return 'pesado';
+}
+
 function syncKnobs() {
   $('bpm').value = state.bpm;
   const fast = speedRate() !== 1; // no nightcore / slowed a batida anda em outro andamento
   $('bpmO').textContent = state.bpm + (fast ? ` → ${Math.round(state.bpm * speedRate())}` : '') + ' BPM';
   $('swing').value = state.swing;
-  $('swingO').textContent = state.swing + '%';
+  $('swingO').textContent = `${state.swing}% · ${swingName(state.swing)}`;
+  $('swing').setAttribute('aria-valuetext', $('swingO').textContent);
   $('nowName').textContent = style().nome;
   dial($('bpm')); dial($('swing'));
 }
@@ -19,6 +29,7 @@ export function initControls() {
   $('play').addEventListener('click', toggle);
   $('bpm').addEventListener('input', e => { state.bpm = +e.target.value; syncKnobs(); });
   $('swing').addEventListener('input', e => { state.swing = +e.target.value; syncKnobs(); });
+  on('tempo', syncKnobs); // tap tempo
   $('vol').addEventListener('input', e => {
     state.vol = e.target.value / 100;
     $('volO').textContent = e.target.value + '%';

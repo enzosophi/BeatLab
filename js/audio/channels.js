@@ -21,12 +21,14 @@ function driveInto(ctx, dest) {
 // Quanto de cada instrumento vai para o reverb (1 = tudo; quem não está aqui manda tudo).
 const SEND = {
   kick: 0, bass: 0, sidechain: 0, rbass: 0.08, rollbass: 0.15, synthbass: 0.2, upright: 0.25,
-  ch: 0.45, oh: 0.6, shaker: 0.5, ride: 0.6, crackle: 0.2, whitenoise: 0.6, tom: 0.7,
+  ch: 0.45, oh: 0.6, smp1: 0.5, smp2: 0.5, smp3: 0.5, smp4: 0.5, shaker: 0.5, ride: 0.6, crackle: 0.2, whitenoise: 0.6, tom: 0.7,
 };
 
-// Devolve { instrumento: { in, drive, low, vol } }. `in` = entrada limpa; `drive` = entrada com saturação.
+// Devolve { instrumento: { in, drive, low, vol, vel } }. `in` = entrada limpa; `drive` = entrada com saturação.
+// `vel` são os ganhos de entrada que a força (velocity) de cada nota do piano roll ajusta.
 // O canal do Sidechain guarda o `duck` (ele mesmo não faz som).
 export function buildChannels(ctx, dest, send) {
+  velSent = {};
   const duck = ctx.createGain();
   duck.connect(dest);
   const ch = Object.fromEntries(ROWS.map(r => {
@@ -37,7 +39,11 @@ export function buildChannels(ctx, dest, send) {
     low.connect(vol).connect(r.g === 'mel' || r.pump ? duck : dest);
     const amt = SEND[r.k] ?? 1;
     if (send && amt) { const s = ctx.createGain(); s.gain.value = amt; vol.connect(s).connect(send); }
-    return [r.k, { in: low, low, vol, drive: r.drive ? driveInto(ctx, low) : low }];
+    if (r.mel !== 'nota') return [r.k, { in: low, low, vol, drive: r.drive ? driveInto(ctx, low) : low }];
+    const vin = ctx.createGain(), vdrive = ctx.createGain(); // a força entra antes da saturação, como tocar mais forte
+    vin.connect(low);
+    vdrive.connect(r.drive ? driveInto(ctx, low) : low);
+    return [r.k, { in: vin, low, vol, drive: vdrive, vel: [vin.gain, vdrive.gain] }];
   }));
   ch.sidechain.duck = duck;
   return ch;
@@ -60,6 +66,19 @@ export function lowTo(k, db, t) {
   sent[k] = db;
   A.ch[k].low.gain.setTargetAtTime(db, Math.max(A.ctx.currentTime, t - LEAD), 0.005);
 }
+
+// Força da nota (0,05 a 1): o volume segue o quadrado, como na velocity MIDI (50% ≈ −12 dB). Só muda o ganho
+// quando a força muda, um instante antes da nota, para não estalar a cauda da anterior.
+let velSent = {};
+export function velTo(k, v, t) {
+  const p = A.ch[k]?.vel;
+  const was = velSent[k] ?? 1; // as notas são agendadas à frente: parte da força anterior, não do valor de agora
+  if (!p || was === v) return;
+  velSent[k] = v;
+  const at = Math.max(A.ctx.currentTime, t - 0.004);
+  p.forEach(g => { g.setValueAtTime(was * was, at); g.linearRampToValueAtTime(v * v, at + 0.003); });
+}
+on('style', () => (velSent = {}));
 
 const forget = k => { if (k) delete sent[k]; else sent = {}; };
 on('low', forget);

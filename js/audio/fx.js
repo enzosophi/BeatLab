@@ -37,10 +37,13 @@ const WET = 1.0;  // volume do reverb (o convolver normaliza a resposta)
 const DRY = 0.94; // com o reverb ligado o seco abaixa um pouco, para o volume total não subir
 const TONE = { nightcore: 3.5, speedup: 1.5, slowed: -5 }; // dB acima de 4,5 kHz
 
-let fx = null;
+let fx = null, unwire = 0;
 
 // input -> seco -> tom -> dest;  send -> sem grave -> pré-atraso -> sala -> sem o chiado de cima -> molhado -> tom.
 // Devolve { send }: a entrada do reverb, onde os canais mandam a sua parte.
+// Desempenho: a convolução é o processamento mais pesado do áudio (cerca de 2/3 do total), então a sala só fica
+// ligada enquanto o reverb está ligado (e até a cauda acabar). A resposta da sala é calculada num momento
+// ocioso depois que o áudio liga, para não atrasar o primeiro Play nem o clique no Reverb.
 export function buildFx(ctx, input, dest) {
   const dry = ctx.createGain(), wet = ctx.createGain(), tone = ctx.createBiquadFilter(), send = ctx.createGain(),
     cut = ctx.createBiquadFilter(), damp = ctx.createBiquadFilter(), pre = ctx.createDelay(0.2), verb = ctx.createConvolver();
@@ -53,18 +56,34 @@ export function buildFx(ctx, input, dest) {
   damp.frequency.value = 7000;
   damp.Q.value = 0.5;
   pre.delayTime.value = 0.022;
-  verb.buffer = room(ctx);
   wet.gain.value = 0;
   input.connect(dry).connect(tone).connect(dest);
-  send.connect(cut).connect(pre).connect(verb).connect(damp).connect(wet).connect(tone);
-  fx = { ctx, dry, wet, tone, send };
+  send.connect(cut).connect(pre);
+  verb.connect(damp).connect(wet).connect(tone);
+  const me = (fx = { ctx, dry, wet, tone, send, pre, verb, wired: false });
   applyFx(true);
+  if (!(ctx instanceof OfflineAudioContext)) (window.requestIdleCallback || setTimeout)(() => fill(me), { timeout: 3000 });
   return fx;
+}
+
+const fill = f => { if (!f.verb.buffer) f.verb.buffer = room(f.ctx); };
+
+// Liga a sala na hora; desliga só depois que a cauda do reverb terminou de soar.
+function wire(on) {
+  clearTimeout(unwire);
+  const f = fx;
+  if (on) {
+    fill(f);
+    if (!f.wired) { f.pre.connect(f.verb); f.wired = true; }
+  } else if (f.wired) {
+    unwire = setTimeout(() => { if (!state.fx.reverb && f.wired) { f.pre.disconnect(f.verb); f.wired = false; } }, RT60 * 1300);
+  }
 }
 
 function applyFx(now = false) {
   if (!fx) return;
   const t = fx.ctx.currentTime, tc = now ? 0.001 : 0.08, on = state.fx.reverb;
+  wire(on);
   fx.wet.gain.setTargetAtTime(on ? WET : 0, t, tc);
   fx.dry.gain.setTargetAtTime(on ? DRY : 1, t, tc);
   fx.tone.gain.setTargetAtTime(TONE[state.fx.speed] || 0, t, tc);

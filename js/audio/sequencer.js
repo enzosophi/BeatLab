@@ -4,8 +4,8 @@ import { A, initAudio } from './context.js';
 import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
-import { lowTo } from './channels.js';
-import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, on, emit } from '../state.js';
+import { lowTo, velTo } from './channels.js';
+import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, lenAt, velAt, smpOf, songMode, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
 import { ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -13,6 +13,56 @@ const TICK_MS = 25;     // de quanto em quanto tempo o agendador roda
 
 let playing = false, cur = 0, tick = 0, nextT = 0, timer = null, queue = [], warm = false; // tick: passos desde o Play, sem voltar a zero
 export const isPlaying = () => playing;
+
+// ---- partes e arranjo. `pos` = bloco do arranjo tocando agora e qual repetição dele (modo arranjo);
+// `pending` = parte pedida no modo repetir, que entra quando a parte atual terminar; `jump` = bloco pedido no arranjo.
+let pos = null, pending = null, jump = null;
+export const pendingPart = () => pending;
+export const arrPos = () => (playing && songMode() ? pos : null);
+
+// Escolher uma parte: parado, abre na hora. Tocando no modo repetir, ela entra no fim da volta, sem quebrar o
+// ritmo. Tocando no modo arranjo, quem manda é a linha do tempo (veja jumpTo).
+export function cuePart(i) {
+  if (!playing) return selectPart(i);
+  if (songMode()) return;
+  pending = i === curPart() ? null : i;
+  emit('part');
+}
+// Pular para um bloco do arranjo: entra no fim da parte que está tocando.
+export function jumpTo(j) {
+  if (!playing || !songMode()) return;
+  jump = j;
+  emit('part');
+}
+export const pendingJump = () => jump;
+
+// Fim da parte que está tocando: decide qual parte vem e de qual passo ela começa.
+function partEnd(i0) {
+  if (songMode()) {
+    const a = arrOf();
+    if (jump !== null && jump < a.length) { pos = { i: jump, rep: 0 }; jump = null; }
+    else {
+      if (!pos || pos.i >= a.length) { // o modo arranjo foi ligado tocando, ou o bloco sumiu
+        const j = a.findIndex(b => b.part === curPart());
+        pos = j < 0 ? { i: a.length - 1, rep: Infinity } : { i: j, rep: 0 };
+      }
+      if (++pos.rep >= a[Math.min(pos.i, a.length - 1)].times) pos = { i: (pos.i + 1) % a.length, rep: 0 };
+    }
+    pending = null;
+    selectPart(a[pos.i].part, true);
+    queue.push({ part: true, arr: { ...pos }, t: nextT });
+    return 0;
+  }
+  pos = null;
+  if (pending !== null && pending < partsOf().length) {
+    selectPart(pending, true);
+    pending = null;
+    queue.push({ part: true, t: nextT });
+    return introOf(); // a intro não volta: a parte nova entra depois dela
+  }
+  pending = null;
+  return i0;
+}
 
 // Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza.
 function voice(row, t, s, v, len) {
@@ -27,6 +77,7 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   t += s.lag?.[row] || 0;
   A.cents = tuneOf(row) + stepTuneAt(row, step) + speedCents();
   A.art = artAt(row, step); // bend, slide ou vibrato da Guitarra solo
+  velTo(row, velAt(row, step), t); // força da nota (piano roll)
   try {
     if (rowOf(row).roll && v > 1) {
       const d = sd / v;
@@ -58,6 +109,15 @@ function pumpDemo() {
   for (let b = 0; b < 4; b++) { VOICES.kick(t + b * beat, s); VOICES.sidechain(t + b * beat, s); }
 }
 
+// Duração escolhida no piano roll (só nos sons que conseguem segurar a nota); sem ela, cada som usa a sua.
+// Termina um tiquinho antes do passo seguinte, para a nota de depois atacar de novo.
+// No Sampler em Loop, sem duração escolhida, o trecho repete até a próxima nota da linha.
+function noteLen(k, s, sd) {
+  if (!isOn(k, pattern()[k][s])) return undefined;
+  if (lenAt(k, s) && rowOf(k).hold) return lenAt(k, s) * sd - 0.012;
+  return rowOf(k).smp && smpOf(k).loop ? lengthFrom(k, s) * sd - 0.012 : undefined;
+}
+
 // ---- som contínuo: o que cada instrumento está segurando
 let held = {};
 const REST = 0.06; // sobra no fim, para emendar na nota seguinte sem buraco
@@ -84,7 +144,7 @@ function ownSteps(k, r, sd) {
     const s = j < i0 ? j : i0 + (j - i0) % (n - i0), t = nextT + (j / r - tick) * sd, v = played(k, s);
     lowTo(k, lowAt(k, s), t);
     queue.push({ row: k, step: s, t });
-    if (isOn(k, v)) trigger(k, t, v, autoOf(k) === 'hold' ? lengthFrom(k, s) * sd / r + REST : undefined, sd / r, s);
+    if (isOn(k, v)) trigger(k, t, v, autoOf(k) === 'hold' ? lengthFrom(k, s) * sd / r + REST : noteLen(k, s, sd / r), sd / r, s);
   }
 }
 
@@ -95,8 +155,10 @@ function schedule() {
     // 'intro' marca o começo da música quando há intro; 'bar', o começo de cada volta do loop (o loop do
     // gravador emenda aí). Sem intro, a primeira volta já começa no passo 1.
     if (!cur && i0) emit('intro', nextT);
-    if (cur === i0) emit('bar', nextT);
-    const sd = stepDur(), swingDelay = cur % 2 ? (state.swing / 100) * sd : 0;
+    // No modo arranjo, a volta é o arranjo inteiro: 'bar' só no começo do primeiro bloco.
+    if (cur === i0 && (!songMode() || !pos || (!pos.i && !pos.rep))) emit('bar', nextT);
+    // Swing: as semicolcheias do contratempo (passos pares na tela) atrasam uma fração do passo, de 0 a 75%.
+    const sd = stepDur(), swingDelay = cur % 2 ? (Math.min(75, state.swing) / 100) * sd : 0;
     const t = nextT + swingDelay;
     ROWS.forEach(({ k }) => {
       const r = onMesa(k) ? rateOf(k) : 1, hold = onMesa(k) && r === 1 && autoOf(k) === 'hold';
@@ -106,22 +168,31 @@ function schedule() {
       lowTo(k, lowAt(k, cur), t);
       if (hold) return holdStep(k, t);
       const v = played(k, cur);
-      if (isOn(k, v)) trigger(k, t, v, undefined, undefined, cur);
+      if (isOn(k, v)) trigger(k, t, v, noteLen(k, cur, sd), undefined, cur);
     });
     queue.push({ step: cur, t });
     queue.sort((a, b) => a.t - b.t);
     nextT += sd;
-    cur = cur + 1 >= steps() ? i0 : cur + 1; // depois do fim, volta para o primeiro passo depois da intro
+    cur = cur + 1 >= steps() ? partEnd(i0) : cur + 1; // depois do fim, volta para o primeiro passo depois da intro (ou troca de parte)
     tick++;
   }
 }
 
+// A tela acompanha só o passo mais recente (e o mais recente de cada linha com BPM próprio). Com a aba escondida o
+// navegador para os quadros e os passos se acumulam: sem isso, a volta despejaria centenas de uma vez e travaria.
 function frame() {
   if (!playing) return;
+  let step = null, part = false, arr;
+  const rows = {};
   while (queue.length && queue[0].t <= A.ctx.currentTime) {
     const q = queue.shift();
-    if (q.row) emit('rowstep', q); else emit('step', q.step);
+    if (q.part) { part = true; if (q.arr) arr = q.arr; } else if (q.row) rows[q.row] = q; else step = q.step;
   }
+  // A troca de parte já valeu para o som (~0,1 s antes); a tela troca agora, junto com o que se ouve.
+  if (part) { emit('pattern'); emit('part'); }
+  if (arr) emit('arrpos', arr);
+  Object.values(rows).forEach(q => emit('rowstep', q));
+  if (step !== null) emit('step', step);
   requestAnimationFrame(frame);
 }
 
@@ -129,22 +200,29 @@ export function start() {
   initAudio();
   resetBass();
   resetKeys();
-  playing = true; cur = 0; tick = 0; queue = []; held = {};
+  playing = true; cur = 0; tick = 0; queue = []; held = {}; pending = null; jump = null; pos = null;
+  // No modo arranjo o Play começa do primeiro bloco.
+  if (songMode()) { pos = { i: 0, rep: 0 }; selectPart(arrOf()[0].part); }
   nextT = A.ctx.currentTime + (warm ? 0.06 : 0.25); // na primeira vez o áudio ainda está acordando
   warm = true;
   schedule();
   timer = setInterval(schedule, TICK_MS);
   requestAnimationFrame(frame);
   emit('play', true);
+  if (pos) emit('arrpos', pos);
 }
 
 export function stop() {
   playing = false;
   clearInterval(timer);
-  queue = [];
+  const late = queue.some(q => q.part) || pending !== null; // troca de parte que a tela ainda não mostrou
+  if (pending !== null) selectPart(pending, true); // parou antes da parte pedida entrar: ela fica aberta
+  queue = []; pending = null; jump = null; pos = null;
+  if (late) { emit('pattern'); emit('part'); }
   Object.keys(held).forEach(k => drop(k, A.ctx.currentTime));
   emit('step', -1);
   emit('play', false);
+  emit('arrpos', null);
 }
 
 export const toggle = () => (playing ? stop() : start());

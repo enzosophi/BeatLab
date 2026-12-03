@@ -70,8 +70,8 @@
           </div>
         </div>
         <div class="knobs">
-          <div class="knob"><label for="bpm">Andamento <output id="bpmO"></output></label><input type="range" id="bpm" min="60" max="180"></div>
-          <div class="knob"><label for="swing">Swing <output id="swingO"></output></label><input type="range" id="swing" min="0" max="60"></div>
+          <div class="knob"><label for="bpm">Andamento <output id="bpmO"></output></label><div class="krow"><input type="range" id="bpm" min="60" max="180"><button class="btn tapb" id="tap" aria-describedby="tapSay" title="Tap tempo: bata no ritmo da música (2 toques ou mais) e o andamento acompanha">Tap</button></div><span class="sr" id="tapSay" aria-live="polite"></span></div>
+          <div class="knob"><label for="swing">Swing <output id="swingO"></output></label><input type="range" id="swing" min="0" max="75" title="Atrasa as semicolcheias do contratempo: 0% reto (eletrônico), perto de 33% balanço de tercina, 15–25% o balanço do boom bap e do lo-fi"></div>
           <div class="knob"><label for="vol">Volume <output id="volO">80%</output></label><input type="range" id="vol" min="0" max="100" value="80"></div>
         </div>
       </div>
@@ -134,6 +134,7 @@
         <div class="set blocks" id="blocks" role="group" aria-labelledby="palLab"></div>
         <p class="palhint" id="palHint"></p>
       </div>
+      <div class="parts" id="parts"></div>
       <div class="pager" id="pager" hidden>
         <button class="lcdbtn" id="pageL" aria-label="Passos anteriores">◀</button>
         <input type="range" id="pageR" min="0" max="1" value="0" aria-label="Rolar a mesa para os lados">
@@ -146,7 +147,7 @@
         <summary><b>Mixer</b> <span>Volume, mudo e kit de cada instrumento. Troque o kit de um instrumento só para misturar kits.</span></summary>
         <div class="strips" id="mixer" role="group" aria-label="Mixer"></div>
       </details>
-      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas e nos acordes, o clique só põe e apaga; para escolher a nota, abra o teclado (o ícone de piano ao lado do nome), escolha o passo e toque a tecla (clicar na tecla acesa apaga). Com um passo selecionado, Delete apaga. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento, e também o Hz de cada passo. Em Intro, escolha quantos passos do começo tocam uma vez só: depois a música repete do passo seguinte em diante, até o próximo Play. No Mixer, abaixe ou silencie cada instrumento e troque o kit de um instrumento só para misturar kits. Os painéis fecham no ×, no Esc ou com um clique fora deles. Em Efeitos, o Reverb soma com os outros; Nightcore, Slowed e Speed up mudam a velocidade e a afinação juntas, como um disco girando mais rápido ou mais devagar (um de cada vez).</p>
+      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas e nos acordes, o clique só põe e apaga; para escolher a nota, abra o teclado (o ícone de piano ao lado do nome), escolha o passo e toque a tecla (clicar na tecla acesa apaga). Com um passo selecionado, Delete apaga. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento, e também o Hz de cada passo. Em Intro, escolha quantos passos do começo tocam uma vez só: depois a música repete do passo seguinte em diante, até o próximo Play. No Mixer, abaixe ou silencie cada instrumento e troque o kit de um instrumento só para misturar kits. Os painéis fecham no ×, no Esc ou com um clique fora deles. Em Partes, duplique a parte para fazer variações (Drop, Build-up...) e monte a ordem na linha do tempo: com Tocar o arranjo, o Play toca os blocos em ordem; com Repetir a parte, a parte que você escolher entra no fim da volta. Na aba Sampler da prateleira há quatro espaços para os seus próprios sons: ponha um na mesa, clique no ícone de onda ao lado do nome e carregue um arquivo de áudio (o arquivo não sai do seu computador); escolha o trecho na onda, One-shot ou Loop, ao contrário e o tom, e escreva as notas como em qualquer instrumento. Em Efeitos, o Reverb soma com os outros; Nightcore, Slowed e Speed up mudam a velocidade e a afinação juntas, como um disco girando mais rápido ou mais devagar (um de cada vez).</p>
     </div>
   </div>
 </section>
