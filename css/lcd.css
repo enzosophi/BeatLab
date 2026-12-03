@@ -65,4 +65,8 @@ input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 3px 5px #000a,0 0 0 1
 .loopvol input{width:90px}
 #loopRec[data-phase=rec],#loopRec[data-phase=armed],#loopRec[data-phase=wait]{background:var(--a);color:var(--ink)}
 .console .btn[disabled],.lcdbtn[disabled]{opacity:.4;cursor:default}
+/* efeitos: botão aceso quando ligado */
+.fxb{min-height:40px;padding:0 12px}
+.fxb[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--ink)}
+.fxb[data-fx=reverb][aria-pressed=true]{background:var(--b);border-color:var(--b)}
 @media(max-width:600px){.console{flex-wrap:wrap}.loopvol input{flex:1}}

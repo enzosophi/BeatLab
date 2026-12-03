@@ -5,7 +5,7 @@
 import { A, initAudio } from './context.js';
 import { isPlaying } from './sequencer.js';
 import { makeTap } from './recorder.js';
-import { state, steps, stepDur, on, emit } from '../state.js';
+import { state, steps, stepDur, speedRate, on, emit } from '../state.js';
 
 let layers = [], phase = 'off', src = 'mesa', cap = null, tapped = null, live = [], bars = [];
 let inMix = null, inMic = null, mic = null, out = null;
@@ -85,11 +85,12 @@ function finish(lag) {
     }
   }
   // Do microfone só vem a voz: a camada de antes entra junto. Da mesa, ela já foi gravada (estava tocando).
-  const prev = layers.at(-1);
+  const prev = layers.at(-1), pr = prev ? speedRate() / prev.speed : 1;
   if (src === 'mic' && prev) for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch), p = prev.getChannelData(ch);
-    for (let i = 0; i < n; i++) d[i] += p[i % p.length];
+    for (let i = 0; i < n; i++) d[i] += p[Math.floor(i * pr) % p.length];
   }
+  buf.speed = speedRate(); // gravado em nightcore/slowed: se o modo mudar, o loop acompanha como uma fita
   layers.push(buf);
   say();
   emit('looped', layers.length);
@@ -97,16 +98,19 @@ function finish(lag) {
 }
 
 // Toca a camada de cima na volta que começa em t; se a volta ficou maior que o loop, ele se repete até o fim dela.
+// Se o modo de velocidade mudou desde a gravação, a camada toca mais rápida (ou mais lenta) e mais aguda (ou grave).
 function playAt(t, offset = 0) {
   const buf = layers.at(-1), end = t + cycle();
   if (!buf) return;
-  for (let at = t - offset; at < end - 0.005; at += buf.duration) {
-    if (at + buf.duration <= t) continue;
+  const pr = speedRate() / buf.speed, dur = buf.duration / pr;
+  for (let at = t - offset; at < end - 0.005; at += dur) {
+    if (at + dur <= t) continue;
     const s = A.ctx.createBufferSource();
     s.buffer = buf;
+    s.playbackRate.value = pr;
     s.connect(out);
-    s.start(Math.max(at, t), Math.max(0, t - at));
-    s.stop(Math.min(at + buf.duration, end));
+    s.start(Math.max(at, t), Math.max(0, t - at) * pr);
+    s.stop(Math.min(at + dur, end));
     live.push(s);
     s.onended = () => live.splice(live.indexOf(s), 1);
   }

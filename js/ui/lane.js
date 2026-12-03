@@ -1,72 +1,174 @@
-// Faixa de grave de um instrumento: uma barra por passo. Arrastar por cima pinta um período;
-// cada barra também é um controle de teclado (setas). Só uma faixa fica aberta por vez.
-import { steps, on, lowAt, hasLow, setLow, LOW_MAX, isOn, pattern } from '../state.js';
-import { rowOf } from '../data/rows.js';
+// Painéis que abrem embaixo de um instrumento: "Grave" (uma barra de dB por passo) e "Hz" (afinação e BPM do
+// instrumento, e uma barra de afinação por passo). Só um fica aberto por vez; fecha no ×, no Esc ou com um
+// clique fora dele. Nas barras, arrastar por cima pinta vários passos; cada barra também responde às setas.
+import { steps, on, emit, style, lowAt, hasLow, setLow, LOW_MAX, isOn, pattern, played, tuneOf, stepTuneAt, hasStepTune,
+  setStepTune, STEP_TUNE_MAX } from '../state.js';
+import { rowOf, midiOf } from '../data/rows.js';
+import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
+import { tuneHTML, refHz, fmtHz } from './tune.js';
 
 const seq = document.getElementById('seq');
-export let openLane = null;
-export const toggleLane = k => (openLane = openLane === k ? null : k);
 
+// ---- qual painel está aberto: { k: instrumento, kind: 'low' | 'hz' }
+export let open = null;
+export const isOpen = (k, kind) => open?.k === k && open.kind === kind;
+export function togglePanel(k, kind) {
+  open = isOpen(k, kind) ? null : { k, kind };
+  emit('panel');
+}
+export function closePanel(focusBtn = false) {
+  if (!open) return;
+  const { k, kind } = open;
+  open = null;
+  emit('panel');
+  if (focusBtn) seq.querySelector(`[data-${kind === 'low' ? 'lane' : 'tune'}-btn="${k}"]`)?.focus({ preventScroll: true });
+}
+
+// ---- os dois tipos de barra
+const hzOfMidi = m => 440 * 2 ** ((m - 69) / 12);
+// Frequência do passo antes da afinação: a nota (ou a nota mais grave do acorde) que toca ali; sem nota, a de referência.
+function baseHz(k, s) {
+  const r = rowOf(k), v = played(k, s);
+  if (r.mel === 'nota' && isOn(k, v)) return hzOfMidi(midiOf(k, style(), v));
+  if (r.mel === 'acorde' && isOn(k, v)) { const c = chordsOf(style()); return hzOfMidi(c[v % c.length].m[0]); }
+  return refHz(k);
+}
+export const stepHz = (k, s) => baseHz(k, s) * 2 ** ((tuneOf(k) + stepTuneAt(k, s)) / 1200);
+const shortHz = f => (f >= 1000 ? (f / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(f)));
 export const lowText = db => (db > 0 ? '+' : db < 0 ? '−' : '') + Math.abs(db) + ' dB';
+export const stText = c => (c > 0 ? '+' : c < 0 ? '−' : '') + (Math.abs(c) % 100 ? (Math.abs(c) / 100).toFixed(1).replace('.', ',') : Math.abs(c) / 100) + ' st';
 
-const barStyle = db => `--v:${db / LOW_MAX}`;
-export function laneHTML(k) {
-  const n = rowOf(k).n, all = lowAt(k, 0), same = Array.from({ length: steps() }, (_, s) => lowAt(k, s)).every(v => v === all);
-  return `<div class="lane" data-lane="${k}">
-    <div class="lanehead">
-      <label>Faixa toda <output>${same ? lowText(all) : 'variado'}</output>
-        <input type="range" data-lowall min="${-LOW_MAX}" max="${LOW_MAX}" value="${same ? all : 0}" aria-label="Grave de ${n} na faixa toda"></label>
-      <button class="mini" data-lowzero>Zerar grave</button>
+const KIND = {
+  low: {
+    max: LOW_MAX, unit: 1, fine: 1, get: lowAt, set: setLow,
+    label: (k, s) => { const v = lowAt(k, s); return v ? (v > 0 ? '+' : '−') + Math.abs(v) : ''; },
+    say: (k, s) => lowText(lowAt(k, s)), name: 'Grave',
+  },
+  hz: {
+    max: STEP_TUNE_MAX, unit: 100, fine: 10, get: stepTuneAt, set: setStepTune,
+    label: (k, s) => (k === 'sidechain' ? '' : shortHz(stepHz(k, s))),
+    say: (k, s) => (k === 'sidechain' ? stText(stepTuneAt(k, s)) : `${fmtHz(stepHz(k, s))}, ${stText(stepTuneAt(k, s))}`), name: 'Hz',
+  },
+};
+const sel = {}; // passo escolhido no painel Hz de cada instrumento (o campo de Hz edita esse)
+const firstOn = k => Math.max(0, Array.from({ length: steps() }, (_, s) => s).find(s => isOn(k, played(k, s))) ?? 0);
+
+function barHTML(k, kind, s) {
+  const K = KIND[kind], v = K.get(k, s), off = kind === 'hz' && !isOn(k, played(k, s));
+  return `<i class="bar g${(s >> 2) % 2 + 1}${v ? ' set' : ''}${off ? ' off' : ''}${kind === 'hz' && sel[k] === s ? ' pick' : ''}" data-s="${s}" data-bar="${s}"
+    style="--v:${v / K.max}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${K.name} de ${rowOf(k).n}, passo ${s + 1}"
+    aria-valuemin="${-K.max}" aria-valuemax="${K.max}" aria-valuenow="${v}" aria-valuetext="${K.say(k, s)}" title="Passo ${s + 1}: ${K.say(k, s)}"></i>`;
+}
+const valsHTML = (k, kind) => Array.from({ length: steps() }, (_, s) => `<small class="bv" data-bv="${s}">${KIND[kind].label(k, s)}</small>`).join('');
+
+function lowHead(k) {
+  const all = lowAt(k, 0), same = Array.from({ length: steps() }, (_, s) => lowAt(k, s)).every(v => v === all);
+  return `<div class="lanehead">
+      <label>Faixa toda <output data-o="all">${same ? lowText(all) : 'variado'}</output>
+        <input type="range" data-lowall min="${-LOW_MAX}" max="${LOW_MAX}" value="${same ? all : 0}" aria-label="Grave de ${rowOf(k).n} na faixa toda"></label>
+      <button class="mini lz" data-lanezero>Zerar grave</button>
+    </div>`;
+}
+function hzHead(k) {
+  const s = (sel[k] ??= firstOn(k)), f = stepHz(k, s), mute = k === 'sidechain';
+  return `<div class="lanehead">
+      <label class="pickl" for="stepHz-${k}">Passo <output data-o="pick">${s + 1}</output> <small data-o="st">${stText(stepTuneAt(k, s))}</small></label>
+      ${mute ? '' : `<span class="tnum"><input type="number" id="stepHz-${k}" data-stephz min="${Math.round(f / 2 ** (stepTuneAt(k, s) / 1200) / 2)}"
+        max="${Math.round(f / 2 ** (stepTuneAt(k, s) / 1200) * 2)}" step="1" value="${Math.round(f)}" aria-label="Hz do passo ${s + 1}"> Hz</span>`}
+      <button class="mini lz" data-lanezero>Zerar notas</button>
+    </div>`;
+}
+
+const HINT = {
+  low: 'Arraste por cima das barras para subir ou baixar o grave de cada passo. Duplo clique zera um passo.',
+  hz: 'Em cima, a afinação e o BPM do instrumento inteiro. Embaixo, o Hz de cada passo: arraste a barra (com Shift, ajuste fino), use as setas ou digite o Hz do passo escolhido.',
+};
+export function panelHTML(k, own) {
+  if (!open || open.k !== k) return '';
+  const { kind } = open, r = rowOf(k);
+  return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${KIND[kind].name} de ${r.n}">
+    <div class="dhead">
+      <b>${kind === 'low' ? 'Grave' : 'Hz'} · ${r.n}</b>
+      <span>${HINT[kind]}</span>
+      <button class="dclose" data-close aria-label="Fechar o painel ${KIND[kind].name} de ${r.n}" title="Fechar (Esc)">×</button>
     </div>
-    ${Array.from({ length: steps() }, (_, s) => { const db = lowAt(k, s); return `<i class="bar g${(s >> 2) % 2 + 1}" data-s="${s}" data-low="${s}" style="${barStyle(db)}" tabindex="0" role="slider" aria-orientation="vertical"
-      aria-label="Grave de ${n}, passo ${s + 1}" aria-valuemin="${-LOW_MAX}" aria-valuemax="${LOW_MAX}" aria-valuenow="${db}" aria-valuetext="${lowText(db)}" title="Passo ${s + 1}: ${lowText(db)}"></i>`; }).join('')}
-  </div>`;
+    ${kind === 'hz' ? tuneHTML(k) : ''}
+    <div class="lane${own}" data-lane="${k}" data-kind="${kind}">
+      ${kind === 'low' ? lowHead(k) : hzHead(k)}
+      ${Array.from({ length: steps() }, (_, s) => barHTML(k, kind, s)).join('')}
+      ${valsHTML(k, kind)}
+    </div>
+  </section>`;
 }
 
-// Atualiza as barras sem redesenhar a grade (para o arraste não se perder).
+// Atualiza barras, números e cabeçalho sem redesenhar (o arraste não se perde).
 function sync(k) {
-  const lane = seq.querySelector(`[data-lane="${k}"]`);
   seq.querySelector(`[data-lane-btn="${k}"]`)?.classList.toggle('edited', hasLow(k));
+  const lane = seq.querySelector(`.lane[data-lane="${k}"]`);
   if (!lane) return;
-  const vals = [...lane.querySelectorAll('.bar')].map((b, s) => {
-    const db = lowAt(k, s);
-    b.style.setProperty('--v', db / LOW_MAX);
-    b.setAttribute('aria-valuenow', db);
-    b.setAttribute('aria-valuetext', lowText(db));
-    b.title = `Passo ${s + 1}: ${lowText(db)}`;
-    return db;
+  const kind = lane.dataset.kind, K = KIND[kind];
+  lane.querySelectorAll('.bar').forEach((b, s) => {
+    const v = K.get(k, s), say = K.say(k, s);
+    b.style.setProperty('--v', v / K.max);
+    b.classList.toggle('set', !!v);
+    b.classList.toggle('pick', kind === 'hz' && sel[k] === s);
+    b.setAttribute('aria-valuenow', v);
+    b.setAttribute('aria-valuetext', say);
+    b.title = `Passo ${s + 1}: ${say}`;
   });
-  const same = vals.every(v => v === vals[0]);
-  lane.querySelector('output').textContent = same ? lowText(vals[0]) : 'variado';
-  lane.querySelector('input').value = same ? vals[0] : 0;
+  lane.querySelectorAll('.bv').forEach((el, s) => (el.textContent = K.label(k, s)));
+  const q = x => lane.querySelector(x);
+  if (kind === 'low') {
+    const vals = Array.from({ length: steps() }, (_, s) => lowAt(k, s)), same = vals.every(v => v === vals[0]);
+    q('[data-o="all"]').textContent = same ? lowText(vals[0]) : 'variado';
+    if (document.activeElement !== q('[data-lowall]')) q('[data-lowall]').value = same ? vals[0] : 0;
+  } else {
+    const s = sel[k] ?? 0, inp = q('[data-stephz]');
+    q('[data-o="pick"]').textContent = s + 1;
+    q('[data-o="st"]').textContent = stText(stepTuneAt(k, s));
+    if (inp) {
+      const base = stepHz(k, s) / 2 ** (stepTuneAt(k, s) / 1200);
+      inp.min = Math.round(base / 2);
+      inp.max = Math.round(base * 2);
+      inp.setAttribute('aria-label', `Hz do passo ${s + 1}`);
+      if (document.activeElement !== inp) inp.value = Math.round(stepHz(k, s));
+    }
+  }
+}
+function pick(k, s) {
+  if (sel[k] === s) return;
+  sel[k] = s;
+  sync(k);
 }
 
-// Que passo e quantos dB estão debaixo do ponteiro.
+// Que passo e que valor estão debaixo do ponteiro. Hz anda de semitom em semitom (com Shift, de 10 em 10 cents).
 function read(lane, e) {
-  const bars = [...lane.querySelectorAll('.bar')];
+  const K = KIND[lane.dataset.kind], bars = [...lane.querySelectorAll('.bar')];
   let s = bars.findIndex(b => e.clientX < b.getBoundingClientRect().right + 2);
   if (s < 0) s = bars.length - 1;
-  const r = bars[0].getBoundingClientRect(), raw = (0.5 - (e.clientY - r.top) / r.height) * 2 * LOW_MAX;
-  return { s, db: Math.abs(raw) < 1 ? 0 : Math.max(-LOW_MAX, Math.min(LOW_MAX, Math.round(raw))) };
+  const r = bars[0].getBoundingClientRect(), raw = (0.5 - (e.clientY - r.top) / r.height) * 2 * K.max, step = e.shiftKey ? K.fine : K.unit;
+  return { s, v: Math.abs(raw) < step * 0.6 ? 0 : Math.max(-K.max, Math.min(K.max, Math.round(raw / step) * step)) };
 }
 
 let paint = null;
 seq.addEventListener('pointerdown', e => {
   const bar = e.target.closest('.bar');
   if (!bar || e.button) return;
-  const lane = bar.closest('.lane'), k = lane.dataset.lane, at = read(lane, e);
+  const lane = bar.closest('.lane'), k = lane.dataset.lane, kind = lane.dataset.kind, at = read(lane, e);
   e.preventDefault();
   bar.focus({ preventScroll: true });
-  lane.setPointerCapture(e.pointerId);
-  paint = { lane, k, last: at.s };
-  setLow(k, at.db, at.s, at.s);
+  try { lane.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto: o arraste segue sem captura */ }
+  paint = { lane, k, kind, last: at.s };
+  if (kind === 'hz') sel[k] = at.s;
+  KIND[kind].set(k, at.v, at.s, at.s);
 });
 seq.addEventListener('pointermove', e => {
   if (!paint) return;
-  const { s, db } = read(paint.lane, e);
+  const { s, v } = read(paint.lane, e);
   // Ponteiro rápido pula passos: preenche o caminho.
-  setLow(paint.k, db, Math.min(s, paint.last), Math.max(s, paint.last));
+  if (paint.kind === 'hz') sel[paint.k] = s;
+  KIND[paint.kind].set(paint.k, v, Math.min(s, paint.last), Math.max(s, paint.last));
   paint.last = s;
 });
 const end = () => {
@@ -75,29 +177,63 @@ const end = () => {
   paint = null;
   if (!isPlaying()) hear(k, last);
 };
-seq.addEventListener('pointerup', end);
-seq.addEventListener('pointercancel', end);
+addEventListener('pointerup', end); // soltar fora da mesa também termina o arraste
+addEventListener('pointercancel', end);
 
-// Parado: toca a nota do passo (ou a mais próxima) para ouvir o grave novo.
+// Parado: toca a nota do passo (ou a mais próxima) para ouvir a mudança.
 function hear(k, s) {
   const p = pattern()[k], near = [...p.keys()].slice(0, steps()).filter(i => isOn(k, p[i])).sort((a, b) => Math.abs(a - s) - Math.abs(b - s))[0];
-  audition(k, near === undefined ? undefined : p[near], s);
+  if (near === undefined) return audition(k, undefined, s);
+  audition(k, p[near], open?.kind === 'hz' ? s : near);
 }
+let hearT = 0;
+const hearSoon = (k, s) => { if (isPlaying()) return; clearTimeout(hearT); hearT = setTimeout(() => hear(k, s), 120); };
 
-seq.addEventListener('dblclick', e => { const b = e.target.closest('.bar'); if (b) setLow(b.closest('.lane').dataset.lane, 0, +b.dataset.low, +b.dataset.low); });
-seq.addEventListener('input', e => { if ('lowall' in e.target.dataset) setLow(e.target.closest('.lane').dataset.lane, +e.target.value); });
+seq.addEventListener('dblclick', e => {
+  const b = e.target.closest('.bar');
+  if (b) { const lane = b.closest('.lane'); KIND[lane.dataset.kind].set(lane.dataset.lane, 0, +b.dataset.bar, +b.dataset.bar); }
+});
+seq.addEventListener('input', e => {
+  const lane = e.target.closest('.lane');
+  if (!lane) return;
+  const k = lane.dataset.lane, d = e.target.dataset;
+  if ('lowall' in d) setLow(k, +e.target.value);
+  if ('stephz' in d && +e.target.value > 0) {
+    const s = sel[k] ?? 0, base = stepHz(k, s) / 2 ** ((tuneOf(k) + stepTuneAt(k, s)) / 1200);
+    setStepTune(k, 1200 * Math.log2(+e.target.value / base) - tuneOf(k), s, s);
+    hearSoon(k, s);
+  }
+});
 seq.addEventListener('change', e => { if ('lowall' in e.target.dataset && !isPlaying()) hear(e.target.closest('.lane').dataset.lane, 0); });
-seq.addEventListener('click', e => { if (e.target.closest('[data-lowzero]')) setLow(e.target.closest('.lane').dataset.lane, 0); });
+seq.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) return closePanel(true);
+  const z = e.target.closest('[data-lanezero]');
+  if (z) { const lane = z.closest('.lane'); KIND[lane.dataset.kind].set(lane.dataset.lane, 0); }
+});
+seq.addEventListener('focusin', e => {
+  const b = e.target.closest?.('.bar'), lane = b?.closest('.lane');
+  if (lane?.dataset.kind === 'hz') pick(lane.dataset.lane, +b.dataset.bar);
+});
 seq.addEventListener('keydown', e => {
   const b = e.target.closest('.bar');
   if (!b) return;
-  const k = b.closest('.lane').dataset.lane, s = +b.dataset.low, d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
-  if (d) setLow(k, lowAt(k, s) + d, s, s);
-  else if (e.key === 'Delete' || e.key === 'Home') setLow(k, 0, s, s);
-  else if (e.key === 'ArrowRight') b.nextElementSibling?.focus();
-  else if (e.key === 'ArrowLeft') b.previousElementSibling?.focus?.();
+  const lane = b.closest('.lane'), k = lane.dataset.lane, K = KIND[lane.dataset.kind], s = +b.dataset.bar;
+  const d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (d) { K.set(k, K.get(k, s) + d * (e.shiftKey ? K.fine : K.unit), s, s); hearSoon(k, s); }
+  else if (e.key === 'Delete' || e.key === 'Home') K.set(k, 0, s, s);
+  else if (e.key === 'ArrowRight') b.nextElementSibling?.classList.contains('bar') && b.nextElementSibling.focus();
+  else if (e.key === 'ArrowLeft') b.previousElementSibling?.classList.contains('bar') && b.previousElementSibling.focus();
   else return;
   e.preventDefault();
 });
 
+// Fecha com Esc ou com um clique em qualquer lugar fora do painel (o botão que abre cuida de si).
+addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.querySelector('dialog[open]')) closePanel(true); });
+document.addEventListener('click', e => {
+  if (!open || paint) return;
+  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn]')) return;
+  closePanel();
+});
+
 on('low', sync);
+on('tune', k => { sync(k); seq.querySelector(`[data-tune-btn="${k}"]`)?.classList.toggle('edited', !!tuneOf(k) || hasStepTune(k)); });

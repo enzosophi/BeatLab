@@ -5,7 +5,7 @@ import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo } from './channels.js';
-import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, rateOf, on, emit } from '../state.js';
+import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, rateOf, on, emit } from '../state.js';
 import { ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -20,11 +20,12 @@ function voice(row, t, s, v, len) {
 }
 
 // Toca um instrumento no tempo t (por `len` segundos, se for som contínuo). Nos que aceitam roll, v = 2, 3 ou 4 divide o passo
-// (`sd`, a duração do passo dele). A afinação do instrumento vale para tudo o que a voz criar agora.
-export function trigger(row, t, v, len, sd = stepDur()) {
+// (`sd`, a duração do passo dele). A afinação do instrumento, a do passo `step` e a do modo de velocidade
+// (nightcore, slowed...) valem para tudo o que a voz criar agora.
+export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   const s = { ...style(), ...bank().syn };
   t += s.lag?.[row] || 0;
-  A.cents = tuneOf(row);
+  A.cents = tuneOf(row) + stepTuneAt(row, step) + speedCents();
   try {
     if (rowOf(row).roll && v > 1) {
       const d = sd / v;
@@ -45,7 +46,7 @@ export function audition(row, v = isMel(row) ? 0 : 1, s = pattern()[row].findInd
   if (row === 'keys') resetKeys();
   delete held[row]; // se estava segurando nota, o próximo passo retoma
   if (row === 'sidechain' && !playing) return pumpDemo();
-  trigger(row, A.ctx.currentTime + 0.02, v);
+  trigger(row, A.ctx.currentTime + 0.02, v, undefined, undefined, s);
 }
 
 // O Sidechain sozinho não tem som: parado, mostra o efeito com um acorde de synth pad e quatro bumbos.
@@ -69,7 +70,7 @@ function holdStep(k, t) {
   const v = pattern()[k][src];
   if (h && cur !== src && h.src === src && h.v === v && t < h.until - 0.02) return;
   const len = lengthFrom(k, cur) * stepDur();
-  trigger(k, t, v, len + REST);
+  trigger(k, t, v, len + REST, undefined, src);
   held[k] = { src, v, until: t + len };
 }
 
@@ -81,7 +82,7 @@ function ownSteps(k, r, sd) {
     const s = j % n, t = nextT + (j / r - tick) * sd, v = played(k, s);
     lowTo(k, lowAt(k, s), t);
     queue.push({ row: k, step: s, t });
-    if (isOn(k, v)) trigger(k, t, v, autoOf(k) === 'hold' ? lengthFrom(k, s) * sd / r + REST : undefined, sd / r);
+    if (isOn(k, v)) trigger(k, t, v, autoOf(k) === 'hold' ? lengthFrom(k, s) * sd / r + REST : undefined, sd / r, s);
   }
 }
 
@@ -99,7 +100,7 @@ function schedule() {
       lowTo(k, lowAt(k, cur), t);
       if (hold) return holdStep(k, t);
       const v = played(k, cur);
-      if (isOn(k, v)) trigger(k, t, v);
+      if (isOn(k, v)) trigger(k, t, v, undefined, undefined, cur);
     });
     queue.push({ step: cur, t });
     queue.sort((a, b) => a.t - b.t);

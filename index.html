@@ -110,6 +110,14 @@
           <label class="loopvol">Vol <input type="range" id="loopVol" min="0" max="100" value="90" aria-label="Volume do loop"></label>
           <span class="sr" id="loopSay" aria-live="polite"></span>
         </div>
+        <div class="console fxs" role="group" aria-label="Efeitos">
+          <b aria-hidden="true">EFEITOS</b>
+          <button class="btn fxb" data-fx="reverb" aria-pressed="false" title="Reverb de salão em tudo; combina com os outros">Reverb</button>
+          <button class="btn fxb" data-fx="nightcore" aria-pressed="false" title="30% mais rápido e mais agudo, com mais brilho">Nightcore</button>
+          <button class="btn fxb" data-fx="slowed" aria-pressed="false" title="18% mais lento e mais grave, com som mais escuro">Slowed</button>
+          <button class="btn fxb" data-fx="speedup" aria-pressed="false" title="15% mais rápido e um pouco mais agudo">Speed up</button>
+          <span class="sr" id="fxSay" aria-live="polite"></span>
+        </div>
         <p id="bankMsg" role="status"></p>
         <p id="recMsg" role="status"></p>
       </div>
@@ -127,7 +135,7 @@
         <label class="follow"><input type="checkbox" id="follow" checked> Seguir o passo tocando</label>
       </div>
       <div class="deck scroll" id="deck"><div class="seq" id="seq"></div></div>
-      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas, arraste o passo para cima ou para baixo para mudar a altura. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento.</p>
+      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas, arraste o passo para cima ou para baixo para mudar a altura. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento, e também o Hz de cada passo. Os painéis fecham no ×, no Esc ou com um clique fora deles. Em Efeitos, o Reverb soma com os outros; Nightcore, Slowed e Speed up mudam a velocidade e a afinação juntas, como um disco girando mais rápido ou mais devagar (um de cada vez).</p>
     </div>
   </div>
 </section>

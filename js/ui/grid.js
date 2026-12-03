@@ -4,8 +4,8 @@ import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, pla
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
-import { laneHTML, openLane, toggleLane } from './lane.js';
-import { tuneHTML, openTune, toggleTune, isTuned } from './tune.js';
+import { panelHTML, isOpen, togglePanel } from './lane.js';
+import { isTuned } from './tune.js';
 import { armDrag } from './drag.js';
 
 const seq = document.getElementById('seq');
@@ -49,12 +49,12 @@ function rowHTML(k) {
       <button class="grip" data-grip="${k}" aria-label="Mover ${r.n} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
       <button class="lab" data-a="${k}" title="Ouvir ${r.n}">${r.n}</button>
       <button class="mini out" data-out="${k}" aria-label="Tirar ${r.n} da mesa" title="Tirar da mesa">×</button>
-      <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${openLane === k}">Grave</button>
-      <button class="mini tuneb${isTuned(k) ? ' edited' : ''}" data-tune-btn="${k}" aria-expanded="${openTune === k}" aria-label="Hz e BPM de ${r.n}" title="Afinação (Hz) e BPM só deste instrumento">Hz</button>
+      <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${isOpen(k, 'low')}" title="Grave de cada passo">Grave</button>
+      <button class="mini tuneb${isTuned(k) ? ' edited' : ''}" data-tune-btn="${k}" aria-expanded="${isOpen(k, 'hz')}" aria-label="Hz e BPM de ${r.n}" title="Afinação (Hz) do instrumento e de cada passo, e BPM só deste instrumento">Hz</button>
       ${autoHTML(r)}
     </div>
     ${Array.from({ length: steps() }, (_, s) => cellHTML(r, s, p[s])).join('')}
-  </div>${openTune === k ? tuneHTML(k) : ''}${openLane === k ? laneHTML(k).replace('class="lane"', `class="lane${own}"`) : ''}`;
+  </div>${panelHTML(k, own)}`;
 }
 
 // A coluna que acende junto: tudo do passo s, menos as linhas que andam no próprio BPM (elas acendem sozinhas).
@@ -114,15 +114,9 @@ seq.addEventListener('click', e => {
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
-  if (d.tuneBtn) {
-    toggleTune(d.tuneBtn);
-    render();
-    return seq.querySelector(`[data-tune-btn="${d.tuneBtn}"]`).focus({ preventScroll: true });
-  }
-  if (d.laneBtn) {
-    toggleLane(d.laneBtn);
-    render();
-    return seq.querySelector(`[data-lane-btn="${d.laneBtn}"]`).focus({ preventScroll: true });
+  if (d.tuneBtn || d.laneBtn) {
+    togglePanel(d.tuneBtn || d.laneBtn, d.tuneBtn ? 'hz' : 'low'); // redesenha pelo evento 'panel'
+    return seq.querySelector(d.tuneBtn ? `[data-tune-btn="${d.tuneBtn}"]` : `[data-lane-btn="${d.laneBtn}"]`).focus({ preventScroll: true });
   }
   if (!d.r) return;
   if (tuned) return (tuned = false);
@@ -187,6 +181,7 @@ seq.addEventListener('change', e => { if (e.target.id === 'steps') { setSteps(+e
 export function initGrid() {
   on('style', render);
   on('pattern', render);
+  on('panel', render);
   on('step', highlight);
   // Passo de uma linha com BPM próprio.
   on('rowstep', ({ row, step }) => {

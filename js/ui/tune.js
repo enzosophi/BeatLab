@@ -1,14 +1,12 @@
-// Painel "Hz · BPM" de um instrumento: afinação (mostrada em Hz) e andamento próprio. Abre embaixo da linha,
-// como a faixa de grave. Só um painel fica aberto por vez.
-import { state, style, bank, song, on, tuneOf, setTune, rateOf, setRate, TUNE_MAX, RATE_MIN, RATE_MAX } from '../state.js';
+// Controles do painel "Hz" de um instrumento (o painel e as barras de cada passo ficam em lane.js): afinação do
+// instrumento inteiro (mostrada em Hz) e andamento próprio.
+import { state, style, bank, on, tuneOf, setTune, rateOf, setRate, hasStepTune, TUNE_MAX, RATE_MIN, RATE_MAX } from '../state.js';
 import { rowOf, midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 
 const seq = document.getElementById('seq');
-export let openTune = null;
-export const toggleTune = k => (openTune = openTune === k ? null : k);
-export const isTuned = k => !!tuneOf(k) || rateOf(k) !== 1;
+export const isTuned = k => !!tuneOf(k) || rateOf(k) !== 1 || hasStepTune(k);
 
 const hzOfMidi = m => 440 * 2 ** ((m - 69) / 12);
 // Frequência de referência: o bumbo usa a do estilo (ou do kit), notas a nota de baixo, acordes a nota mais grave.
@@ -19,7 +17,7 @@ export function refHz(k) {
   if (r.mel === 'acorde') return hzOfMidi(chordsOf(s)[0].m[0]);
   return r.hz || 0;
 }
-const fmtHz = f => (f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 1 : 2).replace('.', ',') + ' kHz' : Math.round(f) + ' Hz');
+export const fmtHz = f => (f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 1 : 2).replace('.', ',') + ' kHz' : Math.round(f) + ' Hz');
 const fmtSt = c => (c > 0 ? '+' : c < 0 ? '−' : '') + (Math.abs(c) / 100).toFixed(1).replace('.', ',') + ' st';
 const RATIOS = [[0.5, '½×'], [0.75, '¾×'], [1, '1×'], [1.5, '1½×'], [2, '2×']];
 const bpmOf = k => Math.round(state.bpm * rateOf(k));
@@ -28,7 +26,7 @@ export function tuneHTML(k) {
   const r = rowOf(k), c = tuneOf(k), ref = refHz(k), now = ref * 2 ** (c / 1200), rate = rateOf(k), mute = k === 'sidechain';
   return `<div class="tunebox" data-tune="${k}">
     ${mute ? '<p class="tnote">O Sidechain não tem som, então não tem afinação.</p>' : `<div class="tf">
-      <label for="tuneR-${k}">Afinação <output data-o="hz">${ref ? fmtHz(now) : fmtSt(c)}</output></label>
+      <label for="tuneR-${k}">Afinação do instrumento <output data-o="hz">${ref ? fmtHz(now) : fmtSt(c)}</output></label>
       <input type="range" id="tuneR-${k}" data-cents min="${-TUNE_MAX}" max="${TUNE_MAX}" step="10" value="${c}" aria-valuetext="${ref ? fmtHz(now) + ', ' : ''}${fmtSt(c)}">
       <div class="trow">
         ${ref ? `<label class="tnum"><input type="number" data-hz min="${Math.round(ref / 4)}" max="${Math.round(ref * 4)}" step="1" value="${Math.round(now)}" aria-label="Frequência de ${r.n} em Hz"> Hz</label>` : ''}
@@ -86,4 +84,5 @@ seq.addEventListener('click', e => {
 const refocus = (k, sel) => seq.querySelector(`[data-tune="${k}"] ${sel}`)?.focus({ preventScroll: true });
 
 on('tune', sync);
-on('bank', () => openTune && sync(openTune));
+on('bank', () => box() && sync(box().dataset.tune));
+const box = () => seq.querySelector('[data-tune]');

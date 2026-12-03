@@ -1,7 +1,8 @@
 // Cria o AudioContext uma única vez (só depois de um clique, regra dos navegadores)
-// e monta a cadeia: vozes -> canais (grave) -> master (volume) -> filtro -> compressor -> limitador -> saída.
+// e monta a cadeia: vozes -> canais (grave) -> efeitos (reverb, tom) -> master (volume) -> filtro -> compressor -> limitador -> saída.
 import { state, style, on } from '../state.js';
 import { buildChannels } from './channels.js';
+import { buildFx } from './fx.js';
 
 export const A = { ctx: null, master: null, mix: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0 };
 
@@ -40,7 +41,7 @@ export function initAudio() {
 
   // Todos os canais somam no `mix` antes do volume: é onde o loop do gravador escuta e toca.
   A.mix = ctx.createGain();
-  A.mix.connect(A.master);
+  buildFx(ctx, A.mix, A.master);
   A.ch = buildChannels(ctx, A.mix);
 
   // Afinação por instrumento: osciladores, filtros e samples criados enquanto uma voz toca já nascem com o

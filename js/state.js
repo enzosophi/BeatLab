@@ -3,7 +3,7 @@ import { STYLES } from './data/styles/index.js';
 import { ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {} };
+export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '' } };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -12,7 +12,19 @@ export const emit = (evt, data) => (listeners[evt] || []).forEach(fn => fn(data)
 export const style = () => STYLES[state.si];
 // 'auto' segue o kit indicado pelo estilo; escolher um kit à mão vale para todos os estilos.
 export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank));
-export const stepDur = () => 60 / state.bpm / 4; // duração de uma semicolcheia em segundos
+// ---- efeitos gerais: reverb (liga e desliga) e um modo de velocidade, como girar o disco mais rápido ou mais
+// devagar: a batida inteira acelera (ou desacelera) e a afinação sobe (ou desce) junto, na mesma proporção.
+export const SPEEDS = { nightcore: 1.3, speedup: 1.15, slowed: 0.82 };
+export const speedRate = () => SPEEDS[state.fx.speed] || 1;
+export const speedCents = () => 1200 * Math.log2(speedRate());
+export function setFx(k, on) {
+  if (k === 'reverb') state.fx.reverb = on;
+  else if (on) state.fx.speed = k;
+  else if (state.fx.speed === k) state.fx.speed = '';
+  emit('fx');
+}
+
+export const stepDur = () => 60 / (state.bpm * speedRate()) / 4; // duração de uma semicolcheia em segundos
 export const isOn = (row, v) => (isMel(row) ? v !== null : v > 0);
 
 export const SOFT = 0.4;      // volume da nota-fantasma
@@ -39,7 +51,7 @@ function fresh(i) {
   return {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
-    low: {}, auto: { ...s.auto }, cut: {}, tune: {}, rate: {},
+    low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, rate: {},
     steps: s.steps || 24,
   };
 }
@@ -142,6 +154,15 @@ export const tuneOf = (k, so = song()) => so.tune[k] || 0;
 export function setTune(k, cents) {
   const c = Math.round(Math.max(-TUNE_MAX, Math.min(TUNE_MAX, cents)));
   if (c) song().tune[k] = c; else delete song().tune[k];
+  emit('tune', k);
+}
+// Afinação de cada passo (cents), somada à do instrumento: dá para mudar o Hz de uma nota só.
+export const STEP_TUNE_MAX = 1200;
+export const stepTuneAt = (k, s, so = song()) => (s >= 0 && so.ptune?.[k]?.[s]) || 0;
+export const hasStepTune = k => !!song().ptune?.[k]?.some((v, s) => v && s < steps());
+export function setStepTune(k, cents, from = 0, to = MAX_STEPS - 1) {
+  const a = ((song().ptune ||= {})[k] ||= new Array(MAX_STEPS).fill(0));
+  a.fill(Math.round(Math.max(-STEP_TUNE_MAX, Math.min(STEP_TUNE_MAX, cents))), from, to + 1);
   emit('tune', k);
 }
 export const rateOf = (k, so = song()) => so.rate[k] || 1;
