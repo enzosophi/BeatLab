@@ -1,6 +1,6 @@
 export default {
   id: 'hardstyle', nome: 'Hardstyle', origem: 'Holanda, anos 2000', faixa: '145–160',
-  bank: 'synth', bpm: 150, steps: 32, swing: 0, kp: 55, kd: 0.5, ks: 7, kc: 0.7, kx: 9, lp: 20000, root: 33,
+  bank: 'hardraw', bpm: 150, steps: 32, swing: 0, kp: 55, kd: 0.5, ks: 7, kc: 0.7, kx: 9, lp: 20000, root: 33,
   chords: [
     { n: 'Am7', m: [45, 55, 60, 64] },
     { n: 'Fadd9', m: [41, 55, 57, 60] },

@@ -1,6 +1,6 @@
 export default {
   id: 'jumpstyle', nome: 'Jumpstyle', origem: 'Bélgica e Holanda, anos 2000', faixa: '140–150',
-  bank: 'synth', bpm: 145, steps: 32, swing: 0, kp: 52, kd: 0.38, ks: 6, kc: 0.6, kx: 6, lp: 20000, root: 29,
+  bank: 'jump2000', bpm: 145, steps: 32, swing: 0, kp: 52, kd: 0.38, ks: 6, kc: 0.6, kx: 6, lp: 20000, root: 29,
   chords: [
     { n: 'Fm', m: [41, 56, 60] },
     { n: 'C#', m: [49, 53, 56] },

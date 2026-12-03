@@ -16,7 +16,7 @@ export const isPlaying = () => playing;
 
 // Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza.
 function voice(row, t, s, v, len) {
-  if (!playSample(row, t, s, v)) VOICES[row](t, s, v, len);
+  if (!playSample(row, t, s, v, len)) VOICES[row](t, s, v, len);
 }
 
 // Toca um instrumento no tempo t (por `len` segundos, se for som contínuo). Nos que aceitam roll, v = 2, 3 ou 4 divide o passo

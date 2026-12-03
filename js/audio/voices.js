@@ -6,6 +6,7 @@ import { keys, resetKeys } from './keys.js';
 import { env, cuttable, cutAt, noise, osc, filter, sustain } from './synth.js';
 import { PERC, PERC_RELEASE } from './voices-perc.js';
 import { MEL, MEL_RELEASE } from './voices-mel.js';
+import { SYN, SYN_RELEASE } from './voices-synth.js';
 
 // Distorção pesada do bumbo de hardstyle e jumpstyle (kx no estilo = quanto empurra): a senoide vira quase
 // quadrada e a cauda longa "ruge" afinada. Um passa-baixas tira o chiado que a distorção cria.
@@ -129,9 +130,10 @@ export const VOICES = {
   keys,
   ...PERC,
   ...MEL,
+  ...SYN,
 };
 
 // Solta a nota sustentada de um instrumento no tempo t.
-export const RELEASE = { bass: resetBass, keys: resetKeys, ...PERC_RELEASE, ...MEL_RELEASE };
+export const RELEASE = { bass: resetBass, keys: resetKeys, ...PERC_RELEASE, ...MEL_RELEASE, ...SYN_RELEASE };
 
 on('style', () => resetBass());

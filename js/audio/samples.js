@@ -1,11 +1,12 @@
 // Bancos de samples: baixa só quando o banco é escolhido, guarda na memória e toca.
 // Enquanto carrega (ou se falhar), playSample devolve false e o som sintetizado assume.
 import { A, initAudio } from './context.js';
-import { bank, on, emit } from '../state.js';
+import { bank, on, emit, stepDur } from '../state.js';
+import { isMel, midiOf } from '../data/rows.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
-const PEAK = { kick: 0.75, snare: 0.6, clap: 0.28, ch: 0.12, oh: 0.12, cow: 0.5 };
+const PEAK = { kick: 0.75, snare: 0.6, clap: 0.28, ch: 0.12, oh: 0.12, cow: 0.5, tom: 0.5, vox: 0.4, lead: 0.3, rbass: 0.5 };
 
 const loaded = {};  // id do banco -> { linha: { buf, gain } }
 const pending = {}; // id do banco -> Promise em andamento
@@ -65,7 +66,10 @@ async function loadBank(b) {
   await Promise.all(missing(b).map(async row => {
     try {
       const buf = await loadSample(b.f[row]), peak = peakOf(buf);
-      rows[row] = { buf, gain: PEAK[row] / peak * (b.vol?.[row] || 1), off: onsetOf(buf, peak), cut: b.cut?.[row] };
+      rows[row] = {
+        buf, gain: (PEAK[row] || 0.4) / peak * (b.vol?.[row] || 1), off: onsetOf(buf, peak), cut: b.cut?.[row],
+        note: b.note?.[row], end: b.end?.includes(row),
+      };
     } catch (e) {
       error = e;
       console.warn(`Som não carregou (${b.nome}, ${row}):`, e.message);
@@ -82,19 +86,37 @@ function choke(t) {
   openHat = null;
 }
 
-export function playSample(row, t, s, lvl = 1) {
+// Nota que o sample deve tocar: o bumbo vai para a frequência do estilo (kp, em Hz) e os instrumentos de nota
+// seguem a melodia. Sem `note` no banco, toca como foi gravado.
+function wantNote(row, smp, s, v) {
+  if (smp.note == null) return null;
+  if (row === 'kick') return s.kp ? 69 + 12 * Math.log2(s.kp / 440) : null;
+  return isMel(row) ? midiOf(row, s, v) : null;
+}
+
+// Nas linhas de nota, `v` é a nota (semitons) e `len` a duração de uma nota segurada; nas outras, `v` é a força.
+export function playSample(row, t, s, v = 1, len) {
   const smp = loaded[bank().id]?.[row];
   if (!smp) return false;
-  const isHat = row === 'ch' || row === 'oh';
+  const isHat = row === 'ch' || row === 'oh', mel = isMel(row);
   if (isHat) choke(t);
   const g = A.ctx.createGain(), cut = A.ctx.createGain(), n = A.ctx.createBufferSource();
-  g.gain.value = smp.gain * lvl * (isHat ? s.hv || 1 : 1);
+  g.gain.value = smp.gain * (mel ? 1 : v) * (isHat ? s.hv || 1 : 1);
   n.buffer = smp.buf;
+  const want = wantNote(row, smp, s, v), rate = want == null ? 1 : 2 ** ((want - smp.note) / 12);
+  n.playbackRate.value = rate;
   n.connect(g).connect(cut).connect(A.ch[row].in);
-  n.start(t, smp.off);
-  if (smp.cut) { // encurta a cauda sem estalo
-    g.gain.setTargetAtTime(0, t + smp.cut * 0.6, smp.cut * 0.12);
-    n.stop(t + smp.cut * 1.4);
+  const dur = len || (mel ? smp.cut || stepDur() * 2 : smp.cut);
+  if (smp.end) { // só o final do sample, terminando junto com a nota
+    n.start(t, Math.max(smp.off, smp.buf.duration - dur * rate));
+    g.gain.setTargetAtTime(0, t + dur, 0.004);
+    n.stop(t + dur + 0.05);
+  } else {
+    n.start(t, smp.off);
+    if (dur) { // encurta a cauda sem estalo
+      g.gain.setTargetAtTime(0, t + dur * 0.6, dur * 0.12);
+      n.stop(t + dur * 1.4);
+    }
   }
   if (row === 'oh') openHat = cut;
   return true;
