@@ -41,6 +41,9 @@ export const ROWS = [
   { k: 'vibes', n: 'Vibrafone', g: 'mel', low: 400, mel: 'nota', base: 36 },
   { k: 'flute', n: 'Flauta', g: 'mel', low: 400, mel: 'nota', base: 36, hold: true },
   { k: 'lead', n: 'Sintetizador', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true },
+  { k: 'supersaw', n: 'Supersaw', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true },
+  { k: 'synthbass', n: 'Synth baixo', g: 'mel', low: 160, mel: 'nota', base: 12, hold: true },
+  { k: 'rbass', n: 'Baixo reverso', g: 'mel', low: 160, drive: true, mel: 'nota', base: 12 },
 
   { k: 'scratch', n: 'Scratch', g: 'fx', low: 900, hz: 180 },
   { k: 'vox', n: 'Voz', g: 'fx', low: 700, hz: 196 },

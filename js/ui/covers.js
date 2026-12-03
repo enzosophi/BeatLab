@@ -139,6 +139,45 @@ const ART = {
     for (let j = 1; j <= rows; j++) o += rect(0, hz + 108 * (j / rows) ** 2 - 1, 400, 2, 'b');
     return o;
   },
+  // Raio: a forma de onda do bumbo distorcido. Bumbo = pico alto, baixo reverso = pico médio, palmas = vale fundo.
+  raio(p) {
+    const on = (k, i) => isOn(k, p[k][i]);
+    const amp = i => (on('kick', i) ? 150 : on('clap', i) ? 115 : on('rbass', i) ? 90 : on('oh', i) || on('ch', i) ? 45 : 14);
+    const pts = d => Array.from({ length: 17 }, (_, i) => `${i * 25},${200 + d + (i % 2 ? 1 : -1) * amp(i % 16)}`).join(' ');
+    let o = bg('deep');
+    hits(p, 'kick').forEach(({ i }) => (o += rect(i * 25, 360, 25, 40, 'b')));
+    o += `<polyline points="${pts(14)}" fill="none" stroke="var(--b)" stroke-width="5" stroke-linejoin="miter"/>`;
+    o += `<polyline points="${pts(0)}" fill="none" stroke="var(--a)" stroke-width="16" stroke-linejoin="miter"/>`;
+    hits(p, 'supersaw').forEach(({ i, v }) => (o += rect(i * 25 + 6, 52 - v * 2, 13, 13, 'paper')));
+    return o;
+  },
+  // Saltos: cada bumbo é um pé no chão; cada baixo no contratempo, um pulo em arco; o lead, os pontinhos no alto.
+  saltos(p) {
+    let o = bg('deep') + rect(0, 330, 400, 6, 'paper');
+    hits(p, 'kick').forEach(({ i }) => (o += rect(i * 25 + 2, 296, 22, 34, 'a')));
+    hits(p, 'rbass').forEach(({ i, v }) => {
+      const x = i * 25 + 12, top = 170 - v * 5;
+      o += `<path d="M${x - 24} 296Q${x} ${top * 2 - 296} ${x + 24} 296" fill="none" stroke="var(--b)" stroke-width="7" stroke-linecap="round"/>` + circ(x, top + 10, 11, 'b');
+    });
+    hits(p, 'clap').forEach(({ i }) => (o += circ(i * 25 + 12, 372, 16, 'paper')));
+    hits(p, 'lead').forEach(({ i, v }) => (o += rect(i * 25 + 7, 110 - v * 4, 11, 11, 'a')));
+    return o;
+  },
+  // Prisma de neon sobre o horizonte: o bumbo risca linhas dentro dele, o chimbal acende as estrelas e o
+  // synth baixo faz o pulso no chão.
+  prisma(p) {
+    const H = 250, half = y => ((y - 60) / (H - 60)) * 125;
+    let o = bg('deep');
+    hits(p, 'ch').forEach(({ i }) => (o += circ((i * 97 + 31) % 400, 24 + ((i * 53) % 150), 2.6, 'paper')));
+    o += `<polygon points="200,60 75,${H} 325,${H}" fill="var(--a)" fill-opacity=".12" stroke="var(--a)" stroke-width="7" stroke-linejoin="round"/>`;
+    const n = Math.max(3, hits(p, 'kick').length);
+    for (let j = 1; j <= n; j++) { const y = 60 + (H - 60) * (j / (n + 1)); o += rect(200 - half(y), y, half(y) * 2, 3, 'a'); }
+    o += `<polygon points="200,${2 * H - 60} 75,${H} 325,${H}" fill="var(--a)" fill-opacity=".1"/>` + rect(0, H - 1, 400, 3, 'b');
+    for (let i = 0; i < 16; i++) o += `<line x1="${200 + (i - 7.5) * 10}" y1="${H}" x2="${(i - 7.5) * 60 + 200}" y2="400" stroke="var(--b)" stroke-opacity=".35" stroke-width="2"/>`;
+    hits(p, 'synthbass').forEach(({ i, v }) => (o += rect(i * 25 + 5, 396 - 10 - v * 2.4, 15, 10 + v * 2.4, 'b')));
+    hits(p, 'snare').forEach(({ i }) => (o += circ(i * 25 + 12, H - 40, 10, 'paper')));
+    return o;
+  },
   // Azulejo de folhas, um quadro por passo: bumbo e caixa pintam a folha, e a caixa vira a direção dela.
   folhas(p) {
     let o = bg('deep');

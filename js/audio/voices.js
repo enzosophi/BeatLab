@@ -7,13 +7,38 @@ import { env, cuttable, cutAt, noise, osc, filter, sustain } from './synth.js';
 import { PERC, PERC_RELEASE } from './voices-perc.js';
 import { MEL, MEL_RELEASE } from './voices-mel.js';
 
+// Distorção pesada do bumbo de hardstyle e jumpstyle (kx no estilo = quanto empurra): a senoide vira quase
+// quadrada e a cauda longa "ruge" afinada. Um passa-baixas tira o chiado que a distorção cria.
+const hardCurves = {};
+function hardInto(k) {
+  const c = (hardCurves[k] ||= (() => {
+    const a = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; a[i] = Math.tanh(k * x) / Math.tanh(k); }
+    return a;
+  })());
+  const sh = A.ctx.createWaveShaper(), lp = A.ctx.createBiquadFilter(), out = A.ctx.createGain();
+  sh.curve = c;
+  sh.oversample = '2x';
+  lp.type = 'lowpass';
+  lp.frequency.value = 3800;
+  out.gain.value = 0.62;
+  sh.connect(lp).connect(out).connect(A.ch.kick.in);
+  return sh;
+}
+
 function kick(t, s, lvl = 1) {
   const g = A.ctx.createGain();
   const o = osc('sine', s.kp * (s.ks || 3.4), t, s.kd + 0.1, g);
   o.frequency.setValueAtTime(s.kp * (s.ks || 3.4), t);
   o.frequency.exponentialRampToValueAtTime(s.kp, t + 0.06);
-  env(g, t, lvl, s.kd);
-  g.connect(A.ch.kick.drive);
+  if (s.kx) { // hardstyle: a cauda fica alta por mais tempo, para a distorção transformá-la num "rugido" afinado
+    const G = g.gain;
+    G.setValueAtTime(0.0001, t);
+    G.exponentialRampToValueAtTime(lvl, t + 0.002);
+    G.exponentialRampToValueAtTime(lvl * 0.45, t + s.kd * 0.7);
+    G.exponentialRampToValueAtTime(0.0001, t + s.kd);
+  } else env(g, t, lvl, s.kd);
+  g.connect(s.kx ? hardInto(s.kx) : A.ch.kick.drive);
   if (!s.kc) return;
   const c = A.ctx.createGain(); // clique do ataque
   noise(t, 0.03).connect(filter('bandpass', 3500, 0.7)).connect(c).connect(A.ch.kick.in);

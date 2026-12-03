@@ -1,12 +1,12 @@
 // Instrumentos melódicos sintetizados (o 808 baixo fica em voices.js e o piano elétrico em keys.js).
 // Notas recebem (t, s, semitons); acordes recebem (t, s, qual acorde do estilo).
 import { A } from './context.js';
-import { on } from '../state.js';
+import { on, stepDur } from '../state.js';
 import { midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { env, noise, osc, filter, gain, hz, mono, sustain } from './synth.js';
 
-const one = { eguitar: mono(0.025), upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), synthpad: mono(0.2), flute: mono(0.03), lead: mono(0.015) };
+const one = { supersaw: mono(0.02), synthbass: mono(0.012), rbass: mono(0.006), eguitar: mono(0.025), upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), synthpad: mono(0.2), flute: mono(0.03), lead: mono(0.015) };
 
 // Contrabaixo acústico: corda dedilhada que perde brilho rápido, com o baque do dedo no começo.
 function upright(t, s, semis) {
@@ -187,8 +187,47 @@ function lead(t, s, semis, len) {
   one.lead.next(t, g, A.ch.lead.in);
 }
 
-export const MEL = { upright, organ, pad, synthpad, guitar, eguitar, vibes, flute, lead };
-export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, synthpad: one.synthpad.reset, flute: one.flute.reset, lead: one.lead.reset };
+// Supersaw: sete serras desafinadas em leque, o lead largo do hardstyle e do trance.
+const SPREAD = [-26, -17, -8, 0, 8, 17, 26];
+function supersaw(t, s, semis, len) {
+  const f = hz(midiOf('supersaw', s, semis)), dur = len ? len + 0.15 : 0.5, g = gain(), lp = filter('lowpass', 5200, 0.7);
+  SPREAD.forEach(d => { osc('sawtooth', f, t, dur + 0.1, lp).detune.value += d; });
+  const sub = gain();
+  sub.gain.value = 0.35;
+  osc('sine', f / 2, t, dur + 0.1, sub);
+  sub.connect(lp);
+  lp.connect(g);
+  if (len) sustain(g.gain, t, 0.075, 0.06, len, 0.008, 0.12); else env(g, t, 0.075, dur, 0.008);
+  one.supersaw.next(t, g, A.ch.supersaw.in);
+}
+
+// Synth baixo: serra e quadrada num filtro ressonante que fecha rápido, o baixo pulsante do synthwave.
+function synthbass(t, s, semis, len) {
+  const f = hz(midiOf('synthbass', s, semis)), dur = len ? len + 0.05 : 0.22, g = gain(), lp = filter('lowpass', 1800, 4);
+  lp.frequency.setValueAtTime(2400, t);
+  lp.frequency.exponentialRampToValueAtTime(320, t + Math.min(0.18, dur));
+  osc('sawtooth', f, t, dur + 0.1, lp);
+  osc('square', f, t, dur + 0.1, lp).detune.value -= 7;
+  lp.connect(g);
+  if (len) sustain(g.gain, t, 0.24, 0.17, len, 0.003, 0.05); else env(g, t, 0.24, dur, 0.003);
+  one.synthbass.next(t, g, A.ch.synthbass.in);
+}
+
+// Baixo reverso: o volume CRESCE até a próxima batida e corta seco nela (o "reverse bass" do hardstyle
+// e do jumpstyle, entre um bumbo e outro). Serra e senoide distorcidas pela saturação do canal.
+function rbass(t, s, semis, len) {
+  const f = hz(midiOf('rbass', s, semis)), dur = len || stepDur() * 2, g = gain(), lp = filter('lowpass', 900, 1.2);
+  osc('sawtooth', f, t, dur + 0.05, lp);
+  osc('sine', f, t, dur + 0.05, g);
+  lp.connect(g);
+  g.gain.setValueAtTime(0.02, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + dur * 0.92);
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  one.rbass.next(t, g, A.ch.rbass.drive);
+}
+
+export const MEL = { upright, organ, pad, synthpad, guitar, eguitar, vibes, flute, lead, supersaw, synthbass, rbass };
+export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, synthpad: one.synthpad.reset, flute: one.flute.reset, lead: one.lead.reset, supersaw: one.supersaw.reset, synthbass: one.synthbass.reset };
 export const resetMel = () => { if (A.ctx) Object.values(one).forEach(m => m.reset()); };
 
 on('style', () => resetMel());
