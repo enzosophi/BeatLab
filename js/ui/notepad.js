@@ -1,0 +1,148 @@
+// Painel "Teclado" dos instrumentos de nota e de acorde: em vez de arrastar ou rolar o mouse em cima do passo,
+// escolhe-se o passo numa faixa e toca-se a tecla do piano (ou o acorde). A nota entra no passo e a seleção
+// anda para o próximo, então dá para escrever uma melodia inteira só tocando. O painel em si (título, ×, fechar
+// ao clicar fora) fica em lane.js.
+import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on } from '../state.js';
+import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
+import { chordsOf } from '../data/chords.js';
+import { audition } from '../audio/sequencer.js';
+import { openPiano } from './piano.js';
+
+const seq = document.getElementById('seq');
+const BLACK = [1, 3, 6, 8, 10];
+const ROW_LOW = 'zsxdcvgbhnjm', ROW_HIGH = 'q2w3er5t6y7ui'; // como na tela do piano, a partir do tom do estilo
+const sel = {};      // passo escolhido em cada instrumento
+let walk = true;     // depois de tocar, a seleção anda para o próximo passo
+
+const firstOn = k => Math.max(0, Array.from({ length: steps() }, (_, s) => s).find(s => isOn(k, pattern()[k][s])) ?? 0);
+const selOf = k => Math.min((sel[k] ??= firstOn(k)), steps() - 1);
+function labelOf(k, v) {
+  const r = rowOf(k);
+  if (!isOn(k, v)) return '';
+  if (r.mel === 'nota') return noteName(midiOf(k, style(), v));
+  const cs = chordsOf(style());
+  return cs[v % cs.length].n;
+}
+
+function stripHTML(k, own) {
+  const s0 = selOf(k), v = pattern()[k][s0];
+  return `<div class="kstrip${own}" data-kstrip="${k}">
+    <div class="lanehead">
+      <label class="pickl">Passo <output data-o="kpick">${s0 + 1}</output> <small data-o="knote">${labelOf(k, v) || 'pausa'}</small></label>
+      <div class="kmove">
+        <button class="mini lz" data-kmove="-1" aria-label="Passo anterior">◀</button>
+        <button class="mini lz" data-kmove="1" aria-label="Próximo passo">▶</button>
+        <button class="mini lz" data-krest title="Apaga a nota do passo (Delete)">Pausa</button>
+      </div>
+      <label class="kwalk"><input type="checkbox" data-kwalk${walk ? ' checked' : ''}> Avançar sozinho</label>
+    </div>
+    ${Array.from({ length: steps() }, (_, s) => { const x = pattern()[k][s]; return `<button class="kst g${(s >> 2) % 2 + 1}${isOn(k, x) ? ' on' : ''}${s === s0 ? ' pick' : ''}" data-s="${s}" data-ks="${s}"
+      aria-pressed="${s === s0}" aria-label="Escolher o passo ${s + 1}${isOn(k, x) ? ', ' + labelOf(k, x) : ', vazio'}">${labelOf(k, x)}</button>`; }).join('')}
+  </div>`;
+}
+
+function keyboardHTML(k) {
+  const s = style(), lo = midiOf(k, s, NOTE_MIN), hi = midiOf(k, s, NOTE_MAX), root = midiOf(k, s, 0), cur = pattern()[k][selOf(k)];
+  let h = '';
+  for (let m = lo; m <= hi; m++) {
+    const pc = m % 12, black = BLACK.includes(pc), lit = isOn(k, cur) && midiOf(k, s, cur) === m;
+    h += `<button class="pk ${black ? 'black' : 'white'}${lit ? ' lit' : ''}${m === root ? ' root' : ''}" data-km="${m - root}" aria-label="${noteName(m)}${m === root ? ', tom do estilo' : ''}">${black ? '' : `<span>${noteName(m)}</span>`}</button>`;
+  }
+  return `<div class="pkb kpad"><div class="pkeys kkeys">${h}</div></div>`;
+}
+
+function chordsHTML(k) {
+  const cs = chordsOf(style()), cur = pattern()[k][selOf(k)];
+  return `<div class="kchords">
+    <div class="pchords">${cs.map((c, i) => `<button class="pchord${isOn(k, cur) && cur % cs.length === i ? ' on' : ''}" data-kc="${i}" aria-label="Acorde ${c.n}">
+      <small>${String.fromCharCode(65 + i)}</small><b>${c.n}</b></button>`).join('')}</div>
+    <button class="btn" data-kpiano title="Abre a tela do piano, onde os acordes do estilo são trocados">Mudar os acordes</button>
+  </div>`;
+}
+
+export const keysBody = (k, own) => stripHTML(k, own) + (rowOf(k).mel === 'nota' ? keyboardHTML(k) : chordsHTML(k));
+
+// ---- mexer no passo
+const box = () => seq.querySelector('.drawer.keys');
+// Atualiza a faixa, a tecla acesa e a marca na linha sem redesenhar o painel.
+function sync(k) {
+  const d = box();
+  if (!d) return;
+  const s0 = selOf(k), v = pattern()[k][s0], q = x => d.querySelector(x);
+  q('[data-o="kpick"]').textContent = s0 + 1;
+  q('[data-o="knote"]').textContent = labelOf(k, v) || 'pausa';
+  d.querySelectorAll('.kst').forEach((b, s) => { b.classList.toggle('pick', s === s0); b.setAttribute('aria-pressed', s === s0); });
+  seq.querySelectorAll(`.st[data-r="${k}"]`).forEach(b => b.classList.toggle('pick', +b.dataset.s === s0));
+  d.querySelectorAll('[data-km]').forEach(b => b.classList.toggle('lit', isOn(k, v) && +b.dataset.km === v));
+  d.querySelectorAll('[data-kc]').forEach(b => b.classList.toggle('on', isOn(k, v) && v % chordsOf(style()).length === +b.dataset.kc));
+}
+function pick(k, s) {
+  sel[k] = (s + steps()) % steps();
+  sync(k);
+  box()?.querySelector(`[data-ks="${sel[k]}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Põe `v` (semitons ou acorde; null = pausa) no passo escolhido, como um clique na grade faria.
+function put(k, v) {
+  const s = selOf(k), mode = autoOf(k);
+  pattern()[k][s] = v;
+  if (v !== null) setCut(k, s, false);
+  else if (mode && !isCut(k, s)) setCut(k, s, mode === 'hold' || s % mode === 0); // sem isso o contínuo tocaria por cima
+  if (v !== null) audition(k, v, s);
+  if (walk) sel[k] = (s + 1) % steps();
+  emit('pattern'); // redesenha a grade (e o painel) com a nota nova
+  emit('edit');    // a capa do disco acompanha
+}
+
+// Redesenhar troca os botões: devolve o foco ao equivalente.
+function refocus(sel) { box()?.querySelector(sel)?.focus({ preventScroll: true }); }
+
+seq.addEventListener('pointerdown', e => {
+  const key = e.target.closest('.kkeys [data-km]');
+  if (!key || e.button) return;
+  e.preventDefault(); // toca já no aperto, sem esperar o clique
+  const k = box().dataset.drawer;
+  put(k, +key.dataset.km);
+  refocus(`[data-km="${key.dataset.km}"]`);
+});
+seq.addEventListener('click', e => {
+  const dr = e.target.closest('.drawer.keys');
+  if (!dr) return;
+  const k = dr.dataset.drawer, t = e.target;
+  const st = t.closest('[data-ks]'), kc = t.closest('[data-kc]'), mv = t.closest('[data-kmove]');
+  if (st) { pick(k, +st.dataset.ks); const v = pattern()[k][sel[k]]; if (isOn(k, v)) audition(k, v, sel[k]); return; }
+  if (kc) { put(k, +kc.dataset.kc); return refocus(`[data-kc="${kc.dataset.kc}"]`); }
+  if (mv) { pick(k, selOf(k) + +mv.dataset.kmove); return; }
+  if (t.closest('[data-krest]')) { put(k, null); return refocus('[data-krest]'); }
+  if (t.closest('[data-kpiano]')) openPiano();
+  if (t.closest('.kkeys [data-km]') && e.detail === 0) { put(k, +t.closest('[data-km]').dataset.km); refocus(`[data-km="${t.closest('[data-km]').dataset.km}"]`); } // Enter/espaço numa tecla
+});
+seq.addEventListener('change', e => { if ('kwalk' in e.target.dataset) walk = e.target.checked; });
+
+// Teclado do computador com o painel aberto: letras tocam notas, Delete faz pausa, setas trocam de passo.
+addEventListener('keydown', e => {
+  const dr = box();
+  if (!dr || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.target.closest?.('input,select,textarea,[role=slider]')) return;
+  const k = dr.dataset.drawer, key = e.key.toLowerCase();
+  if (dr.contains(e.target) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    pick(k, selOf(k) + (e.key === 'ArrowRight' ? 1 : -1));
+    return dr.querySelector(`[data-ks="${sel[k]}"]`)?.focus({ preventScroll: true });
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return put(k, null); }
+  if (rowOf(k).mel !== 'nota') {
+    const n = '12345678'.indexOf(key); // acordes: 1 a 8
+    if (n >= 0 && n < chordsOf(style()).length) { e.preventDefault(); put(k, n); }
+    return;
+  }
+  const lo = ROW_LOW.indexOf(key), up = ROW_HIGH.indexOf(key);
+  if (lo < 0 && up < 0) return;
+  e.preventDefault();
+  const v = lo >= 0 ? lo : 12 + up;
+  if (v <= NOTE_MAX) put(k, v);
+});
+
+// Depois que a grade se redesenha, marca de novo o passo escolhido na linha do instrumento.
+const remark = () => queueMicrotask(() => { const d = box(); if (d) sync(d.dataset.drawer); });
+['pattern', 'panel', 'style'].forEach(evt => on(evt, remark));

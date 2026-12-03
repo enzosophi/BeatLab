@@ -1,5 +1,5 @@
-// Painéis que abrem embaixo de um instrumento: "Grave" (uma barra de dB por passo) e "Hz" (afinação e BPM do
-// instrumento, e uma barra de afinação por passo). Só um fica aberto por vez; fecha no ×, no Esc ou com um
+// Painéis que abrem embaixo de um instrumento: "Grave" (uma barra de dB por passo), "Hz" (afinação e BPM do
+// instrumento, e uma barra de afinação por passo) e "Teclado" (notas e acordes, em notepad.js). Só um fica aberto por vez; fecha no ×, no Esc ou com um
 // clique fora dele. Nas barras, arrastar por cima pinta vários passos; cada barra também responde às setas.
 import { steps, on, emit, style, lowAt, hasLow, setLow, LOW_MAX, isOn, pattern, played, tuneOf, stepTuneAt, hasStepTune,
   setStepTune, STEP_TUNE_MAX } from '../state.js';
@@ -7,22 +7,25 @@ import { rowOf, midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { tuneHTML, refHz, fmtHz } from './tune.js';
+import { keysBody } from './notepad.js';
 
 const seq = document.getElementById('seq');
 
-// ---- qual painel está aberto: { k: instrumento, kind: 'low' | 'hz' }
+// ---- qual painel está aberto: { k: instrumento, kind: 'low' | 'hz' | 'keys' }
 export let open = null;
 export const isOpen = (k, kind) => open?.k === k && open.kind === kind;
 export function togglePanel(k, kind) {
   open = isOpen(k, kind) ? null : { k, kind };
   emit('panel');
 }
+const BTN = { low: 'lane', hz: 'tune', keys: 'keys' }; // data-*-btn que abre cada painel
+const NAME = { low: 'Grave', hz: 'Hz', keys: 'Teclado' };
 export function closePanel(focusBtn = false) {
   if (!open) return;
   const { k, kind } = open;
   open = null;
   emit('panel');
-  if (focusBtn) seq.querySelector(`[data-${kind === 'low' ? 'lane' : 'tune'}-btn="${k}"]`)?.focus({ preventScroll: true });
+  if (focusBtn) seq.querySelector(`[data-${BTN[kind]}-btn="${k}"]`)?.focus({ preventScroll: true });
 }
 
 // ---- os dois tipos de barra
@@ -83,23 +86,28 @@ function hzHead(k) {
 const HINT = {
   low: 'Arraste por cima das barras para subir ou baixar o grave de cada passo. Duplo clique zera um passo.',
   hz: 'Em cima, a afinação e o BPM do instrumento inteiro. Embaixo, o Hz de cada passo: arraste a barra (com Shift, ajuste fino), use as setas ou digite o Hz do passo escolhido.',
+  nota: 'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima) e Delete faz uma pausa.',
+  acorde: 'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Delete faz uma pausa.',
 };
 export function panelHTML(k, own) {
   if (!open || open.k !== k) return '';
   const { kind } = open, r = rowOf(k);
-  return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${KIND[kind].name} de ${r.n}">
+  return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${NAME[kind]} de ${r.n}">
     <div class="dhead">
-      <b>${kind === 'low' ? 'Grave' : 'Hz'} · ${r.n}</b>
-      <span>${HINT[kind]}</span>
-      <button class="dclose" data-close aria-label="Fechar o painel ${KIND[kind].name} de ${r.n}" title="Fechar (Esc)">×</button>
+      <b>${NAME[kind]} · ${r.n}</b>
+      <span>${HINT[kind === 'keys' ? r.mel : kind]}</span>
+      <button class="dclose" data-close aria-label="Fechar o painel ${NAME[kind]} de ${r.n}" title="Fechar (Esc)">×</button>
     </div>
-    ${kind === 'hz' ? tuneHTML(k) : ''}
+    ${kind === 'keys' ? keysBody(k, own) : barsHTML(k, kind, own)}
+  </section>`;
+}
+function barsHTML(k, kind, own) {
+  return `${kind === 'hz' ? tuneHTML(k) : ''}
     <div class="lane${own}" data-lane="${k}" data-kind="${kind}">
       ${kind === 'low' ? lowHead(k) : hzHead(k)}
       ${Array.from({ length: steps() }, (_, s) => barHTML(k, kind, s)).join('')}
       ${valsHTML(k, kind)}
-    </div>
-  </section>`;
+    </div>`;
 }
 
 // Atualiza barras, números e cabeçalho sem redesenhar (o arraste não se perde).
@@ -231,7 +239,7 @@ seq.addEventListener('keydown', e => {
 addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.querySelector('dialog[open]')) closePanel(true); });
 document.addEventListener('click', e => {
   if (!open || paint) return;
-  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn]')) return;
+  if (e.target.closest?.('.drawer, [data-lane-btn], [data-tune-btn], [data-keys-btn]')) return;
   closePanel();
 });
 

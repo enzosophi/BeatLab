@@ -42,12 +42,16 @@ function autoHTML(r) {
     ${OPT(0, 'Normal', m)}${canHold(r.k) ? OPT('hold', 'Contínuo', m) : ''}${REPEATS.map(n => OPT(n, n === 1 ? 'Todo passo' : `A cada ${n}`, m)).join('')}</select>`;
 }
 
+// Ícone do botão Teclado: três teclas brancas e duas pretas.
+const KEYS_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect x=".5" y=".5" width="17" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M6.5 1v10M11.5 1v10" stroke="currentColor"/><rect x="4.6" y="1" width="3.2" height="6" fill="currentColor"/><rect x="10.2" y="1" width="3.2" height="6" fill="currentColor"/></svg>';
+
 function rowHTML(k) {
   const r = rowOf(k), p = pattern()[k], own = rateOf(k) !== 1 ? ' own' : ''; // own: anda no próprio BPM
   return `<div class="row${own}" data-k="${k}">
     <div class="rowhead">
       <button class="grip" data-grip="${k}" aria-label="Mover ${r.n} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
       <button class="lab" data-a="${k}" title="Ouvir ${r.n}">${r.n}</button>
+      ${r.mel ? `<button class="mini keyb" data-keys-btn="${k}" aria-expanded="${isOpen(k, 'keys')}" aria-label="Teclado: escolher ${r.mel === 'nota' ? 'as notas' : 'os acordes'} de ${r.n}" title="Escolher ${r.mel === 'nota' ? 'as notas num teclado de piano' : 'os acordes'}">${KEYS_ICON}</button>` : ''}
       <button class="mini out" data-out="${k}" aria-label="Tirar ${r.n} da mesa" title="Tirar da mesa">×</button>
       <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${isOpen(k, 'low')}" title="Grave de cada passo">Grave</button>
       <button class="mini tuneb${isTuned(k) ? ' edited' : ''}" data-tune-btn="${k}" aria-expanded="${isOpen(k, 'hz')}" aria-label="Hz e BPM de ${r.n}" title="Afinação (Hz) do instrumento e de cada passo, e BPM só deste instrumento">Hz</button>
@@ -114,9 +118,11 @@ seq.addEventListener('click', e => {
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
-  if (d.tuneBtn || d.laneBtn) {
-    togglePanel(d.tuneBtn || d.laneBtn, d.tuneBtn ? 'hz' : 'low'); // redesenha pelo evento 'panel'
-    return seq.querySelector(d.tuneBtn ? `[data-tune-btn="${d.tuneBtn}"]` : `[data-lane-btn="${d.laneBtn}"]`).focus({ preventScroll: true });
+  const panel = d.tuneBtn ? ['tune', 'hz'] : d.laneBtn ? ['lane', 'low'] : d.keysBtn ? ['keys', 'keys'] : null;
+  if (panel) {
+    const k = d[panel[0] + 'Btn'];
+    togglePanel(k, panel[1]); // redesenha pelo evento 'panel'
+    return seq.querySelector(`[data-${panel[0]}-btn="${k}"]`).focus({ preventScroll: true });
   }
   if (!d.r) return;
   if (tuned) return (tuned = false);

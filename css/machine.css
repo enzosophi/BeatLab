@@ -33,19 +33,21 @@
 .led{text-align:center;font-weight:600;font-size:12px;color:var(--soft);padding-bottom:2px}
 .led::after{content:"";display:block;width:8px;height:8px;border-radius:50%;margin:3px auto 0;background:var(--cell)}
 .led.now::after{background:var(--paper)}
-.rowhead{display:grid;grid-template-columns:20px 1fr auto;grid-template-rows:24px 20px;column-gap:4px;align-items:center}
+.rowhead{display:grid;grid-template-columns:20px 1fr auto auto;grid-template-rows:24px 20px;column-gap:2px;align-items:center}
 .grip{grid-row:1/3;align-self:stretch;border:0;border-radius:4px;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--edge) 1.6px,transparent 2px) 50% 50%/7px 7px}
 .grip:hover{background-color:var(--cell)}
 .lab{border:0;border-radius:4px;background:transparent;font:600 14px/1.1 "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer;padding:0 4px;min-height:24px;text-align:left;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini{border:0;border-radius:4px;background:transparent;color:var(--soft);font:600 12.5px/1 "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer;min-height:20px;padding:0 5px;text-align:left}
 .lab:hover,.mini:hover{background:var(--cell);color:var(--paper)}
-.out{font-size:17px;min-width:24px;min-height:24px;text-align:center}
+.out{grid-column:4;grid-row:1;font-size:17px;min-width:24px;min-height:24px;text-align:center}
+.keyb{grid-column:3;grid-row:1;min-width:28px;min-height:24px;display:grid;place-items:center;padding:0}
+.keyb[aria-expanded=true]{background:var(--paper);color:var(--ink)}
 .lowb{grid-column:2;grid-row:2;justify-self:start}
 .tuneb{grid-column:2;grid-row:2;justify-self:start;margin-left:62px}
 .tuneb.edited{color:var(--a)}
 .tuneb[aria-expanded=true]{background:var(--paper);color:var(--ink)}
 .own .lab::after{content:" ↻";color:var(--a)} /* anda no próprio BPM */
-.autosel{grid-column:2/4;grid-row:2;justify-self:end;width:74px;padding:0 2px;appearance:none;-webkit-appearance:none;text-align:right;text-decoration:underline dotted;text-underline-offset:3px}
+.autosel{grid-column:2/5;grid-row:2;justify-self:end;width:74px;padding:0 2px;appearance:none;-webkit-appearance:none;text-align:right;text-decoration:underline dotted;text-underline-offset:3px}
 .autosel option{background:var(--body);color:var(--paper)}
 .autosel.edited{color:var(--a)}
 .lowb::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--edge)}
@@ -82,6 +84,24 @@
 .bar.pick{box-shadow:inset 0 0 0 2px var(--paper)}
 .bar:focus-visible{outline:2px solid var(--paper);outline-offset:1px}
 .bar.now{background-color:var(--cell)}
+/* painel Teclado: faixa para escolher o passo, e o teclado (ou os acordes) preso à esquerda */
+.kstrip{display:grid;grid-template-columns:var(--cols);gap:4px}
+.kstrip .lanehead{grid-row:auto;gap:6px}
+.kmove{display:flex;gap:4px}
+.kwalk{display:flex!important;align-items:center;gap:6px;justify-content:flex-start!important;cursor:pointer}
+.kwalk input{width:16px;height:16px;accent-color:var(--a)}
+.kst{min-height:38px;border:0;border-radius:3px;background:var(--deck);box-shadow:inset 0 0 0 1px var(--edge);color:var(--soft);font:700 11.5px var(--display);font-stretch:78%;cursor:pointer;padding:0;overflow:hidden;white-space:nowrap}
+.kst.on{background:color-mix(in oklab,var(--gc) 70%,var(--cell));color:var(--ink);box-shadow:none}
+.kst:hover{background:var(--cell)}
+.kst.pick{box-shadow:inset 0 0 0 3px var(--paper);color:var(--paper)}
+.kst.on.pick{color:var(--ink)}
+.st.pick{outline:2px solid var(--paper);outline-offset:1px}
+.kpad,.kchords{position:sticky;left:0;width:calc(100vw - 48px);width:100cqw;box-sizing:border-box}
+.kpad .pkeys{height:150px;min-width:640px}
+.kpad .pk.white span{font-size:10px}
+.kpad .pk.white.root{box-shadow:inset 0 -6px 0 var(--a)}
+.kchords{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.drawer.keys{border-top-color:var(--paper)}
 .bv{grid-row:2;font:700 10.5px/16px "Schibsted Grotesk",system-ui,sans-serif;font-stretch:80%;text-align:center;color:var(--soft);white-space:nowrap;overflow:hidden}
 .drawer.low .bv{color:var(--a)}
 
