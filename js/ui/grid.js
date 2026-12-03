@@ -1,10 +1,11 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS } from '../state.js';
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { laneHTML, openLane, toggleLane } from './lane.js';
+import { tuneHTML, openTune, toggleTune, isTuned } from './tune.js';
 import { armDrag } from './drag.js';
 
 const seq = document.getElementById('seq');
@@ -42,20 +43,22 @@ function autoHTML(r) {
 }
 
 function rowHTML(k) {
-  const r = rowOf(k), p = pattern()[k];
-  return `<div class="row" data-k="${k}">
+  const r = rowOf(k), p = pattern()[k], own = rateOf(k) !== 1 ? ' own' : ''; // own: anda no próprio BPM
+  return `<div class="row${own}" data-k="${k}">
     <div class="rowhead">
       <button class="grip" data-grip="${k}" aria-label="Mover ${r.n} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
       <button class="lab" data-a="${k}" title="Ouvir ${r.n}">${r.n}</button>
       <button class="mini out" data-out="${k}" aria-label="Tirar ${r.n} da mesa" title="Tirar da mesa">×</button>
       <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${openLane === k}">Grave</button>
+      <button class="mini tuneb${isTuned(k) ? ' edited' : ''}" data-tune-btn="${k}" aria-expanded="${openTune === k}" aria-label="Hz e BPM de ${r.n}" title="Afinação (Hz) e BPM só deste instrumento">Hz</button>
       ${autoHTML(r)}
     </div>
     ${Array.from({ length: steps() }, (_, s) => cellHTML(r, s, p[s])).join('')}
-  </div>${openLane === k ? laneHTML(k) : ''}`;
+  </div>${openTune === k ? tuneHTML(k) : ''}${openLane === k ? laneHTML(k).replace('class="lane"', `class="lane${own}"`) : ''}`;
 }
 
-const collect = s => [...seq.querySelectorAll(`[data-s="${s}"]`)];
+// A coluna que acende junto: tudo do passo s, menos as linhas que andam no próprio BPM (elas acendem sozinhas).
+const collect = s => [...seq.querySelectorAll(`[data-s="${s}"]`)].filter(c => !c.closest('.own'));
 
 function render() {
   const n = steps(), mesa = song().mesa, opts = [...new Set([...STEP_OPTIONS, n])].sort((a, b) => a - b);
@@ -69,6 +72,7 @@ function render() {
 }
 
 function highlight(s) {
+  if (s < 0) seq.querySelectorAll('.own .now').forEach(c => c.classList.remove('now'));
   cols[shown]?.forEach(c => c.classList.remove('now'));
   shown = s;
   cols[s]?.forEach(c => c.classList.add('now'));
@@ -110,6 +114,11 @@ seq.addEventListener('click', e => {
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
+  if (d.tuneBtn) {
+    toggleTune(d.tuneBtn);
+    render();
+    return seq.querySelector(`[data-tune-btn="${d.tuneBtn}"]`).focus({ preventScroll: true });
+  }
   if (d.laneBtn) {
     toggleLane(d.laneBtn);
     render();
@@ -168,7 +177,7 @@ seq.addEventListener('keydown', e => {
   seq.querySelector(`[data-grip="${k}"]`).focus();
 });
 seq.addEventListener('change', e => {
-  const k = e.target.dataset.auto, v = e.target.value;
+  const k = e.target.dataset.auto, v = e.target.value; // (os controles do painel Hz têm o próprio ouvinte em tune.js)
   if (!k) return;
   setAuto(k, v === 'hold' ? v : +v);
   seq.querySelector(`[data-auto="${k}"]`).focus({ preventScroll: true });
@@ -179,4 +188,9 @@ export function initGrid() {
   on('style', render);
   on('pattern', render);
   on('step', highlight);
+  // Passo de uma linha com BPM próprio.
+  on('rowstep', ({ row, step }) => {
+    seq.querySelectorAll(`.own[data-k="${row}"] .now, .own[data-lane="${row}"] .now`).forEach(c => c.classList.remove('now'));
+    seq.querySelectorAll(`.own[data-k="${row}"] [data-s="${step}"], .own[data-lane="${row}"] [data-s="${step}"]`).forEach(c => c.classList.add('now'));
+  });
 }

@@ -23,6 +23,7 @@ export const KIT = [
   { k: 'synthpad', n: 'Synth pad', d: 'Cama larga e brilhante de synth. Com o Sidechain, "bombeia" junto com o bumbo.', s: 'Três serras desafinadas por nota e uma quadrada uma oitava abaixo, num filtro que respira devagar.' },
   { k: 'pad', n: 'Cordas', d: 'Cama de acordes que entra devagar.', s: 'Duas serras desafinadas por nota, com filtro em 1,3 kHz.' },
   { k: 'guitar', n: 'Violão', d: 'Corda dedilhada, nota por nota.', s: 'Karplus-Strong: um estalo de ruído girando num laço que perde brilho.' },
+  { k: 'eguitar', n: 'Guitarra', d: 'Guitarra elétrica distorcida, em power chords: nota, quinta e oitava.', s: 'Três cordas Karplus-Strong por distorção (tanh) e o filtro da caixa do amplificador.' },
   { k: 'vibes', n: 'Vibrafone', d: 'Lâminas de metal com tremolo.', s: 'Síntese FM com modulador quatro vezes mais agudo.' },
   { k: 'flute', n: 'Flauta', d: 'Melodia suave, com sopro e vibrato.', s: 'Senoide com oitava, ruído filtrado e vibrato que entra aos poucos.' },
   { k: 'lead', n: 'Sintetizador', d: 'Melodia de synth, uma nota por vez.', s: 'Serra e quadrada com filtro ressonante que fecha.' },

@@ -59,3 +59,10 @@ input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 3px 5px #000a,0 0 0 1
 /* Celular: cada visor numa linha só, sem a etiqueta deitada. */
 @media(max-width:600px){.console{width:100%;gap:6px;padding:8px}.console > b{display:none}.lcd{flex:1;padding:5px 8px 6px}.seg{font-size:15px}.ann{gap:6px;font-size:8.5px;overflow:hidden;white-space:nowrap}.ann i:not(.on){display:none}#rec{min-width:0;padding:0 10px}.lcdbtn{width:32px}}
 @media(prefers-reduced-motion:reduce){.ann i.blink.on,.seg.blink .txt,#rec::before{animation:none!important}}
+
+/* console do loop */
+.loopvol{display:flex;align-items:center;gap:6px;font:600 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.loopvol input{width:90px}
+#loopRec[data-phase=rec],#loopRec[data-phase=armed],#loopRec[data-phase=wait]{background:var(--a);color:var(--ink)}
+.console .btn[disabled],.lcdbtn[disabled]{opacity:.4;cursor:default}
+@media(max-width:600px){.console{flex-wrap:wrap}.loopvol input{flex:1}}

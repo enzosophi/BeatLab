@@ -97,6 +97,19 @@
           <button class="lcdbtn" id="durNext" aria-label="Duração maior">▶</button>
           <span class="sr" id="recSay" aria-live="polite"></span>
         </div>
+        <div class="console" role="group" aria-label="Loop">
+          <b aria-hidden="true">LOOP</b>
+          <button class="btn" id="loopRec" data-phase="off" aria-pressed="false">Gravar loop</button>
+          <div class="lcd" id="loopLcd" aria-hidden="true">
+            <div class="ann"><i data-f="rec" class="red blink">REC</i><i data-f="mesa">MESA</i><i data-f="mic">MICROFONE</i></div>
+            <div class="seg"><span class="unlit"></span><span class="txt"></span></div>
+          </div>
+          <button class="lcdbtn" id="loopSrc" aria-label="Trocar o que o loop grava: mesa ou microfone" title="Gravar a mesa ou o microfone">⇄</button>
+          <button class="btn" id="loopUndo">Desfazer</button>
+          <button class="btn" id="loopClear">Apagar</button>
+          <label class="loopvol">Vol <input type="range" id="loopVol" min="0" max="100" value="90" aria-label="Volume do loop"></label>
+          <span class="sr" id="loopSay" aria-live="polite"></span>
+        </div>
         <p id="bankMsg" role="status"></p>
         <p id="recMsg" role="status"></p>
       </div>
@@ -106,8 +119,15 @@
         <div class="set" id="groups" role="group" aria-label="Grupos de instrumentos"></div>
         <div class="set blocks" id="blocks" role="group" aria-labelledby="palLab"></div>
       </div>
+      <div class="pager" id="pager" hidden>
+        <button class="lcdbtn" id="pageL" aria-label="Passos anteriores">◀</button>
+        <input type="range" id="pageR" min="0" max="1" value="0" aria-label="Rolar a mesa para os lados">
+        <button class="lcdbtn" id="pageN" aria-label="Próximos passos">▶</button>
+        <span id="pageSay" aria-hidden="true"></span>
+        <label class="follow"><input type="checkbox" id="follow" checked> Seguir o passo tocando</label>
+      </div>
       <div class="deck scroll" id="deck"><div class="seq" id="seq"></div></div>
-      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas, arraste o passo para cima ou para baixo para mudar a altura. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho.</p>
+      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas, arraste o passo para cima ou para baixo para mudar a altura. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento.</p>
     </div>
   </div>
 </section>
@@ -117,7 +137,7 @@
     <div class="part">
       <div><h2>Como ler a grade</h2></div>
       <ul class="tips">
-        <li><b>Passos</b> Cada coluna é uma semicolcheia e 4 colunas fazem um tempo; a cor troca a cada tempo. Em Passos você escolhe de 8 a 32.</li>
+        <li><b>Passos</b> Cada coluna é uma semicolcheia e 4 colunas fazem um tempo; a cor troca a cada tempo. Em Passos você escolhe de 8 a 128; quando não cabem, a barra acima da mesa passa para o lado.</li>
         <li><b>Mesa</b> Arraste os blocos da prateleira para a mesa, ou clique neles. A alça à esquerda troca a ordem e o × tira o instrumento, sem apagar o que você fez.</li>
         <li><b>Notas e acordes</b> No baixo, violão, flauta e outros, arraste o passo aceso para cima ou para baixo (ou use as setas). No piano, órgão e cordas, cliques repetidos trocam de acorde.</li>
         <li><b>Som contínuo</b> Ao lado de Grave, troque Normal por Contínuo (a nota segue até o próximo passo aceso) ou por uma repetição, como A cada 2. Clique num passo aceso para marcar silêncio ali.</li>

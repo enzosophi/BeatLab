@@ -3,7 +3,7 @@
 import { state, style, on } from '../state.js';
 import { buildChannels } from './channels.js';
 
-export const A = { ctx: null, master: null, filt: null, out: null, ch: null, noiseBuf: null };
+export const A = { ctx: null, master: null, mix: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0 };
 
 // Limitador suave: não mexe em nada até 0,85 e arredonda o resto até 1, para o grave alto não estalar.
 function limiter(ctx) {
@@ -38,7 +38,17 @@ export function initAudio() {
   A.out = lim.out; // o gravador escuta aqui
   lim.out.connect(ctx.destination);
 
-  A.ch = buildChannels(ctx, A.master);
+  // Todos os canais somam no `mix` antes do volume: é onde o loop do gravador escuta e toca.
+  A.mix = ctx.createGain();
+  A.mix.connect(A.master);
+  A.ch = buildChannels(ctx, A.mix);
+
+  // Afinação por instrumento: osciladores, filtros e samples criados enquanto uma voz toca já nascem com o
+  // detune dela (A.cents, posto pelo sequenciador). Assim nenhuma voz precisa saber da afinação.
+  for (const m of ['createOscillator', 'createBiquadFilter', 'createBufferSource']) {
+    const make = ctx[m].bind(ctx);
+    ctx[m] = () => { const n = make(); if (A.cents) n.detune.value = A.cents; return n; };
+  }
 
   // 1 segundo de ruído branco, reaproveitado por caixa e palmas.
   A.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);

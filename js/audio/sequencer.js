@@ -5,13 +5,13 @@ import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo } from './channels.js';
-import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, on, emit } from '../state.js';
+import { state, style, bank, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, rateOf, on, emit } from '../state.js';
 import { ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
 const TICK_MS = 25;     // de quanto em quanto tempo o agendador roda
 
-let playing = false, cur = 0, nextT = 0, timer = null, queue = [], warm = false;
+let playing = false, cur = 0, tick = 0, nextT = 0, timer = null, queue = [], warm = false; // tick: passos desde o Play, sem voltar a zero
 export const isPlaying = () => playing;
 
 // Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza.
@@ -19,15 +19,21 @@ function voice(row, t, s, v, len) {
   if (!playSample(row, t, s, v)) VOICES[row](t, s, v, len);
 }
 
-// Toca um instrumento no tempo t (por `len` segundos, se for som contínuo). Nos que aceitam roll, v = 2, 3 ou 4 divide o passo.
-export function trigger(row, t, v, len) {
+// Toca um instrumento no tempo t (por `len` segundos, se for som contínuo). Nos que aceitam roll, v = 2, 3 ou 4 divide o passo
+// (`sd`, a duração do passo dele). A afinação do instrumento vale para tudo o que a voz criar agora.
+export function trigger(row, t, v, len, sd = stepDur()) {
   const s = { ...style(), ...bank().syn };
   t += s.lag?.[row] || 0;
-  if (rowOf(row).roll && v > 1) {
-    const d = stepDur() / v;
-    for (let i = 0; i < v; i++) voice(row, t + i * d, s, i ? 0.75 : 1);
-  } else {
-    voice(row, t, s, v, len);
+  A.cents = tuneOf(row);
+  try {
+    if (rowOf(row).roll && v > 1) {
+      const d = sd / v;
+      for (let i = 0; i < v; i++) voice(row, t + i * d, s, i ? 0.75 : 1);
+    } else {
+      voice(row, t, s, v, len);
+    }
+  } finally {
+    A.cents = 0;
   }
 }
 
@@ -67,30 +73,48 @@ function holdStep(k, t) {
   held[k] = { src, v, until: t + len };
 }
 
+// Instrumento com BPM próprio: os passos dele que caem dentro deste passo da mesa, cada um na sua hora.
+// Ele dá a volta nos passos sozinho; o swing não vale para ele.
+function ownSteps(k, r, sd) {
+  const n = steps(), a = Math.ceil(tick * r - 1e-9), b = Math.ceil((tick + 1) * r - 1e-9);
+  for (let j = a; j < b; j++) {
+    const s = j % n, t = nextT + (j / r - tick) * sd, v = played(k, s);
+    lowTo(k, lowAt(k, s), t);
+    queue.push({ row: k, step: s, t });
+    if (isOn(k, v)) trigger(k, t, v, autoOf(k) === 'hold' ? lengthFrom(k, s) * sd / r + REST : undefined, sd / r);
+  }
+}
+
 function schedule() {
   while (nextT < A.ctx.currentTime + LOOKAHEAD) {
     if (cur >= steps()) cur = 0; // a mesa pode ter encolhido
     if (!cur) emit('bar', nextT);
-    const swingDelay = cur % 2 ? (state.swing / 100) * stepDur() : 0;
+    const sd = stepDur(), swingDelay = cur % 2 ? (state.swing / 100) * sd : 0;
     const t = nextT + swingDelay;
     ROWS.forEach(({ k }) => {
-      const hold = onMesa(k) && autoOf(k) === 'hold';
+      const r = onMesa(k) ? rateOf(k) : 1, hold = onMesa(k) && r === 1 && autoOf(k) === 'hold';
       if (!hold) drop(k, t);
       if (!onMesa(k)) return;
+      if (r !== 1) return ownSteps(k, r, sd);
       lowTo(k, lowAt(k, cur), t);
       if (hold) return holdStep(k, t);
       const v = played(k, cur);
       if (isOn(k, v)) trigger(k, t, v);
     });
     queue.push({ step: cur, t });
-    nextT += stepDur();
+    queue.sort((a, b) => a.t - b.t);
+    nextT += sd;
     cur = (cur + 1) % steps();
+    tick++;
   }
 }
 
 function frame() {
   if (!playing) return;
-  while (queue.length && queue[0].t <= A.ctx.currentTime) emit('step', queue.shift().step);
+  while (queue.length && queue[0].t <= A.ctx.currentTime) {
+    const q = queue.shift();
+    if (q.row) emit('rowstep', q); else emit('step', q.step);
+  }
   requestAnimationFrame(frame);
 }
 
@@ -98,7 +122,7 @@ export function start() {
   initAudio();
   resetBass();
   resetKeys();
-  playing = true; cur = 0; queue = []; held = {};
+  playing = true; cur = 0; tick = 0; queue = []; held = {};
   nextT = A.ctx.currentTime + (warm ? 0.06 : 0.25); // na primeira vez o áudio ainda está acordando
   warm = true;
   schedule();

@@ -6,7 +6,7 @@ import { midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { env, noise, osc, filter, gain, hz, mono, sustain } from './synth.js';
 
-const one = { upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), synthpad: mono(0.2), flute: mono(0.03), lead: mono(0.015) };
+const one = { eguitar: mono(0.025), upright: mono(0.02), organ: mono(0.015), pad: mono(0.12), synthpad: mono(0.2), flute: mono(0.03), lead: mono(0.015) };
 
 // Contrabaixo acústico: corda dedilhada que perde brilho rápido, com o baque do dedo no começo.
 function upright(t, s, semis) {
@@ -47,7 +47,7 @@ function organ(t, s, i, len) {
 // Cordas: duas serras desafinadas por nota, filtradas, entrando devagar.
 function pad(t, s, i, len) {
   const c = chordsOf(s), g = gain(), lp = filter('lowpass', 1300, 0.5), dur = len ? len + 0.4 : 2.2;
-  c[i % c.length].m.forEach(m => [-7, 7].forEach(d => { osc('sawtooth', hz(m), t, dur + 0.1, lp).detune.value = d; }));
+  c[i % c.length].m.forEach(m => [-7, 7].forEach(d => { osc('sawtooth', hz(m), t, dur + 0.1, lp).detune.value += d; }));
   lp.connect(g);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(0.045, t + 0.22);
@@ -61,7 +61,7 @@ function pad(t, s, i, len) {
 function synthpad(t, s, i, len) {
   const c = chordsOf(s), g = gain(), lp = filter('lowpass', 2000, 0.9), dur = len ? len + 0.6 : 2.6, sub = gain();
   c[i % c.length].m.forEach((m, k) => {
-    [-14, 0, 14].forEach(d => { osc('sawtooth', hz(m), t, dur + 0.1, lp).detune.value = d; });
+    [-14, 0, 14].forEach(d => { osc('sawtooth', hz(m), t, dur + 0.1, lp).detune.value += d; });
     if (!k) osc('square', hz(m) / 2, t, dur + 0.1, sub); // só a nota de baixo ganha o reforço grave
   });
   sub.gain.value = 0.5;
@@ -112,6 +112,33 @@ function guitar(t, s, semis) {
   n.start(t);
 }
 
+// Guitarra: power chord (nota, quinta e oitava) de cordas Karplus-Strong, com distorção e o filtro da caixa
+// do amplificador. Uma nota abafa a anterior, como a mão na corda.
+const fuzz = (() => {
+  const c = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; c[i] = Math.tanh(6 * x) / Math.tanh(6); }
+  return c;
+})();
+function eguitar(t, s, semis) {
+  const midi = midiOf('eguitar', s, semis), g = gain(), pre = gain(), drive = A.ctx.createWaveShaper();
+  drive.curve = fuzz;
+  const mid = filter('peaking', 1100, 1);
+  mid.gain.value = 4; // o "meio" que faz a guitarra aparecer na mistura
+  drive.oversample = '2x';
+  pre.gain.value = 2.2;
+  [[0, 1], [7, 0.8], [12, 0.6]].forEach(([d, a], k) => {
+    const n = A.ctx.createBufferSource(), v = gain();
+    n.buffer = pluck(midi + d);
+    v.gain.value = a;
+    n.connect(v).connect(pre);
+    n.start(t + k * 0.006); // a palheta passa pelas cordas
+  });
+  pre.connect(filter('highpass', 90, 0.7)).connect(drive).connect(filter('lowpass', 3400, 0.9)).connect(mid).connect(g);
+  g.gain.setValueAtTime(0.13, t);
+  g.gain.setTargetAtTime(0.0001, t + 1.2, 0.12);
+  one.eguitar.next(t, g, A.ch.eguitar.in);
+}
+
 // Vibrafone: FM suave com tremolo.
 function vibes(t, s, semis) {
   const f = hz(midiOf('vibes', s, semis)), dur = 1.5, g = gain(), trem = gain(), car = osc('sine', f, t, dur + 0.1, g), m = gain(), d = gain();
@@ -153,14 +180,14 @@ function lead(t, s, semis, len) {
   const f = hz(midiOf('lead', s, semis)), dur = len ? len + 0.1 : 0.42, g = gain(), lp = filter('lowpass', 3200, 5);
   lp.frequency.setValueAtTime(3400, t);
   lp.frequency.exponentialRampToValueAtTime(700, t + 0.3);
-  osc('sawtooth', f, t, dur + 0.1, lp).detune.value = -6;
-  osc('square', f, t, dur + 0.1, lp).detune.value = 6;
+  osc('sawtooth', f, t, dur + 0.1, lp).detune.value -= 6; // += e -=: a afinação do instrumento já está no detune
+  osc('square', f, t, dur + 0.1, lp).detune.value += 6;
   lp.connect(g);
   if (len) sustain(g.gain, t, 0.16, 0.11, len); else env(g, t, 0.16, dur, 0.006);
   one.lead.next(t, g, A.ch.lead.in);
 }
 
-export const MEL = { upright, organ, pad, synthpad, guitar, vibes, flute, lead };
+export const MEL = { upright, organ, pad, synthpad, guitar, eguitar, vibes, flute, lead };
 export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, synthpad: one.synthpad.reset, flute: one.flute.reset, lead: one.lead.reset };
 export const resetMel = () => { if (A.ctx) Object.values(one).forEach(m => m.reset()); };
 

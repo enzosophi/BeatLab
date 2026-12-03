@@ -16,10 +16,10 @@ export const stepDur = () => 60 / state.bpm / 4; // duração de uma semicolchei
 export const isOn = (row, v) => (isMel(row) ? v !== null : v > 0);
 
 export const SOFT = 0.4;      // volume da nota-fantasma
-export const MAX_STEPS = 32;  // tamanho guardado; `steps` diz quantos tocam
-export const STEP_OPTIONS = [8, 12, 16, 20, 24, 25, 28, 32];
+export const MAX_STEPS = 128; // tamanho guardado; `steps` diz quantos tocam
+export const STEP_OPTIONS = [8, 12, 16, 20, 24, 25, 28, 32, 48, 64, 96, 128];
 
-// Converte 'x..x' em array de 32 valores; padrões mais curtos se repetem até encher.
+// Converte 'x..x' em array de 128 valores; padrões mais curtos se repetem até encher.
 // Linhas normais: 0 = desligado, 1 = toca, SOFT = fraco, 2-4 = roll.
 // Linhas melódicas: null = desligado, número = semitons (notas) ou qual acorde. a=0, b=1...; x=0.
 export function parse(str, row) {
@@ -39,7 +39,7 @@ function fresh(i) {
   return {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
-    low: {}, auto: { ...s.auto }, cut: {},
+    low: {}, auto: { ...s.auto }, cut: {}, tune: {}, rate: {},
     steps: s.steps || 24,
   };
 }
@@ -135,6 +135,22 @@ export function setAuto(k, mode) {
 }
 export const canHold = k => !!rowOf(k).hold;
 
+// ---- afinação de cada instrumento, em cents (100 = um semitom), e andamento próprio (vezes o BPM geral).
+// Com andamento próprio, o instrumento anda nos passos dele no seu ritmo e dá a volta sozinho.
+export const TUNE_MAX = 2400, RATE_MIN = 0.125, RATE_MAX = 4;
+export const tuneOf = (k, so = song()) => so.tune[k] || 0;
+export function setTune(k, cents) {
+  const c = Math.round(Math.max(-TUNE_MAX, Math.min(TUNE_MAX, cents)));
+  if (c) song().tune[k] = c; else delete song().tune[k];
+  emit('tune', k);
+}
+export const rateOf = (k, so = song()) => so.rate[k] || 1;
+export function setRate(k, r) {
+  r = Math.max(RATE_MIN, Math.min(RATE_MAX, r));
+  if (Math.abs(r - 1) < 0.002) delete song().rate[k]; else song().rate[k] = r;
+  emit('pattern');
+}
+
 // ---- grave: um valor por passo, em dB. Sem `from`, vale para a faixa inteira.
 export const LOW_MAX = 12;
 export const lowAt = (row, s) => song().low[row]?.[s] || 0;
@@ -154,6 +170,6 @@ export function resetPattern() {
 
 export function clearPattern() {
   const { p, mesa, auto, cut } = song();
-  mesa.forEach(k => { p[k].fill(isMel(k) ? null : 0); delete auto[k]; delete cut[k]; });
+  mesa.forEach(k => { p[k].fill(isMel(k) ? null : 0); delete auto[k]; delete cut[k]; }); // afinação e BPM ficam
   emit('pattern');
 }

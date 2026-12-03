@@ -9,7 +9,7 @@ const LAT = 0.006;    // atraso do compressor: o som sai esse tanto depois da ho
 const TAIL = 0.8;     // segundos a mais depois de parar, para a última nota soar até o fim
 export const MAX = 300; // limite de uma gravação, em segundos
 
-let rec = null, tap = null;
+let rec = null, tap = null, module = null;
 export const isRecording = () => !!rec;
 
 const WORKLET = `registerProcessor('beatlab-tap', class extends AudioWorkletProcessor {
@@ -23,16 +23,19 @@ const WORKLET = `registerProcessor('beatlab-tap', class extends AudioWorkletProc
   }
 });`;
 
-// Liga a escuta na saída, uma vez só. Sem AudioWorklet (página fora de https/localhost), usa o método antigo.
-async function buildTap() {
+// Escuta um nó de áudio e entrega blocos de amostras (com o quadro em que começam) para `take`.
+// Sem AudioWorklet (página fora de https/localhost), usa o método antigo. Também usado pelo loop (looper.js).
+export async function makeTap(source, take) {
   const ctx = A.ctx, mute = ctx.createGain();
   mute.gain.value = 0;
   mute.connect(ctx.destination);
   let node;
   if (ctx.audioWorklet) {
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    await ctx.audioWorklet.addModule(url);
-    URL.revokeObjectURL(url);
+    await (module ||= (async () => { // o processador só pode ser registrado uma vez
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+    })().catch(e => { module = null; throw e; }));
     node = new AudioWorkletNode(ctx, 'beatlab-tap', { numberOfInputs: 1, numberOfOutputs: 1 });
     node.port.onmessage = e => take(e.data.at, e.data.l, e.data.r);
   } else {
@@ -42,9 +45,10 @@ async function buildTap() {
       take(Math.round(e.playbackTime * ctx.sampleRate) - 4096, b.getChannelData(0).slice(), b.getChannelData(1).slice());
     };
   }
-  A.out.connect(node);
+  source.connect(node);
   node.connect(mute);
 }
+const buildTap = () => makeTap(A.out, take);
 
 function take(at, l, r) {
   if (!rec) return;

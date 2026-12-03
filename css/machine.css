@@ -24,7 +24,7 @@
 
 .deck{background:var(--deck);border-radius:4px;padding:12px;transition:background-color .45s}
 .deck.over{outline:3px dashed var(--a);outline-offset:3px}
-.seq{--head:160px;--cols:var(--head) repeat(var(--n),minmax(var(--cell-w),1fr));--cell-w:29px;display:grid;gap:6px;min-width:calc(var(--head) + var(--n)*(var(--cell-w) + 4px))}
+.seq{--head:186px;--cols:var(--head) repeat(var(--n),minmax(var(--cell-w),1fr));--cell-w:29px;display:grid;gap:6px;min-width:calc(var(--head) + var(--n)*(var(--cell-w) + 4px))}
 .row,.lane{display:grid;grid-template-columns:var(--cols);gap:4px}
 .top-row{align-items:end}
 .steps,.rowhead,.lanehead{position:sticky;left:-12px;z-index:2;background:var(--deck);margin-left:-12px;padding:0 6px 0 12px}
@@ -41,6 +41,10 @@
 .lab:hover,.mini:hover{background:var(--cell);color:var(--paper)}
 .out{font-size:17px;min-width:24px;min-height:24px;text-align:center}
 .lowb{grid-column:2;grid-row:2;justify-self:start}
+.tuneb{grid-column:2;grid-row:2;justify-self:start;margin-left:62px}
+.tuneb.edited{color:var(--a)}
+.tuneb[aria-expanded=true]{background:var(--paper);color:var(--ink)}
+.own .lab::after{content:" ↻";color:var(--a)} /* anda no próprio BPM */
 .autosel{grid-column:2/4;grid-row:2;justify-self:end;width:74px;padding:0 2px;appearance:none;-webkit-appearance:none;text-align:right;text-decoration:underline dotted;text-underline-offset:3px}
 .autosel option{background:var(--body);color:var(--paper)}
 .autosel.edited{color:var(--a)}
@@ -98,3 +102,24 @@
 @media(pointer:coarse){.seq{--cell-w:36px}.mini{min-height:24px}}
 @media(max-width:600px){.seq{--head:152px}.autosel{width:62px}.knobs{grid-template-columns:minmax(0,1fr);flex-basis:100%}.now-rec{display:contents}.now-rec h2{flex:1;margin:0}.btns{flex-basis:100%;gap:6px}.btns .btn{padding:0 8px;font-size:14px}.panel{gap:12px}}
 @media(prefers-reduced-motion:reduce){.st.on.now{transform:none}.machine,.deck{transition:none}}
+
+/* barra para passar a mesa para o lado (muitos passos) */
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--deck)}
+.pager[hidden]{display:none}
+.pager input[type=range]{flex:1 1 220px;min-width:160px}
+#pageSay{font:600 13px "Schibsted Grotesk",system-ui,sans-serif;color:var(--paper);min-width:13ch}
+.follow{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--soft);cursor:pointer}
+.follow input{width:18px;height:18px;accent-color:var(--a)}
+
+/* painel Hz · BPM de um instrumento: fica preso à esquerda mesmo com a mesa rolada */
+.tunebox{position:sticky;left:-12px;justify-self:start;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 28px;width:min(760px,calc(100vw - 60px));margin:-2px 0 6px -12px;padding:12px 16px;border-radius:4px;background:var(--body);box-shadow:inset 0 0 0 1px var(--edge)}
+.tf{display:flex;flex-direction:column;gap:6px;flex:1 1 250px}
+.tf label:first-child{display:flex;justify-content:space-between;font-weight:600;font-size:13px;color:var(--soft)}
+.tf output{color:var(--paper);font-weight:700}
+.trow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--soft)}
+.tnum{display:flex;align-items:center;gap:4px;font-weight:600}
+.tnum input{width:84px;min-height:32px;padding:0 6px;border:1px solid var(--edge);border-radius:4px;background:var(--deck);color:var(--paper);font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
+.tq{min-height:30px;padding:0 8px;box-shadow:inset 0 0 0 1px var(--edge)}
+.tq.on{background:var(--a);color:var(--ink)}
+.tzero{align-self:flex-end;min-height:32px;box-shadow:inset 0 0 0 1px var(--edge)}
+.tnote{margin:0;flex:1 1 250px;font-size:13px;color:var(--soft)}
