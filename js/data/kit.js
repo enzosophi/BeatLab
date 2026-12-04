@@ -49,7 +49,7 @@ export const KIT = [
   ...[1, 2].map(i => ({ k: `syn${i}`, n: `Meu synth ${i}`,
     d: 'Um sintetizador que você monta: abra o botão de knob ao lado do nome para escolher um preset ou mudar as ondas, o unison, o glide e o filtro.',
     s: 'Dois osciladores com unison (cópias desafinadas abertas no estéreo), glide entre as notas e passa-baixas ressonante.' })),
-  ...[1, 2, 3, 4].map(i => ({ k: `smp${i}`, n: `Sampler ${i}`,
+  ...Array.from({ length: 12 }, (_, i) => i + 1).map(i => ({ k: `smp${i}`, n: `Sampler ${i}`,
     d: 'Toca um arquivo de áudio seu. Abra o botão da onda ao lado do nome para carregar, cortar, inverter e repetir em loop.',
     s: 'Nenhum som carregado ainda.' })),
 ];

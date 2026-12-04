@@ -1,12 +1,13 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setIntro, INTRO_OPTIONS, songMode, synOf } from '../state.js';
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setIntro, INTRO_OPTIONS, songMode, synOf,
+  tuneOf, stepTuneAt, setStepTune, hasStepTune, STEP_TUNE_MAX } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { panelHTML, isOpen, togglePanel } from './lane.js';
-import { isTuned } from './tune.js';
+import { isTuned, refHz } from './tune.js';
 import { armDrag } from './drag.js';
 import { sampleOf } from '../audio/sampler.js';
 import { presetOf } from '../data/synths.js';
@@ -15,11 +16,17 @@ const synName = k => presetOf(synOf(k).preset)?.n || 'feito à mão';
 const seq = document.getElementById('seq');
 let cols = [], shown = -1;
 
-function labelOf(r, v) {
+// Notas nos sons de batida (bumbo, tom, conga...): cada passo pode ter a sua altura (a afinação do passo, em
+// semitons). Quando a linha tem alguma nota mudada, os passos acesos mostram o nome da nota.
+const canNote = r => !r.mel && r.k !== 'sidechain' && refHz(r.k) > 0;
+const stepNote = (k, s) => noteName(Math.round(69 + 12 * Math.log2(refHz(k) / 440) + (tuneOf(k) + stepTuneAt(k, s)) / 100));
+const showNotes = r => canNote(r) && hasStepTune(r.k);
+
+function labelOf(r, v, s) {
   if (!isOn(r.k, v)) return '';
   if (r.mel === 'nota') return noteName(midiOf(r.k, style(), v));
   if (r.mel === 'acorde') return chordsOf(style())[v % chordsOf(style()).length].n;
-  return r.roll && v > 1 ? '×' + v : '';
+  return (showNotes(r) ? stepNote(r.k, s) : '') + (r.roll && v > 1 ? '×' + v : '');
 }
 
 // O que o som contínuo faz num passo apagado: 'tail' = a nota segue, 'auto' = toca sozinho, 'cut' = silêncio marcado.
@@ -41,10 +48,11 @@ const GHOST_SAY = { tail: ', som contínuo', auto: ', toca sozinho', cut: ', sil
 function cellHTML(r, s, v) {
   const lit = isOn(r.k, v), soft = !r.mel && v === SOFT, ghost = ghostOf(r.k, s);
   const art = r.art && lit ? artAt(r.k, s) : ''; // bend, slide ou vibrato da Guitarra solo
-  const label = (ghost === 'auto' && r.mel ? labelOf(r, played(r.k, s)) : labelOf(r, v)) + ART_MARK[art];
-  const say = `${nameOf(r.k)}, passo ${s + 1}${soft ? ', fraco' : ''}${r.mel && label ? ', ' + label.replace(ART_MARK[art], '') : ''}${art ? ', ' + ARTS[art] : ''}${GHOST_SAY[ghost] || ''}`;
-  const tip = r.mel ? (lit ? 'Clique para apagar. Para trocar, use o Teclado (ícone de piano)' : `Clique para pôr ${r.mel === 'nota' ? 'uma nota' : 'um acorde'}`) : '';
-  return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}"${tip ? ` title="${tip}"` : ''}>${label}</button>`;
+  const label = (ghost === 'auto' && r.mel ? labelOf(r, played(r.k, s), s) : labelOf(r, v, s)) + ART_MARK[art];
+  const say = `${nameOf(r.k)}, passo ${s + 1}${soft ? ', fraco' : ''}${label ? ', ' + label.replace(ART_MARK[art], '') : ''}${art ? ', ' + ARTS[art] : ''}${GHOST_SAY[ghost] || ''}`;
+  const tip = r.mel ? (lit ? 'Clique para apagar. Para trocar, use o Teclado (ícone de piano)' : `Clique para pôr ${r.mel === 'nota' ? 'uma nota' : 'um acorde'}`)
+    : r.roll || canNote(r) ? `Clique: liga, fraco, desliga. Botão direito (ou segure): ${r.roll ? '×2, ×3, ×4' : ''}${r.roll && canNote(r) ? ' e ' : ''}${canNote(r) ? 'a nota' : ''}` : '';
+  return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}${!r.mel && label.length > 2 ? ' nt' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}"${tip ? ` title="${tip}"` : ''}>${label}</button>`;
 }
 
 const OPT = (val, text, now) => `<option value="${val}"${String(now) === String(val) ? ' selected' : ''}>${text}</option>`;
@@ -133,17 +141,20 @@ function prevValue(k, s) {
   return null;
 }
 
-// Clique num passo: desligado → forte → fraco (chimbal e shaker passam por ×2, ×3 e ×4). Nas notas e nos acordes,
+// Clique num passo: desligado → forte → fraco → desligado. Nos que aceitam roll (bumbo, chimbal, shaker), Shift+clique
+// passa por ×2, ×3 e ×4, e o menu do passo (botão direito, ou segurar o dedo) escolhe direto. Nas notas e nos acordes,
 // o clique só acende (com a nota ou o acorde do passo aceso anterior) e apaga: a escolha da nota é no Teclado.
-function nextValue(r, v, s) {
+function nextValue(r, v, s, shift) {
   if (r.mel) return v === null ? prevValue(r.k, s) ?? 0 : null;
-  const cycle = r.roll ? [0, 1, 2, 3, 4, SOFT] : [0, 1, SOFT];
-  return cycle[(cycle.indexOf(v) + 1) % cycle.length];
+  if (shift && r.roll) return v >= 2 && v < 4 ? v + 1 : v === 4 ? 1 : 2;
+  const cycle = [0, 1, SOFT];
+  return cycle[(cycle.indexOf(v) + 1) % cycle.length] ?? 0;
 }
 
 seq.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (skipClick) { skipClick = false; return; } // o dedo segurou e abriu o menu do passo
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
@@ -156,10 +167,100 @@ seq.addEventListener('click', e => {
   if (!d.r) return;
   const r = rowOf(d.r), s = +d.s, v = pattern()[r.k][s], ghost = ghostOf(r.k, s);
   if (ghost === 'cut') { setCut(r.k, s, false); return put(b, v); }       // silêncio → volta ao automático
-  const next = nextValue(r, v, s);
-  if (isOn(r.k, v) && !isOn(r.k, next)) erase(r, s); // aceso → silêncio
-  put(b, next);
+  setStep(r, s, nextValue(r, v, s, e.shiftKey), b);
 });
+
+// Põe o valor v no passo s (apagar marca o silêncio do som contínuo e esquece a duração e a força da nota).
+function setStep(r, s, v, b = cellAt(r.k, s)) {
+  if (isOn(r.k, pattern()[r.k][s]) && !isOn(r.k, v)) erase(r, s);
+  put(b, v);
+}
+const cellAt = (k, s) => seq.querySelector(`.st[data-r="${k}"][data-s="${s}"]`);
+const repaintRow = k => seq.querySelectorAll(`.st[data-r="${k}"]`).forEach(repaint);
+
+// Nota do passo, meio tom por vez (d = +1 ou -1; 0 volta à afinação do instrumento). Passo apagado acende.
+function shiftNote(k, s, d) {
+  const c = d ? Math.round(stepTuneAt(k, s) / 100) * 100 + d * 100 : 0;
+  if (Math.abs(c) > STEP_TUNE_MAX) return;
+  if (!isOn(k, pattern()[k][s])) pattern()[k][s] = 1;
+  setStepTune(k, c, s, s);
+  repaintRow(k); // o nome da nota aparece (ou some) em todos os passos da linha
+  emit('edit');
+  if (!isPlaying()) audition(k, pattern()[k][s], s);
+}
+
+// ---- menu do passo: botão direito (ou segurar o dedo) num passo de batida. Escolhe forte, fraco, ×2, ×3, ×4
+// e, nos sons afinados, a nota.
+const menu = Object.assign(document.createElement('div'), { className: 'stepmenu', hidden: true });
+menu.setAttribute('role', 'dialog');
+document.body.append(menu);
+let menuAt = null, skipClick = false, press = null;
+
+function menuHTML(k, s) {
+  const r = rowOf(k), v = pattern()[k][s], lit = isOn(k, v);
+  const opts = [[1, 'Forte'], [SOFT, 'Fraco'], ...(r.roll ? [[2, '×2'], [3, '×3'], [4, '×4']] : [])];
+  return `<p class="smhead">${nameOf(k)} · passo ${s + 1}</p>
+    <div class="smrow" role="group" aria-label="Batida">${opts.map(([x, t]) => `<button class="chip" data-sv="${x}" aria-pressed="${v === x}">${t}</button>`).join('')}
+      <button class="chip smoff" data-sv="0"${lit ? '' : ' disabled'}>Apagar</button></div>
+    ${canNote(r) ? `<div class="smrow smnote" role="group" aria-label="Nota do passo"><span>Nota</span>
+      <button class="chip" data-nt="-1" aria-label="Meio tom abaixo">−</button><output aria-live="polite">${stepNote(k, s)}</output>
+      <button class="chip" data-nt="1" aria-label="Meio tom acima">+</button>
+      <button class="chip" data-nt="0"${stepTuneAt(k, s) ? '' : ' disabled'}>Original</button></div>` : ''}
+    <p class="smhint">${r.roll ? 'Atalho: Shift+clique passa por ×2, ×3 e ×4; no teclado, 1 a 4. ' : ''}${canNote(r) ? 'No passo aceso, as setas ↑ e ↓ mudam a nota.' : ''}</p>`;
+}
+function openMenu(b, x, y) {
+  const k = b.dataset.r, s = +b.dataset.s;
+  menuAt = { k, s };
+  menu.setAttribute('aria-label', `${nameOf(k)}, passo ${s + 1}`);
+  menu.innerHTML = menuHTML(k, s);
+  menu.hidden = false;
+  const box = b.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+  if (!x && !y) { x = box.left; y = box.bottom; } // aberto pelo teclado (tecla de menu ou Shift+F10)
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  menu.style.top = (y + 8 + h > innerHeight - 8 ? Math.max(8, box.top - h - 8) : y + 8) + 'px';
+  (menu.querySelector('[aria-pressed="true"]') || menu.querySelector('button:not([disabled])')).focus({ preventScroll: true });
+}
+function closeMenu(back) {
+  if (menu.hidden) return;
+  menu.hidden = true;
+  if (back && menuAt) cellAt(menuAt.k, menuAt.s)?.focus({ preventScroll: true });
+  menuAt = null;
+}
+const menuRow = b => b && !rowOf(b.dataset.r).mel && (rowOf(b.dataset.r).roll || canNote(rowOf(b.dataset.r)));
+
+seq.addEventListener('contextmenu', e => {
+  const b = e.target.closest?.('.st[data-r]');
+  if (!menuRow(b)) return;
+  e.preventDefault();
+  clearTimeout(press?.timer);
+  if (menuAt && menuAt.k === b.dataset.r && menuAt.s === +b.dataset.s) return; // o toque longo já abriu
+  openMenu(b, e.clientX, e.clientY);
+});
+// Toque longo (no celular nem todo navegador manda o botão direito).
+seq.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.st[data-r]');
+  if (e.pointerType === 'mouse' || !menuRow(b)) return;
+  press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { skipClick = true; openMenu(b, press.x, press.y); setTimeout(() => { skipClick = false; }, 700); }, 450) };
+});
+['pointerup', 'pointercancel'].forEach(t => seq.addEventListener(t, () => clearTimeout(press?.timer)));
+seq.addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) clearTimeout(press.timer); });
+
+menu.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !menuAt) return;
+  const { k, s } = menuAt;
+  if (b.dataset.sv !== undefined) {
+    setStep(rowOf(k), s, +b.dataset.sv);
+    return closeMenu(true);
+  }
+  shiftNote(k, s, +b.dataset.nt);
+  const keep = b.dataset.nt;
+  menu.innerHTML = menuHTML(k, s); // a nota nova aparece; o foco fica no mesmo botão
+  (menu.querySelector(`[data-nt="${keep}"]:not([disabled])`) || menu.querySelector('[data-nt="1"]')).focus({ preventScroll: true });
+});
+menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); } });
+document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(false); }, true);
+addEventListener('resize', () => closeMenu(false));
 
 // Apagar um passo aceso: no som contínuo, marca silêncio para a nota de antes não continuar por cima.
 function erase(r, s) {
@@ -189,7 +290,17 @@ seq.addEventListener('keydown', e => {
     erase(r, s);
     return put(cell, r.mel ? null : 0);
   }
+  if (cell && !rowOf(cell.dataset.r).mel && /^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const r = rowOf(cell.dataset.r), v = +e.key; // 1 = forte; 2 a 4 = roll (nos que aceitam)
+    if (v > 1 && !r.roll) return;
+    e.preventDefault();
+    return setStep(r, +cell.dataset.s, v, cell);
+  }
   const dir = { ArrowUp: 1, ArrowDown: -1 }[e.key], c = noteCell(e), k = e.target.dataset?.grip;
+  if (dir && cell?.classList.contains('on') && canNote(rowOf(cell.dataset.r))) { // nota do bumbo, tom...
+    e.preventDefault();
+    return shiftNote(cell.dataset.r, +cell.dataset.s, dir);
+  }
   if (!dir || (!c && !k)) return;
   e.preventDefault();
   if (c) return tune(c.b, c.v + dir);
@@ -210,6 +321,8 @@ seq.addEventListener('change', e => { if (e.target.id === 'intro') { setIntro(+e
 export function initGrid() {
   on('style', render);
   on('pattern', render);
+  ['style', 'pattern', 'part', 'panel'].forEach(ev => on(ev, () => closeMenu(false)));
+  on('tune', k => { if (k && canNote(rowOf(k))) repaintRow(k); }); // notas mudadas no painel Hz aparecem nos passos
   on('arr', render); // o modo arranjo desliga a intro
   on('panel', render);
   on('step', highlight);

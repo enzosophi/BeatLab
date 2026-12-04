@@ -31,6 +31,8 @@ function hardInto(k) {
   return sh;
 }
 
+// Um bumbo corta a cauda do anterior (no roll, as batidas não embolam).
+let lastKick = null;
 function kick(t, s, lvl = 1) {
   const g = A.ctx.createGain();
   const o = osc('sine', s.kp * (s.ks || 3.4), t, s.kd + 0.1, g);
@@ -43,7 +45,8 @@ function kick(t, s, lvl = 1) {
     G.exponentialRampToValueAtTime(lvl * 0.45, t + s.kd * 0.7);
     G.exponentialRampToValueAtTime(0.0001, t + s.kd);
   } else env(g, t, lvl, s.kd);
-  g.connect(s.kx ? hardInto(s.kx) : A.ch.kick.drive);
+  if (lastKick) cutAt(lastKick, t, 0.006);
+  lastKick = cuttable(g, s.kx ? hardInto(s.kx) : A.ch.kick.drive);
   if (!s.kc) return;
   const c = A.ctx.createGain(); // clique do ataque
   noise(t, 0.03).connect(filter('bandpass', 3500, 0.7)).connect(c).connect(A.ch.kick.in);

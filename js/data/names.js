@@ -1,7 +1,7 @@
 // Nomes dos instrumentos em inglês, como aparecem em DAWs, kits e tutoriais. Um botão na prateleira troca os nomes
 // da tela inteira (prateleira, mesa, mixer e painéis); a escolha fica guardada neste navegador.
 import { emit } from '../state.js';
-import { rowOf } from './rows.js';
+import { ROWS, rowOf } from './rows.js';
 
 export const EN = {
   kick: 'Kick', snare: 'Snare', clap: 'Clap', rim: 'Rimshot', ch: 'Closed hi-hat', oh: 'Open hi-hat',
@@ -15,8 +15,8 @@ export const EN = {
   whitenoise: 'White noise', sidechain: 'Sidechain',
   laugh: 'Laugh', boing: 'Boing', boingeco: 'Delayed boing', superjump: 'Superjump', bellshot: 'Hardtekk bell shot',
   syn1: 'My synth 1', syn2: 'My synth 2',
-  smp1: 'Sampler 1', smp2: 'Sampler 2', smp3: 'Sampler 3', smp4: 'Sampler 4',
 };
+ROWS.filter(r => r.smp).forEach(r => { EN[r.k] = r.n; }); // Sampler 1, 2, 3... é igual nas duas línguas
 
 let lang = 'pt';
 try { if (localStorage.getItem('beatlab.names') === 'en') lang = 'en'; } catch { /* sem armazenamento: fica em português */ }

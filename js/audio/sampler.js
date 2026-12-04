@@ -1,13 +1,13 @@
-// Sampler: quatro espaços (Sampler 1 a 4) que tocam um arquivo de áudio da própria pessoa. O arquivo é lido e
+// Sampler: doze espaços (Sampler 1 a 12) que tocam um arquivo de áudio da própria pessoa. O arquivo é lido e
 // decodificado no navegador (nada é enviado para fora). Cada espaço tem: trecho (início e fim), tocar ao contrário,
 // One-shot (toca o trecho uma vez) ou Loop (repete o trecho enquanto a nota durar) e a nota original do sample,
 // para ele seguir a melodia no tom da música. A afinação fina é a do painel Hz, como nos outros instrumentos.
 import { A, initAudio } from './context.js';
 import { smpOf, emit } from '../state.js';
-import { midiOf } from '../data/rows.js';
+import { ROWS, midiOf } from '../data/rows.js';
 import { adsr } from './synth.js';
 
-export const SMP_KEYS = ['smp1', 'smp2', 'smp3', 'smp4'];
+export const SMP_KEYS = ROWS.filter(r => r.smp).map(r => r.k);
 export const MAX_MB = 40, MAX_SECS = 60; // acima disso o sample fica pesado na memória (60 s estéreo ≈ 21 MB)
 const PEAKS = 600;   // colunas do desenho da onda
 const FADE = 0.004;  // entrada e saída de cada nota, contra estalos

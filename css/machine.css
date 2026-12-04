@@ -230,6 +230,19 @@
 .st.on:hover{background:color-mix(in oklab,var(--gc),#fff 20%)}
 .st.mel{font:700 12px var(--display);font-stretch:78%;overflow:hidden;white-space:nowrap}
 .st.on.soft{background:color-mix(in oklab,var(--gc) 46%,var(--cell))}
+.st.nt{font-size:10.5px;letter-spacing:-.04em;overflow:hidden;white-space:nowrap} /* nota + roll ("G#×3") num passo estreito */
+/* Menu do passo (botão direito ou toque longo): forte, fraco, roll e a nota */
+.stepmenu{position:fixed;z-index:9;display:grid;gap:8px;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:12px;border:1px solid var(--edge);border-radius:10px;
+  background:var(--deck);color:var(--paper);box-shadow:0 18px 50px #000b}
+.stepmenu[hidden]{display:none}
+.smhead{margin:0;font:800 14px "Schibsted Grotesk",system-ui,sans-serif}
+.smrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.smrow .chip{min-height:40px;min-width:44px;padding:0 10px}
+.smnote span{font:600 13px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft);margin-right:2px}
+.smnote output{min-width:46px;text-align:center;font:800 18px var(--display);font-stretch:90%}
+.smoff{color:var(--soft)}
+.smhint{margin:0;font:500 12.5px/1.4 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft);max-width:300px}
+.smhint:empty{display:none}
 /* som contínuo: a nota que segue, a batida automática e o silêncio marcado */
 .st.tail{position:relative;box-shadow:none;overflow:visible}
 .st.tail::after{content:"";position:absolute;inset:15px 0 15px -4px;background:color-mix(in oklab,var(--gc) 78%,var(--cell))} /* a faixa emenda com o passo anterior */

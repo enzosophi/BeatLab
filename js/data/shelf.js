@@ -16,7 +16,7 @@ export const SHELF = [
     has: r => r.mel === 'nota' && r.role !== 'baixo' && !r.smp },
   { id: 'fx', n: 'Efeitos', d: 'Sons de transição e de clima: subidas antes do drop, chiado de vinil, scratch e o Sidechain.',
     has: r => r.g === 'fx' },
-  { id: 'smp', n: 'Sampler', d: 'Os seus próprios sons: ponha um Sampler na mesa, abra o botão Sample e carregue um arquivo de áudio (voz, trecho de música, efeito). Dá para cortar, inverter, repetir em loop e tocar em várias notas.',
+  { id: 'smp', n: 'Sampler', d: 'Os seus próprios sons, até 12: ponha um Sampler na mesa (quando ele entra, aparece o próximo), abra o botão Sample e carregue um arquivo de áudio (voz, trecho de música, efeito). Dá para cortar, inverter, repetir em loop e tocar em várias notas.',
     has: r => r.g === 'smp' },
 ];
 export const shelfOf = k => SHELF.find(t => t.has(ROWS.find(r => r.k === k)));
@@ -87,9 +87,7 @@ export const ALIAS = {
   whitenoise: 'ruido branco white noise sweep impacto',
   syn1: 'meu synth sintetizador editavel criar som unison glide portamento filtro oscilador preset acid supersaw',
   syn2: 'meu synth sintetizador editavel criar som unison glide portamento filtro oscilador preset baixo acid',
-  smp1: 'sampler sample amostra upload arquivo audio meu som chop loop voz gravada mp3 wav',
-  smp2: 'sampler sample amostra upload arquivo audio meu som chop loop voz gravada mp3 wav',
-  smp3: 'sampler sample amostra upload arquivo audio meu som chop loop voz gravada mp3 wav',
-  smp4: 'sampler sample amostra upload arquivo audio meu som chop loop voz gravada mp3 wav',
   sidechain: 'sidechain bombear pump compressao ducking',
 };
+ROWS.filter(r => r.smp).forEach(r => { ALIAS[r.k] = 'sampler sample amostra upload arquivo audio meu som chop loop voz gravada mp3 wav'; });
+

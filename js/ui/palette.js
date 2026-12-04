@@ -16,6 +16,9 @@ const hint = document.getElementById('palHint'), q = document.getElementById('pa
 let group = 'sug';
 
 const rowOf = k => ROWS.find(r => r.k === k);
+// Samplers: aparecem os que estão na mesa e só o próximo livre (são 12; mostrar todos encheria a aba).
+const spare = () => ROWS.find(r => r.smp && !onMesa(r.k))?.k;
+const visible = k => shown(k) && (!rowOf(k).smp || onMesa(k) || k === spare());
 const about = k => KIT.find(x => x.k === k)?.d || '';
 const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const words = Object.fromEntries(ROWS.map(r => [r.k, plain([r.n, EN[r.k] || '', r.k, ALIAS[r.k] || '', shelfOf(r.k).n, about(r.k)].join(' '))]));
@@ -28,7 +31,7 @@ function suggested() {
 
 function found(text) {
   const need = plain(text).split(/\s+/).filter(Boolean);
-  return ROWS.filter(r => shown(r.k) && need.every(w => words[r.k].includes(w))).map(r => r.k);
+  return ROWS.filter(r => visible(r.k) && need.every(w => words[r.k].includes(w))).map(r => r.k);
 }
 
 const block = k => {
@@ -64,7 +67,7 @@ function render() {
     const { own, more } = suggested();
     box.innerHTML = section(`Já vêm no ${style().nome}`, own) + section('Combinam também', more);
   } else {
-    box.innerHTML = ROWS.filter(r => shown(r.k) && SHELF.find(t => t.id === group).has(r)).map(r => block(r.k)).join('');
+    box.innerHTML = ROWS.filter(r => visible(r.k) && SHELF.find(t => t.id === group).has(r)).map(r => block(r.k)).join('');
   }
   rest();
 }

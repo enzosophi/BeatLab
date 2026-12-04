@@ -81,7 +81,7 @@ async function loadBank(b) {
 }
 
 // O fechado corta o aberto (choke), como no chimbal sintetizado.
-let openHat = null;
+let openHat = null, lastKick = null;
 function choke(t) {
   if (!openHat) return;
   openHat.gain.setTargetAtTime(0, t, 0.008);
@@ -139,6 +139,10 @@ export function playSample(row, t, s, v = 1, len) {
     }
   }
   if (row === 'oh') openHat = cut;
+  if (row === 'kick') { // um bumbo corta a cauda do anterior: no roll, as batidas não embolam
+    lastKick?.gain.setTargetAtTime(0, t, 0.006);
+    lastKick = cut;
+  }
   return true;
 }
 

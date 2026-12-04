@@ -12,7 +12,7 @@
 // O chimbal fechado vem antes do aberto para o "choke" funcionar.
 
 export const ROWS = [
-  { k: 'kick', n: 'Bumbo', g: 'bat', low: 120, drive: true },
+  { k: 'kick', n: 'Bumbo', g: 'bat', low: 120, drive: true, roll: true },
   { k: 'snare', n: 'Caixa', g: 'bat', low: 400, hz: 220 },
   { k: 'clap', n: 'Palmas', g: 'bat', low: 1500, hz: 1200 },
   { k: 'rim', n: 'Aro', g: 'bat', low: 1200, hz: 1700 },
@@ -71,10 +71,7 @@ export const ROWS = [
 
   // Sampler: tocam um arquivo de áudio da pessoa (audio/sampler.js). Guardam notas como os instrumentos de nota:
   // a nota 0 toca o sample como foi gravado (ou, com a nota original definida, a tônica do estilo).
-  { k: 'smp1', n: 'Sampler 1', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
-  { k: 'smp2', n: 'Sampler 2', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
-  { k: 'smp3', n: 'Sampler 3', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
-  { k: 'smp4', n: 'Sampler 4', g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true },
+  ...Array.from({ length: 12 }, (_, i) => ({ k: `smp${i + 1}`, n: `Sampler ${i + 1}`, g: 'smp', low: 250, mel: 'nota', base: 24, hold: true, smp: true })),
 ];
 
 const BY = Object.fromEntries(ROWS.map(r => [r.k, r]));
