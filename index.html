@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/sleeve.css">
 <link rel="stylesheet" href="css/cafe.css">
+<link rel="stylesheet" href="css/tips.css">
+<link rel="stylesheet" href="css/credits.css">
 </head>
 <body>
 <section id="cafe" aria-label="Entrada do Beat Lab" hidden>
@@ -22,6 +24,7 @@
   <canvas id="cafeView" aria-hidden="true"></canvas>
   <p id="cafeMsg" role="status"></p>
   <p class="walk-hint" aria-hidden="true"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas para andar, <kbd>Shift</kbd> para ir mais rápido, arraste para olhar</span><span class="touch">Arraste aqui embaixo para andar e no resto da tela para olhar</span></p>
+  <p class="cafe-mark">por <a href="https://github.com/enzosophi" target="_blank" rel="noopener">enzosophi</a> · <a href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener">LinkedIn</a> · <button class="link" data-credits>Créditos</button></p>
   <div class="cafe-ui">
     <p class="word">Beat Lab</p>
     <div class="cafe-rec" role="group" aria-label="Escolher o disco">
@@ -67,15 +70,21 @@
             <button class="btn" id="openPiano" aria-haspopup="dialog">Piano</button>
             <button class="btn" id="reset">Restaurar padrão</button>
             <button class="btn" id="clear">Limpar</button>
+            <button class="btn" id="expOpen" aria-haspopup="dialog" title="Baixar a música em WAV, ou salvar e abrir o projeto (.json)">Salvar / Exportar</button>
           </div>
         </div>
-        <div class="knobs">
+        <div class="console mastc" role="group" aria-label="Master">
+          <b aria-hidden="true">MASTER</b>
+          <div class="knobs">
           <div class="knob"><label for="bpm">Andamento <output id="bpmO"></output></label><div class="krow"><input type="range" id="bpm" min="60" max="180"><button class="btn tapb" id="tap" aria-describedby="tapSay" title="Tap tempo: bata no ritmo da música (2 toques ou mais) e o andamento acompanha">Tap</button></div><span class="sr" id="tapSay" aria-live="polite"></span></div>
           <div class="knob"><label for="swing">Swing <output id="swingO"></output></label><input type="range" id="swing" min="0" max="75" title="Atrasa as semicolcheias do contratempo: 0% reto (eletrônico), perto de 33% balanço de tercina, 15–25% o balanço do boom bap e do lo-fi"></div>
           <div class="knob"><label for="vol">Volume <output id="volO">80%</output></label><input type="range" id="vol" min="0" max="100" value="80"></div>
+          <div class="vu mvu" data-vu="master" aria-hidden="true" title="Volume geral (master) tocando: vermelho = estourando"><i></i><b></b></div>
+          </div>
         </div>
       </div>
       <div class="consoles">
+        <div class="cgroup deckg">
         <div class="console" role="group" aria-label="Sons">
           <b aria-hidden="true">SONS</b>
           <button class="lcdbtn" id="bankPrev" aria-label="Kit anterior">◀</button>
@@ -87,7 +96,7 @@
           <span class="sr" id="bankSay" aria-live="polite"></span>
         </div>
         <div class="console" role="group" aria-label="Gravação">
-          <b aria-hidden="true">GRAVAR</b>
+          <b aria-hidden="true">REC</b>
           <button class="btn" id="rec" data-phase="off" aria-pressed="false">Gravar</button>
           <div class="lcd" id="recLcd" aria-hidden="true">
             <div class="ann"><i data-f="rec" class="red blink">REC</i><i data-f="armed" class="blink">ESPERANDO O PLAY</i><i data-f="dur" class="on">LIVRE</i></div>
@@ -110,14 +119,61 @@
           <label class="loopvol">Vol <input type="range" id="loopVol" min="0" max="100" value="90" aria-label="Volume do loop"></label>
           <span class="sr" id="loopSay" aria-live="polite"></span>
         </div>
+        </div>
+        <div class="cgroup fxg">
         <div class="console fxs" role="group" aria-label="Efeitos">
-          <b aria-hidden="true">EFEITOS</b>
+          <b aria-hidden="true">FX</b>
           <button class="btn fxb" data-fx="reverb" aria-pressed="false" title="Reverb de salão em tudo; combina com os outros">Reverb</button>
+          <button class="btn fxb" data-fx="delay" aria-pressed="false" title="Eco no tempo da música (1/4, 1/8, 1/16); combina com os outros">Delay</button>
           <button class="btn fxb" data-fx="nightcore" aria-pressed="false" title="30% mais rápido e mais agudo, com mais brilho">Nightcore</button>
           <button class="btn fxb" data-fx="slowed" aria-pressed="false" title="18% mais lento e mais grave, com som mais escuro">Slowed</button>
           <button class="btn fxb" data-fx="speedup" aria-pressed="false" title="15% mais rápido e um pouco mais agudo">Speed up</button>
+          <button class="btn fxb macro" id="macro" aria-pressed="false" title="Um clique: Slowed (mais lento e mais grave) com reverb de salão longo e bem presente. Clique de novo para voltar ao que estava.">Slowed + Reverb</button>
+          <details class="fxset" id="fxSet">
+            <summary class="btn" title="Dry/wet, tempo do eco e pré-delay do reverb">Ajustes</summary>
+            <div class="fxpop" role="group" aria-label="Ajustes do reverb e do delay">
+              <fieldset><legend>Reverb</legend>
+                <label class="dk" title="Dry/wet: quanto do som vai pela sala. No meio, os dois cheios; no fim, só a sala.">Dry/Wet <output data-fxo="rvMix"></output>
+                  <input type="range" min="0" max="100" step="1" data-fxp="rvMix" aria-label="Dry/wet do reverb"></label>
+                <div class="fxrow"><span>Pré-delay</span><span class="smodes" role="group" aria-label="Pré-delay do reverb">
+                  <button class="chip smode" data-fxc="rvPre" data-v="short" title="22 ms: a sala começa logo depois do som">Curto</button>
+                  <button class="chip smode" data-fxc="rvPre" data-v="32" title="Uma fusa do andamento: a batida fica limpa e a sala vem atrás">1/32</button>
+                  <button class="chip smode" data-fxc="rvPre" data-v="16" title="Uma semicolcheia do andamento">1/16</button>
+                  <button class="chip smode" data-fxc="rvPre" data-v="8" title="Uma colcheia do andamento: a sala vira quase um eco">1/8</button></span></div>
+              </fieldset>
+              <fieldset><legend>Delay</legend>
+                <div class="fxrow"><span>Tempo</span><span class="smodes" role="group" aria-label="Tempo do eco">
+                  <button class="chip smode" data-fxc="dlNote" data-v="4" title="Um tempo inteiro (semínima)">1/4</button>
+                  <button class="chip smode" data-fxc="dlNote" data-v="8" title="Meio tempo (colcheia)">1/8</button>
+                  <button class="chip smode" data-fxc="dlNote" data-v="8d" title="Colcheia pontuada: 3/4 de tempo, o eco galopado">1/8.</button>
+                  <button class="chip smode" data-fxc="dlNote" data-v="16" title="Um quarto de tempo (semicolcheia)">1/16</button></span></div>
+                <small class="fxms" id="fxMs"></small>
+                <label class="dk" title="Quanto cada eco volta. Alto = muitas repetições.">Feedback <output data-fxo="dlFb"></output>
+                  <input type="range" min="0" max="90" step="1" data-fxp="dlFb" aria-label="Feedback do delay"></label>
+                <label class="dk" title="Dry/wet: no meio, o som e o eco cheios; no fim, só o eco.">Dry/Wet <output data-fxo="dlMix"></output>
+                  <input type="range" min="0" max="100" step="1" data-fxp="dlMix" aria-label="Dry/wet do delay"></label>
+                <button class="chip dtog" data-fxt="dlPing" title="O eco pula de um lado para o outro">Ping-pong</button>
+              </fieldset>
+            </div>
+          </details>
           <span class="sr" id="fxSay" aria-live="polite"></span>
         </div>
+        <div class="console djc" role="group" aria-label="Modo DJ">
+          <b aria-hidden="true">DJ</b>
+          <button class="btn fxb" id="djOn" aria-pressed="false" title="Mostra os pads e liga as teclas: letras tocam os pads, J segura o Repeat e K o Tape stop">Modo DJ</button>
+          <label class="djf" title="Filtro de DJ: para a esquerda abafa (passa-baixas), para a direita tira o grave (passa-altas). Duplo clique volta ao meio.">
+            <span>Filtro</span><input type="range" id="djFilter" min="-100" max="100" step="1" value="0" aria-label="Filtro de DJ"><output id="djFo">desl.</output></label>
+          <button class="btn fxb hold" id="djRep" aria-pressed="false" title="Segure: repete o último pedaço da batida (beat repeat). Tecla J no Modo DJ.">Repeat <kbd>J</kbd></button>
+          <span class="smodes" role="group" aria-label="Tamanho do Repeat">
+            <button class="chip smode" data-rep="4" title="Repete um tempo inteiro">1/4</button>
+            <button class="chip smode" data-rep="8" title="Repete meio tempo">1/8</button>
+            <button class="chip smode" data-rep="16" title="Repete uma semicolcheia: o stutter clássico">1/16</button>
+            <button class="chip smode" data-rep="32" title="Repete meia semicolcheia: vira um zumbido rítmico">1/32</button></span>
+          <button class="btn fxb hold" id="djTape" aria-pressed="false" title="Segure: a música desacelera até parar, como fita perdendo a força. Solte e ela volta. Tecla K no Modo DJ.">Tape stop <kbd>K</kbd></button>
+          <span class="sr" id="djSay" aria-live="polite"></span>
+        </div>
+        </div>
+        <div class="pads" id="pads" role="group" aria-label="Pads do Modo DJ" hidden></div>
         <p id="bankMsg" role="status"></p>
         <p id="recMsg" role="status"></p>
       </div>
@@ -144,10 +200,9 @@
       </div>
       <div class="deck scroll" id="deck"><div class="seq" id="seq"></div></div>
       <details class="mixer" open>
-        <summary><b>Mixer</b> <span>Volume, solo, mudo, pan e kit de cada instrumento. Troque o kit de um instrumento só para misturar kits.</span><span class="vu master" data-vu="master" aria-hidden="true" title="Volume geral (master): vermelho = estourando"><i></i><b></b></span></summary>
+        <summary><b>Mixer</b> <span>Volume, solo, mudo, pan, EQ, compressor, sidechain, saturação, bitcrusher e kit de cada instrumento, mais o Master.</span><span class="vu master" data-vu="master" aria-hidden="true" title="Volume geral (master): vermelho = estourando"><i></i><b></b></span></summary>
         <div class="strips" id="mixer" role="group" aria-label="Mixer"></div>
       </details>
-      <p class="foot">Arraste um bloco para a mesa e monte a sua música. Clique num passo: forte, depois fraco (a cor fica apagada), depois desligado. Nas notas e nos acordes, o clique só põe e apaga; para escolher a nota, abra o teclado (o ícone de piano ao lado do nome), escolha o passo e toque a tecla (clicar na tecla acesa apaga). Com um passo selecionado, Delete apaga. Para um som que segue sozinho, troque Normal por Contínuo ou por uma repetição. O botão Grave abre uma barra por passo: arraste por cima para mudar o grave só naquele trecho. O botão Hz muda a afinação e o BPM só daquele instrumento, e também o Hz de cada passo. Em Intro, escolha quantos passos do começo tocam uma vez só: depois a música repete do passo seguinte em diante, até o próximo Play. No Mixer, abaixe ou silencie cada instrumento (M), ouça só alguns (S, solo), mande cada um mais para a esquerda ou para a direita (Pan) e troque o kit de um instrumento só para misturar kits; a barrinha de cada faixa mostra o volume tocando e fica vermelha se estourar. Os painéis fecham no ×, no Esc ou com um clique fora deles. Em Partes, duplique a parte para fazer variações (Drop, Build-up...) e monte a ordem na linha do tempo: com Tocar o arranjo, o Play toca os blocos em ordem; com Repetir a parte, a parte que você escolher entra no fim da volta. Em Melodias, Meu synth 1 e 2 são sintetizadores que você monta: clique no ícone de knob ao lado do nome, escolha um preset e mude as ondas, o unison (vozes desafinadas e abertas), o glide, o filtro e o envelope ADSR (Ataque, Decaimento, Sustentação e Soltura: como o volume nasce, cai, fica e some em cada nota; o Sampler também tem). Na aba Sampler da prateleira há quatro espaços para os seus próprios sons: ponha um na mesa, clique no ícone de onda ao lado do nome e carregue um arquivo de áudio (o arquivo não sai do seu computador); escolha o trecho na onda, One-shot ou Loop, ao contrário e o tom, e escreva as notas como em qualquer instrumento. Em Efeitos, o Reverb soma com os outros; Nightcore, Slowed e Speed up mudam a velocidade e a afinação juntas, como um disco girando mais rápido ou mais devagar (um de cada vez).</p>
     </div>
   </div>
 </section>
@@ -178,6 +233,30 @@
 </section>
 </main>
 
+<dialog id="expDlg" aria-labelledby="expTitle">
+  <div class="xwrap">
+    <div class="xhead"><h2 id="expTitle">Salvar e exportar</h2><button class="btn" id="expClose">Fechar</button></div>
+    <section class="xsec" aria-labelledby="expAudio">
+      <h3 id="expAudio">Música em WAV ou MP3</h3>
+      <p id="expWhat"></p>
+      <div class="xrow">
+        <label id="expLoopsBox">Voltas da parte <select id="expLoops"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+        <label>Formato <select id="expFmt"><option value="wav16" selected>WAV 16 bits (CD)</option><option value="wav24">WAV 24 bits (estúdio)</option><option value="mp3-320">MP3 320 kbps</option><option value="mp3-192">MP3 192 kbps (menor)</option></select></label>
+        <small id="expSize"></small>
+      </div>
+      <div class="xrow"><button class="btn xgo" id="expWav">Baixar WAV</button><progress id="expProg" max="1" value="0" hidden></progress></div>
+      <small class="xsay" id="expSay" aria-live="polite">Grava a música com tudo do Mixer e dos efeitos, mais rápido que tocar. O som para enquanto isso.</small>
+      <small class="xnote">WAV é o som exato, bom para editar ou mandar para outro programa. MP3 é bem menor, bom para ouvir e compartilhar. O MP3 é feito com o <a href="https://lame.sourceforge.net" target="_blank" rel="noopener">LAME</a> (lamejs, licença LGPL).</small>
+    </section>
+    <section class="xsec" aria-labelledby="expProj">
+      <h3 id="expProj">Projeto (.json)</h3>
+      <p>Guarda tudo o que você montou em todos os estilos: passos, partes, arranjo, Mixer, efeitos, Modo DJ, Meu synth e os samples do Sampler. Abra o arquivo aqui para continuar de onde parou.</p>
+      <div class="xrow"><button class="btn" id="projSave">Salvar projeto</button>
+        <label class="btn xfile">Abrir projeto<input type="file" id="projFile" accept=".json,application/json"></label></div>
+      <small class="xsay" id="projSay" aria-live="polite"></small>
+    </section>
+  </div>
+</dialog>
 <dialog id="piano" aria-labelledby="pianoTitle">
   <div class="pwrap">
     <div class="phead">
@@ -227,9 +306,66 @@
 </dialog>
 
 <footer class="pad">
-  <div class="wrap"><p>Sons sintetizados com a Web Audio API do navegador. Bateria ao vivo: <a href="https://github.com/sfzinstruments/virtuosity_drums">Virtuosity Drums</a> e <a href="https://github.com/sgossner/VCSL">VCSL</a>, CC0. Fonte dos visores: <a href="https://github.com/keshikan/DSEG">DSEG</a>, licença OFL. Baterias eletrônicas: coleção <a href="https://github.com/smpldsnds/drum-machines">smpldsnds/drum-machines</a>, publicada como domínio público. Kits Hardstyle, Jump 2000, Synthwave 80 e Drift phonk: sons CC0 do <a href="https://freesound.org">Freesound</a>, de harddancewarrior, gunnbladez, smokum, zgump, modularsamples, ani_music, GRD-music-, HenryRichard, jannevse, CAT-FOX_ALEX, aulix24 e metrostock99. Os padrões são exemplos simplificados e típicos de cada estilo, não transcrições de músicas.</p></div>
+  <div class="wrap"><p class="byline"><b>Beat Lab</b>, um projeto de <a href="https://github.com/enzosophi" target="_blank" rel="noopener">enzosophi</a> · <a href="https://github.com/enzosophi/BeatLab" target="_blank" rel="noopener">código no GitHub</a> · <a href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener">LinkedIn</a> · <button class="link" data-credits>Créditos</button></p></div>
 </footer>
+
+<p class="wmark"><span class="wname">Beat Lab · por</span> <a href="https://github.com/enzosophi" target="_blank" rel="noopener" title="GitHub de enzosophi"><span class="wico" aria-hidden="true">&lt;/&gt;</span>enzosophi</a> <a href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener" title="LinkedIn"><span class="wico" aria-hidden="true">in</span><span class="wlong">LinkedIn</span></a> <button class="wcred" data-credits>Créditos</button></p>
+<button class="tipsfab" id="tipsOpen" aria-expanded="false" aria-controls="tips"><i aria-hidden="true">?</i>Dicas</button>
+<aside class="tipbox" id="tips" role="dialog" aria-labelledby="tipsTitle" hidden>
+  <div class="tipshead"><h2 id="tipsTitle">Dicas</h2><button class="tipsx" id="tipsClose" aria-label="Fechar as dicas">×</button></div>
+  <div class="tipstabs" id="tipsTabs" role="tablist" aria-label="Categorias de dicas"></div>
+  <div class="tipsbody" id="tipsBody" role="tabpanel" tabindex="0"></div>
+</aside>
 </div>
+
+<dialog id="credDlg" aria-labelledby="credTitle">
+  <div class="cwrap">
+    <div class="xhead"><h2 id="credTitle">Créditos</h2><button class="btn" id="credClose">Fechar</button></div>
+    <section class="csec cme">
+      <p class="ckick">Beat Lab</p>
+      <p>Ideia, design e código de <b>enzosophi</b>. Uma bateria eletrônica e mesa de DJ que roda inteira no navegador, com um café em 3D na entrada.</p>
+      <p class="clinks"><a class="btn" href="https://github.com/enzosophi" target="_blank" rel="noopener">GitHub</a><a class="btn" href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="https://github.com/enzosophi/BeatLab" target="_blank" rel="noopener">Código do projeto</a></p>
+    </section>
+    <section class="csec">
+      <h3>Bibliotecas</h3>
+      <ul class="clist">
+        <li><b><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a></b> <span>Ricardo Cabello (mrdoob) e os autores do three.js · licença MIT</span><small>Desenha o café em 3D.</small></li>
+        <li><b><a href="https://github.com/zhuker/lamejs" target="_blank" rel="noopener">lamejs</a></b> <span>zhuker, a partir do <a href="https://lame.sourceforge.net" target="_blank" rel="noopener">LAME</a> (The LAME Project) · licença LGPL</span><small>Faz o MP3 na exportação.</small></li>
+      </ul>
+    </section>
+    <section class="csec">
+      <h3>Tecnologias da web</h3>
+      <ul class="clist">
+        <li><b>Web Audio API e AudioWorklet</b> <span>W3C Audio Working Group, a partir da proposta de Chris Rogers (Google)</span><small>Todo o som: sintetizadores, samples, efeitos, mixer e exportação.</small></li>
+        <li><b>WebGL</b> <span>Khronos Group</span><small>A placa de vídeo desenhando o café.</small></li>
+        <li><b>JavaScript</b> <span>Brendan Eich (Netscape, 1995)</span><small>Sem framework e sem build: módulos direto no navegador.</small></li>
+        <li><b>HTML e CSS</b> <span>Tim Berners-Lee (HTML), Håkon Wium Lie e Bert Bos (CSS)</span><small>A página, o layout e as capas desenhadas em SVG.</small></li>
+      </ul>
+    </section>
+    <section class="csec">
+      <h3>Fontes</h3>
+      <ul class="clist">
+        <li><b><a href="https://github.com/Etcetera-Type-Co/Anybody" target="_blank" rel="noopener">Anybody</a></b> <span>Tyler Finck (Etcetera Type Co.) · licença OFL</span><small>Os títulos esticados como em capa de disco.</small></li>
+        <li><b><a href="https://github.com/schibsted/schibsted-grotesk" target="_blank" rel="noopener">Schibsted Grotesk</a></b> <span>Bakken &amp; Bæck e Henrik Kongsvoll · licença OFL</span><small>O texto.</small></li>
+        <li><b><a href="https://github.com/keshikan/DSEG" target="_blank" rel="noopener">DSEG14</a></b> <span>Keshikan · licença OFL</span><small>Os visores de cristal líquido.</small></li>
+      </ul>
+    </section>
+    <section class="csec">
+      <h3>Sons</h3>
+      <ul class="clist">
+        <li><b><a href="https://github.com/sfzinstruments/virtuosity_drums" target="_blank" rel="noopener">Virtuosity Drums</a></b> <span>Gravada na Virtuosity Musical Instruments (Boston) com o baterista Austin McMahon · CC0</span><small>Bateria ao vivo.</small></li>
+        <li><b><a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a></b> <span>Versilian Studios · CC0</span><small>Instrumentos acústicos.</small></li>
+        <li><b><a href="https://github.com/smpldsnds/drum-machines" target="_blank" rel="noopener">Drum Machines</a></b> <span>Coleção smpldsnds · domínio público</span><small>Baterias eletrônicas clássicas (TR-808, LM-2, RZ-1…).</small></li>
+        <li><b><a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a></b> <span>Sons CC0 de harddancewarrior, gunnbladez, smokum, zgump, modularsamples, ani_music, GRD-music-, HenryRichard, jannevse, CAT-FOX_ALEX, aulix24 e metrostock99</span><small>Kits Hardstyle, Jump 2000, Synthwave 80 e Drift phonk.</small></li>
+      </ul>
+    </section>
+    <section class="csec">
+      <h3>Serviços</h3>
+      <p>Google Fonts, jsDelivr e unpkg entregam as fontes, a biblioteca 3D e os samples; o site fica no GitHub Pages.</p>
+      <p class="cnote">O banco Sintetizado e o Meu synth são criados na hora pelo próprio Beat Lab. Os padrões de cada estilo são exemplos simplificados e típicos, não transcrições de músicas.</p>
+    </section>
+  </div>
+</dialog>
 
 <script type="module" src="js/main.js"></script>
 </body>

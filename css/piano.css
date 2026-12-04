@@ -31,3 +31,22 @@
 .pedit select{min-height:44px;min-width:110px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:var(--deck);color:var(--paper);font:600 15px "Schibsted Grotesk",system-ui,sans-serif}
 .pedit .btn[disabled]{opacity:.4;cursor:default}
 @media(max-width:600px){.pwrap{padding:14px}.phead h2{font-size:24px}.pkeys{height:140px}.pk.black::before{height:86px}}
+/* janela Salvar / Exportar */
+#expDlg{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:8px;background:var(--body);color:var(--paper);box-shadow:0 30px 80px #000a}
+#expDlg::backdrop{background:#000a}
+.xwrap{display:grid;gap:14px;padding:20px}
+.xhead{display:flex;align-items:center;gap:12px}
+.xhead h2{font-size:28px;margin:0 auto 0 0}
+.xsec{display:grid;gap:10px;padding:14px;border-radius:6px;background:var(--deck)}
+.xsec h3{margin:0;font:800 16px var(--display)}
+.xsec p{margin:0;font:500 14px/1.45 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.xrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:600 13px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.xrow select{min-height:34px;margin-left:6px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 13px "Schibsted Grotesk",system-ui,sans-serif}
+.xgo{background:var(--a);border-color:var(--a);color:var(--ink)}
+.xrow progress{flex:1;min-width:120px;height:10px;accent-color:var(--a)}
+.xsay{font:600 12.5px/1.4 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.xnote{font:500 12px/1.45 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft);opacity:.8}
+.xnote a{color:inherit}
+.xfile{position:relative;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.xfile input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.xfile:focus-within{outline:2px solid var(--a);outline-offset:2px}

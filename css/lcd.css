@@ -2,9 +2,30 @@
    Fonte do visor: DSEG14, de Keshikan, licença SIL Open Font License 1.1. */
 @font-face{font-family:"DSEG14";src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG14-Classic/DSEG14Classic-Regular.woff2) format("woff2");font-display:swap}
 
-.consoles{display:flex;flex-wrap:wrap;gap:12px 16px;margin-bottom:16px}
-.console{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 0 #0006}
-.console > b{font:800 13px var(--display);font-stretch:115%;color:var(--soft);writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+/* Os consoles se arrumam como uma mesa de DJ: à esquerda o deck (kit, gravação e loop, com os visores), à direita
+   os efeitos e a seção DJ. Cada módulo estica para encher a sua coluna, sem vãos. Em tela média: SONS e REC lado a
+   lado e os outros na largura toda; no celular, um embaixo do outro. */
+.consoles{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 16px;margin-bottom:16px}
+.cgroup{display:contents}
+.pads,#bankMsg,#recMsg{grid-column:1/-1}
+@media(min-width:1100px){
+  .consoles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .deckg > .console:nth-child(3),.fxg > .console{grid-column:1/-1}}
+@media(min-width:1300px){
+  .consoles{grid-template-columns:max-content minmax(0,1fr)}
+  .djc .djf{flex-basis:calc(100% - 130px)}
+  .cgroup{display:flex;flex-direction:column;gap:12px}
+  .cgroup > .console{flex:1}
+  .deckg > .console:nth-child(3),.fxg > .console{grid-column:auto}}
+.console{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px 10px 40px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 0 #0006}
+/* o nome do módulo fica de pé na borda esquerda, centrado na altura, mesmo quando os botões quebram em duas linhas */
+.console > b{position:absolute;left:11px;top:50%;transform:translateY(-50%) rotate(180deg);font:800 13px var(--display);font-stretch:115%;color:var(--soft);writing-mode:vertical-rl;letter-spacing:.06em;pointer-events:none}
+/* cada módulo enche a largura dele: o visor, os sliders e os botões crescem */
+.deckg .lcd{flex:1 1 auto}
+@media(max-width:600px){.deckg .lcd{flex:1 1 0}.deckg #loopLcd{flex:1 1 110px}#loopUndo,#loopClear{flex:1 1 auto}.loopvol{flex-basis:100%}}
+.fxs .fxb,.fxs .fxset{flex:1 1 auto}
+.fxset > summary{width:100%;justify-content:center}
+#djRep,#djTape{flex:1 1 auto}
 
 /* O vidro: fundo escuro tingido pela tinta do disco, segmentos acesos na tinta forte e os apagados bem fraquinhos. */
 .lcd{position:relative;min-width:0;padding:6px 12px 8px;border-radius:4px;cursor:pointer;user-select:none;
@@ -25,8 +46,8 @@
 .lcdbtn{width:36px;min-height:44px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font-size:13px;cursor:pointer}
 .lcdbtn:hover{background:var(--cell)}
 .lcdbtn:disabled{opacity:.35;cursor:default}
-#bankMsg{flex-basis:100%;margin:-6px 0 0;font-size:13px;color:var(--soft)}
-#bankMsg:empty{display:none}
+#bankMsg,#recMsg{margin:-4px 0 0;font-size:13px;color:var(--soft)}
+#bankMsg:empty,#recMsg:empty{display:none}
 
 /* Botão de gravar: vermelho de verdade quando está gravando, piscando quando espera o Play. */
 #rec{min-width:116px;min-height:44px;font-weight:800}
@@ -61,8 +82,8 @@ input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 3px 5px #000a,0 0 0 1
 @media(prefers-reduced-motion:reduce){.ann i.blink.on,.seg.blink .txt,#rec::before{animation:none!important}}
 
 /* console do loop */
-.loopvol{display:flex;align-items:center;gap:6px;font:600 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
-.loopvol input{width:90px}
+.loopvol{flex:1 1 auto;display:flex;align-items:center;gap:6px;font:600 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.loopvol input{flex:1;width:90px}
 #loopRec[data-phase=rec],#loopRec[data-phase=armed],#loopRec[data-phase=wait]{background:var(--a);color:var(--ink)}
 .console .btn[disabled],.lcdbtn[disabled]{opacity:.4;cursor:default}
 /* efeitos: botão aceso quando ligado */
@@ -70,3 +91,38 @@ input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 3px 5px #000a,0 0 0 1
 .fxb[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--ink)}
 .fxb[data-fx=reverb][aria-pressed=true]{background:var(--b);border-color:var(--b)}
 @media(max-width:600px){.console{flex-wrap:wrap}.loopvol input{flex:1}}
+/* ajustes do reverb e do delay */
+.fxs{position:relative}
+.fxset > summary{list-style:none;display:inline-flex;align-items:center;min-height:40px;padding:0 12px;cursor:pointer}
+.fxset > summary::-webkit-details-marker{display:none}
+.fxset > summary::after{content:"▾";margin-left:6px;color:var(--a)}
+.fxset[open] > summary{background:var(--paper);color:var(--ink)}
+.fxpop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(520px,92vw);padding:12px;border-radius:6px;background:var(--deck);border:1px solid var(--edge);box-shadow:0 10px 30px #0008}
+.fxpop fieldset{display:grid;gap:8px;align-content:start;margin:0;padding:8px 10px;border:1px solid color-mix(in oklab,var(--edge),transparent 30%);border-radius:4px}
+.fxpop legend{padding:0 4px;font:800 13px var(--display);color:var(--paper)}
+.fxrow{display:grid;gap:4px;font:600 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.fxms{font:600 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--a)}
+.fxpop .dtog{justify-self:start}
+@media(max-width:600px){.fxpop{grid-template-columns:1fr;left:0;right:auto}}
+/* modo DJ */
+.djf{flex:1 1 230px;display:flex;align-items:center;gap:6px;font:600 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.djf input{flex:1;width:110px}
+.djf output{min-width:72px;color:var(--paper);font-variant-numeric:tabular-nums}
+.hold kbd,.padhit kbd{font:700 11px ui-monospace,monospace;padding:1px 5px;border-radius:3px;border:1px solid currentColor;opacity:.8}
+.hold{touch-action:none;user-select:none}
+.hold[aria-pressed=true]{background:var(--b);border-color:var(--b);color:var(--ink)}
+.pads{flex-basis:100%;display:grid;gap:8px;padding:10px 12px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 0 #0006}
+.pads[hidden]{display:none}
+.padhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:600 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.padhd b{font:800 14px var(--display);color:var(--paper)}
+.padgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.djpad{display:grid;gap:4px}
+.padhit{display:grid;place-items:center;gap:4px;min-height:74px;border-radius:6px;border:1px solid var(--edge);background:linear-gradient(#ffffff14,#0000) var(--cell);color:var(--paper);font:700 13px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.padhit b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.padhit:active,.padhit.hit{animation:padhit .18s ease-out}
+.padhit:disabled{opacity:.4;cursor:default}
+.djpad.wait .padhit{outline:2px dashed var(--a);outline-offset:2px}
+@keyframes padhit{from{background:var(--a);color:var(--ink)}}
+.djpad select{min-height:28px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 12px "Schibsted Grotesk",system-ui,sans-serif}
+@media(max-width:700px){.padgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.djf input{flex:1}}
+.fxb.macro[aria-pressed=true]{background:linear-gradient(90deg,var(--a),var(--b));border-color:var(--b);color:var(--ink)}

@@ -6,6 +6,10 @@
 .play:hover{background:color-mix(in oklab,var(--a),#fff 22%)}
 .play[aria-pressed=true]{background:var(--b)}
 .knobs{display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));gap:4px 20px;flex:1 1 460px}
+/* MASTER: andamento, swing e volume geral num módulo só, com o medidor da saída embaixo (como numa mesa) */
+.mastc{flex:1 1 480px;padding-block:10px 12px}
+.mastc .knobs{flex:1}
+.mastc .mvu{grid-column:1/-1;height:8px;margin-top:6px;background:#0007;box-shadow:inset 0 1px 2px #000a}
 .knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px;color:var(--soft)}
 .knob output{color:var(--paper);white-space:nowrap}
 .krow{display:flex;align-items:center;gap:8px}
@@ -170,7 +174,7 @@
 .mixer summary{min-height:46px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none;padding:6px 0}
 .mixer summary::-webkit-details-marker{display:none}
 .mixer summary::before{content:"▸";color:var(--a);font-weight:800;transition:transform .15s}
-.mixer[open] summary::before{transform:rotate(90deg)}
+.mixer[open]>summary::before{transform:rotate(90deg)}
 .mixer summary b{font-family:var(--display);font-size:16px;font-weight:800}
 .mixer summary span{color:var(--soft);font-size:13px}
 .strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;padding-bottom:12px}
@@ -191,10 +195,11 @@
 .knote:empty{display:none}
 
 /* prateleira de instrumentos */
-.palette{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+/* Prateleira: um módulo como os outros; as abas e a busca enchem a linha */
+.palette{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 0 #0006}
 .palhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .palette h2{font-size:16px;margin:0}
-.psearch{flex:0 1 300px;min-width:0;min-height:40px;padding:0 12px;border-radius:4px;border:1px solid var(--edge);background:var(--cell);color:var(--paper);font:500 14px "Schibsted Grotesk",system-ui,sans-serif}
+.psearch{flex:1 1 260px;min-width:0;min-height:40px;padding:0 12px;border-radius:4px;border:1px solid var(--edge);background:var(--cell);color:var(--paper);font:500 14px "Schibsted Grotesk",system-ui,sans-serif}
 .plang{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--soft)}
 .plang span{margin-right:2px}
 .plang .chip{min-height:34px;padding:0 9px;font-size:13px}
@@ -202,6 +207,7 @@
 .psearch::placeholder{color:var(--soft)}
 .psearch:focus{outline:2px solid var(--a);outline-offset:1px}
 .palette .set{display:flex;flex-wrap:wrap;gap:6px}
+@media(min-width:1100px){.ptabs .chip{flex:1 1 auto}}
 .ptabs .chip.sug i{font-style:normal;color:var(--a)}
 .ptabs .chip.sug[aria-pressed=true] i{color:var(--ink)}
 .blocks{align-items:center}
@@ -238,7 +244,6 @@
 .st.on.now:not(.soft){background:color-mix(in oklab,var(--gc),#fff 45%)}
 /* as duas tintas se alternam a cada tempo */
 .g1{--gc:var(--a)}.g2{--gc:var(--b)}
-.foot{margin:12px 0 0;color:var(--soft);font-size:14px;max-width:95ch}
 
 @media(pointer:coarse){.seq{--cell-w:36px}.mini{min-height:24px}}
 @media(max-width:600px){.seq{--head:152px}.autosel{width:62px}.knobs{grid-template-columns:minmax(0,1fr);flex-basis:100%}.now-rec{display:contents}.now-rec h2{flex:1;margin:0}.btns{flex-basis:100%;gap:6px}.btns .btn{padding:0 8px;font-size:14px}.panel{gap:12px}}
@@ -357,3 +362,32 @@
 .vu.clip{box-shadow:0 0 0 1px #ff5a5a}
 .vu.master{width:140px;height:9px;margin-left:auto}
 .flab{width:26px;font:700 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.eqc{width:100%;height:22px;background:var(--deck);border-radius:3px}
+.eqc path{fill:none;stroke:var(--soft);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.strip.eqon .eqc path{stroke:var(--a)}
+.eqf output{width:52px}
+.dyn{border-top:1px solid color-mix(in oklab,var(--edge),transparent 40%);padding-top:4px}
+.dyn summary{cursor:pointer;list-style:none;min-height:28px;display:flex;align-items:center;gap:6px;font:700 12.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.dyn summary::-webkit-details-marker{display:none}
+.dyn summary::before{content:"▸";color:var(--a);transition:transform .15s}
+.dyn[open] summary::before{transform:rotate(90deg)}
+.dyn summary small{font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dyn.on summary small{color:var(--a)}
+.dynbox{display:grid;gap:6px;padding:4px 0 2px}
+.dhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dtog{min-height:30px;padding:0 8px;font-size:12.5px}
+.gr{flex:1;min-width:30px;height:6px;border-radius:2px;background:var(--deck);overflow:hidden;display:flex;justify-content:flex-end}
+.gr i{display:block;height:100%;width:0;background:var(--b)}
+.dhd output{min-width:44px;text-align:right;font:700 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.dsrc{display:flex;align-items:center;gap:4px;font:600 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.dsrc select{max-width:100px;min-height:28px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:600 12.5px "Schibsted Grotesk",system-ui,sans-serif}
+.dknobs{display:grid;gap:2px}
+.dknobs.off{opacity:.45}
+.dk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;font:600 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.dk output{color:var(--paper);font-variant-numeric:tabular-nums}
+.dk input{grid-column:1/-1;width:100%;height:24px;accent-color:var(--a)}
+.smodes{display:flex;gap:4px;flex-wrap:wrap}
+.smode{min-height:28px;padding:0 7px;font-size:12px}
+.mstrip{border:1px dashed color-mix(in oklab,var(--a),transparent 50%)}
+.mstrip .lab{cursor:default}
+.mnote{font:600 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}

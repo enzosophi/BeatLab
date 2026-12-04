@@ -1,9 +1,12 @@
-// Um canal por instrumento: voz -> [saturação] -> grave (low shelf) -> volume do Mixer -> pan -> master.
+// Um canal por instrumento: voz -> [drive] -> grave (low shelf) -> [EQ: passa-altas, passa-baixas] -> [saturação] -> [bitcrusher] -> [compressor]
+// -> [sidechain] -> volume do Mixer -> pan -> master. O que está entre colchetes só entra quando está ligado.
 // Melodias e efeitos de fundo passam antes pelo "duck", o ganho que o Sidechain abaixa a cada batida.
 // O grave vem depois da saturação, senão ela achataria o aumento. Depois do volume, uma parte de cada canal
 // vai para o reverb (o `send`): bumbo e baixos quase nada, senão o grave embola e o reverb soa sujo.
 import { A } from './context.js';
-import { on, gainOf, panOf, song } from '../state.js';
+import { on, gainOf, panOf, song, eqOf, EQ_HP, EQ_LP, compOf, scOf, satOf, crushOf } from '../state.js';
+import { satUnit, satParams } from './saturator.js';
+import { crushUnit, crushParams, crusherReady } from './crusher.js';
 import { ROWS } from '../data/rows.js';
 
 const tanhCurve = new Float32Array(1024);
@@ -47,6 +50,7 @@ export function buildChannels(ctx, dest, send) {
     return [r.k, { in: vin, low, vol, pan, drive: vdrive, vel: [vin.gain, vdrive.gain] }];
   }));
   ch.sidechain.duck = duck;
+  ROWS.forEach(r => { ch[r.k].eqShape = ''; wireChain(ctx, ch[r.k], r.k); });
   return ch;
 }
 
@@ -59,6 +63,103 @@ on('mix', applyMix);
 on('style', () => applyMix());
 // Tirar da mesa um instrumento em solo (ou pôr outro) muda quem toca.
 on('pattern', () => { if (Object.keys(song().solo || {}).length) applyMix(); });
+
+// ---- EQ, compressor e sidechain do Mixer. Cada um só entra no caminho quando está ligado: desligados, o canal não
+// tem nada a mais para processar. Mexer num ajuste desliza o valor, sem religar nada.
+function biquad(ctx, type) {
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.Q.value = Math.SQRT1_2; // 12 dB por oitava, sem ressonância
+  f.detune.value = 0;       // não herda a afinação de nenhuma nota
+  return f;
+}
+const dB = x => 10 ** (x / 20);
+// O DynamicsCompressor do navegador já sobe o volume sozinho depois de comprimir (a norma manda: 0,6 do quanto
+// um sinal no máximo seria abaixado). Aqui isso é desfeito, para o Ganho do Mixer ser o único ajuste de volume
+// e o compressor só abaixar o que passa do limiar, como num compressor de estúdio.
+const autoMakeup = cp => -0.6 * cp.th * (1 - 1 / cp.ratio);
+function setParams(ctx, c, k, smooth) {
+  const e = eqOf(k), cp = compOf(k), now = ctx.currentTime;
+  const put = (p, v) => (smooth ? p.setTargetAtTime(v, now, 0.02) : (p.value = v));
+  if (c.eqHp) put(c.eqHp.frequency, e.hp);
+  if (c.eqLp) put(c.eqLp.frequency, e.lp);
+  if (c.sat) satParams(ctx, c.sat, satOf(k), smooth);
+  if (c.crush) crushParams(ctx, c.crush, crushOf(k), smooth);
+  if (c.comp) {
+    put(c.comp.threshold, cp.th);
+    put(c.comp.ratio, cp.ratio);
+    c.comp.attack.value = cp.att;
+    c.comp.release.value = cp.rel;
+    put(c.make.gain, dB(cp.gain - autoMakeup(cp)));
+  }
+}
+function wireChain(ctx, c, k) {
+  const e = eqOf(k), hp = e.hp > EQ_HP[0], lp = e.lp < EQ_LP[1], cp = compOf(k).on, sc = scOf(k).on, st = satOf(k).on, bc = crushOf(k).on && crusherReady(ctx);
+  const shape = (hp ? 'h' : '') + (lp ? 'l' : '') + (st ? 't' : '') + (bc ? 'b' : '') + (cp ? 'c' : '') + (sc ? 's' : '');
+  if (c.eqShape === shape) return setParams(ctx, c, k, true);
+  c.low.disconnect();
+  [c.eqHp, c.eqLp, c.sat?.out, c.crush, c.comp, c.make, c.sc].forEach(n => n?.disconnect());
+  let node = c.low;
+  const add = n => { node.connect(n); node = n; };
+  if (hp) add((c.eqHp ||= biquad(ctx, 'highpass')));
+  if (lp) add((c.eqLp ||= biquad(ctx, 'lowpass')));
+  if (st) { c.sat ||= satUnit(ctx); node.connect(c.sat.in); node = c.sat.out; }
+  if (bc) add((c.crush ||= crushUnit(ctx)));
+  if (cp) {
+    if (!c.comp) { c.comp = ctx.createDynamicsCompressor(); c.comp.knee.value = 6; c.make = ctx.createGain(); }
+    add(c.comp); add(c.make);
+  }
+  if (sc) add((c.sc ||= ctx.createGain()));
+  node.connect(c.vol);
+  c.eqShape = shape;
+  setParams(ctx, c, k, false);
+}
+on('eq', k => { if (A.ch) wireChain(A.ctx, A.ch[k], k); });
+on('dyn', k => { if (A.ch) wireChain(A.ctx, A.ch[k], k); });
+on('sat', k => { if (k === 'master') wireMaster(); else if (A.ch) wireChain(A.ctx, A.ch[k], k); });
+export function rewireAll() {
+  if (A.ch) ROWS.forEach(r => wireChain(A.ctx, A.ch[r.k], r.k));
+  wireMaster();
+}
+on('style', rewireAll);
+
+// Saturação e bitcrusher do master: entram depois do filtro geral e antes do compressor e do limitador finais.
+export function wireMaster() {
+  if (!A.mcomp) return;
+  const s = satOf('master'), b = crushOf('master'), ctx = A.ctx, bc = b.on && crusherReady(ctx);
+  const shape = (s.on ? 't' : '') + (bc ? 'b' : ''), rewire = shape !== A.mShape;
+  if (rewire) {
+    A.filt.disconnect();
+    A.msat?.out.disconnect();
+    A.mcrush?.disconnect();
+    let node = A.filt;
+    if (s.on) { A.msat ||= satUnit(ctx); node.connect(A.msat.in); node = A.msat.out; }
+    if (bc) { A.mcrush ||= crushUnit(ctx); node.connect(A.mcrush); node = A.mcrush; }
+    node.connect(A.mcomp);
+    A.mShape = shape;
+  }
+  if (s.on) satParams(ctx, A.msat, s, !rewire); // logo depois de religar, o valor entra direto
+  if (bc) crushParams(ctx, A.mcrush, b, !rewire);
+}
+
+// Quanto o compressor do canal está abaixando agora (dB, 0 ou negativo); null sem compressor.
+export const compReduction = k => (A.ch?.[k]?.comp && compOf(k).on ? A.ch[k].comp.reduction : null);
+
+// Sidechain: o sequenciador avisa cada batida (instrumento, hora, força). Os canais que usam aquele instrumento
+// como gatilho abaixam na hora exata da batida e voltam devagar. Como as batidas chegam em ordem de tempo, cada
+// uma só acrescenta eventos depois das anteriores.
+export function duckFrom(src, t, v = 1) {
+  if (!A.ch) return;
+  const so = song();
+  so.mesa.forEach(k => {
+    if (k === src || !so.sc?.[k]?.on || so.sc[k].src !== src) return;
+    const c = A.ch[k];
+    if (!c?.sc) return;
+    const s = so.sc[k], floor = 1 - s.depth * Math.min(1, v);
+    c.sc.gain.setTargetAtTime(floor, t, 0.004);                  // abaixa em ~10 ms
+    c.sc.gain.setTargetAtTime(1, t + 0.03, Math.max(0.01, s.rel / 4)); // volta em `rel` segundos
+  });
+}
 
 function applyPan(k) {
   if (!A.ch) return;
@@ -120,6 +221,11 @@ export function velTo(k, v, t) {
   p.forEach(g => { g.setValueAtTime(was * was, at); g.linearRampToValueAtTime(v * v, at + 0.003); });
 }
 on('style', () => (velSent = {}));
+// Depois de exportar: os ganhos de força dos canais de verdade voltam a 1, junto com a memória de quanto foi mandado.
+export function resetVel() {
+  velSent = {};
+  if (A.ch) Object.values(A.ch).forEach(c => c.vel?.forEach(g => { g.cancelScheduledValues(0); g.value = 1; }));
+}
 
 const forget = k => { if (k) delete sent[k]; else sent = {}; };
 on('low', forget);

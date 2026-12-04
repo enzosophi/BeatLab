@@ -4,7 +4,7 @@ import { ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 import { SYN_PRESETS, SYN_DEFAULT, SYN_LIMITS, WAVES, presetOf } from './data/synths.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '' }, smp: {}, syn: {} };
+export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '', delay: false, hall: false, rvMix: 0.5, rvPre: 'short', dlNote: '8d', dlFb: 0.4, dlMix: 0.35, dlPing: true }, dj: { on: false, filter: 0, rep: '16', pads: [] }, smp: {}, syn: {} };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -27,10 +27,56 @@ export const SPEEDS = { nightcore: 1.3, speedup: 1.15, slowed: 0.82 };
 export const speedRate = () => SPEEDS[state.fx.speed] || 1;
 export const speedCents = () => 1200 * Math.log2(speedRate());
 export function setFx(k, on) {
-  if (k === 'reverb') state.fx.reverb = on;
+  if (k !== 'delay' && state.fx.hall) { state.fx.hall = false; macroBefore = null; } // mexer à mão desfaz o macro
+  if (k === 'reverb' || k === 'delay') state.fx[k] = on;
   else if (on) state.fx.speed = k;
   else if (state.fx.speed === k) state.fx.speed = '';
   emit('fx');
+}
+
+// Ajustes do reverb e do delay. Tempos em notas, que seguem o andamento (e o modo de velocidade):
+// 4 = semínima (1 tempo), 8 = colcheia, 8d = colcheia pontuada (3/4 de tempo, o eco "galopado"), 16 = semicolcheia.
+// rvMix/dlMix: dry/wet (0 = só o som seco, 0,5 = os dois cheios, 1 = só o efeito); dlFb: quanto cada eco volta.
+export const NOTE_BEATS = { 4: 1, 8: 0.5, '8d': 0.75, 16: 0.25 };
+export const PRE_BEATS = { short: 0, 32: 0.125, 16: 0.25, 8: 0.5 }; // pré-delay do reverb ('short' = 22 ms fixos)
+export const FX_LIM = { rvMix: [0, 1], dlFb: [0, 0.9], dlMix: [0, 1] };
+export const beatSec = () => 60 / (state.bpm * speedRate());
+export function setFxParam(key, v) {
+  if (FX_LIM[key]) v = Math.max(FX_LIM[key][0], Math.min(FX_LIM[key][1], +v));
+  else if (key === 'dlNote' && !(v in NOTE_BEATS)) return;
+  else if (key === 'rvPre' && !(v in PRE_BEATS)) return;
+  state.fx[key] = v;
+  emit('fxp', key);
+}
+
+// Modo DJ: filter = filtro de DJ (−1 passa-baixas todo, 0 desligado, +1 passa-altas todo); rep = tamanho do beat
+// repeat (4, 8, 16, 32 = 1/4 a 1/32); pads = [{ k: instrumento ou null (o do mesmo lugar na mesa), key: tecla }].
+export const PAD_KEYS = ['q', 'w', 'e', 'r', 'a', 's', 'd', 'f'];
+export function setDj(key, v) {
+  if (key === 'filter') v = Math.max(-1, Math.min(1, +v));
+  if (key === 'rep' && !['4', '8', '16', '32'].includes(String(v))) return;
+  state.dj[key] = key === 'rep' ? String(v) : v;
+  emit('dj', key);
+}
+
+// Macro Slowed + Reverb: num clique, o disco mais lento (andamento e tom descem juntos, como no Slowed) e o reverb
+// trocado por um salão de cauda longa, bem presente e com o pré-delay de uma semicolcheia. Desligar volta tudo ao
+// que estava antes. Mexer à mão no Reverb ou num modo de velocidade sai do macro (fica o que você escolheu).
+const MACRO = { speed: 'slowed', reverb: true, hall: true, rvMix: 0.72, rvPre: '16' };
+let macroBefore = null;
+export const macroOn = () => state.fx.hall && state.fx.reverb && state.fx.speed === 'slowed'; // o dry/wet pode mudar
+export function setMacro(on) {
+  const f = state.fx;
+  if (on) {
+    if (!macroOn()) macroBefore = Object.fromEntries(Object.keys(MACRO).map(k => [k, f[k]]));
+    Object.assign(f, MACRO);
+  } else {
+    Object.assign(f, macroBefore || { speed: '', reverb: false, hall: false });
+    f.hall = false;
+    macroBefore = null;
+  }
+  emit('fx');
+  emit('fxp', 'macro');
 }
 
 export const stepDur = () => 60 / (state.bpm * speedRate()) / 4; // duração de uma semicolcheia em segundos
@@ -61,7 +107,7 @@ function fresh(i) {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
     mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
     low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, art: {}, rate: {},
-    vol: {}, mute: {}, kit: {}, pan: {}, solo: {}, intro: 0,
+    vol: {}, mute: {}, kit: {}, pan: {}, solo: {}, eq: {}, intro: 0,
     steps: s.steps || 24,
   };
 }
@@ -132,6 +178,63 @@ export function setSolo(k, on) {
 }
 // Pan: −1 = todo à esquerda, 0 = no meio, 1 = todo à direita.
 export const panOf = (k, so = song()) => so.pan?.[k] || 0;
+// EQ: passa-altas (hp: tira o grave abaixo dele) e passa-baixas (lp: tira o agudo acima dele), em Hz.
+// hp no mínimo e lp no máximo = desligado (o canal fica sem filtro nenhum).
+export const EQ_HP = [20, 8000], EQ_LP = [200, 20000];
+export const eqOf = (k, so = song()) => ({ hp: so.eq?.[k]?.hp || EQ_HP[0], lp: so.eq?.[k]?.lp || EQ_LP[1] });
+export const hasEq = (k, so = song()) => { const e = eqOf(k, so); return e.hp > EQ_HP[0] || e.lp < EQ_LP[1]; };
+export function setEq(k, patch) {
+  const e = { ...eqOf(k), ...patch }, m = (song().eq ||= {});
+  e.hp = Math.round(Math.max(EQ_HP[0], Math.min(EQ_HP[1], e.hp)));
+  e.lp = Math.round(Math.max(EQ_LP[0], Math.min(EQ_LP[1], e.lp)));
+  if (e.hp <= EQ_HP[0] && e.lp >= EQ_LP[1]) delete m[k]; else m[k] = e;
+  emit('eq', k);
+}
+// ---- dinâmica de cada canal. Compressor: abaixa o que passa do threshold (dB) na proporção ratio, com ataque e
+// soltura (s) e ganho de compensação (dB). Sidechain: o canal abaixa a cada batida do gatilho (src, outro
+// instrumento da mesa; o bumbo por padrão) e volta em rel segundos; depth = quanto abaixa (0 a 1).
+// Desligar guarda os ajustes (on: false), para religar como estava.
+export const COMP_LIM = { th: [-60, 0], ratio: [1, 20], att: [0.001, 0.2], rel: [0.02, 1], gain: [0, 18] };
+export const SC_LIM = { depth: [0, 1], rel: [0.03, 0.8] };
+const COMP_DEF = { on: false, th: -24, ratio: 4, att: 0.01, rel: 0.25, gain: 0 };
+const SC_DEF = { on: false, src: 'kick', depth: 0.6, rel: 0.2 };
+export const compOf = (k, so = song()) => ({ ...COMP_DEF, ...so.comp?.[k] });
+export const scOf = (k, so = song()) => ({ ...SC_DEF, ...so.sc?.[k] });
+const tidy = (o, lim) => { Object.entries(lim).forEach(([key, [a, b]]) => (o[key] = Math.max(a, Math.min(b, +o[key])))); return o; };
+export function setComp(k, patch) {
+  (song().comp ||= {})[k] = tidy({ ...compOf(k), ...patch }, COMP_LIM);
+  emit('dyn', k);
+}
+export function setSc(k, patch) {
+  (song().sc ||= {})[k] = tidy({ ...scOf(k), ...patch }, SC_LIM);
+  emit('dyn', k);
+}
+// Saturação (no canal ou no master, k = 'master'): mode = tape (fita), clip (soft clip) ou dist (distorção);
+// drive = quanto empurra (dB); mix = quanto do som saturado entra (o resto é o limpo); out = volume de saída (dB).
+export const SAT_KINDS = ['tape', 'clip', 'dist'];
+export const SAT_LIM = { drive: [0, 36], mix: [0, 1], out: [-18, 6] };
+const SAT_DEF = { on: false, mode: 'tape', drive: 12, mix: 1, out: 0 };
+export const satOf = (k, so = song()) => ({ ...SAT_DEF, ...so.sat?.[k] });
+export function setSat(k, patch) {
+  const o = tidy({ ...satOf(k), ...patch }, SAT_LIM);
+  if (!SAT_KINDS.includes(o.mode)) o.mode = SAT_DEF.mode;
+  (song().sat ||= {})[k] = o;
+  emit('sat', k);
+}
+// Bitcrusher (no canal ou no master): bits = degraus de volume (16 = limpo, 12 = sampler antigo, 4 = videogame);
+// rate = quantas vezes por segundo o som é amostrado (Hz); mix = quanto do som esmagado entra.
+// Os ajustes rápidos (CRUSH_PRESETS) levam a um som conhecido; mexer depois continua valendo.
+export const CRUSH_LIM = { bits: [2, 16], rate: [1000, 44100], mix: [0, 1] };
+export const CRUSH_PRESETS = { mpc: { bits: 12, rate: 40000 }, lofi: { bits: 8, rate: 12000 }, chip: { bits: 4, rate: 8000 } };
+const CRUSH_DEF = { on: false, bits: 12, rate: 26000, mix: 1 };
+export const crushOf = (k, so = song()) => ({ ...CRUSH_DEF, ...so.crush?.[k] });
+export function setCrush(k, patch) {
+  const o = tidy({ ...crushOf(k), ...patch }, CRUSH_LIM);
+  o.bits = Math.round(o.bits);
+  o.rate = Math.round(o.rate);
+  (song().crush ||= {})[k] = o;
+  emit('sat', k); // mesma seção (Textura) e mesmo religamento da saturação
+}
 export function setPan(k, v) {
   const x = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
   if (x) (song().pan ||= {})[k] = x; else delete (song().pan ||= {})[k];

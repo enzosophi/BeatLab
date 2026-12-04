@@ -1,5 +1,5 @@
 // Painel: nome do gênero, Play, controles, restaurar/limpar e atalho de teclado.
-import { state, style, on, emit, resetPattern, clearPattern, setFx, speedRate } from '../state.js';
+import { state, style, on, emit, resetPattern, clearPattern, setFx, speedRate, setFxParam, NOTE_BEATS, beatSec, setMacro, macroOn } from '../state.js';
 import { toggle } from '../audio/sequencer.js';
 import { dial } from './dials.js';
 
@@ -25,9 +25,40 @@ function syncKnobs() {
   dial($('bpm')); dial($('swing'));
 }
 
+// ---- ajustes do reverb e do delay (a janelinha "Ajustes" do console de efeitos)
+const NOTE_NAME = { 4: '1/4', 8: '1/8', '8d': '1/8 pontuado', 16: '1/16' };
+const pctOf = v => Math.round(v * 100) + '%';
+function showFxSet() {
+  const f = state.fx, box = $('fxSet');
+  box.querySelectorAll('[data-fxp]').forEach(i => {
+    const k = i.dataset.fxp, v = f[k];
+    if (document.activeElement !== i) i.value = Math.round(v * 100);
+    i.setAttribute('aria-valuetext', pctOf(v));
+    box.querySelector(`[data-fxo="${k}"]`).textContent = pctOf(v);
+  });
+  box.querySelectorAll('[data-fxc]').forEach(b => b.setAttribute('aria-pressed', String(f[b.dataset.fxc]) === b.dataset.v));
+  box.querySelectorAll('[data-fxt]').forEach(b => b.setAttribute('aria-pressed', !!f[b.dataset.fxt]));
+  const ms = Math.round(NOTE_BEATS[f.dlNote] * beatSec() * 1000);
+  $('fxMs').textContent = `${NOTE_NAME[f.dlNote]} = ${ms} ms a ${Math.round(state.bpm * speedRate())} BPM`;
+}
+function initFxSet() {
+  const box = $('fxSet');
+  box.addEventListener('input', e => { const k = e.target.dataset.fxp; if (k) setFxParam(k, e.target.value / 100); });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b?.dataset.fxc) setFxParam(b.dataset.fxc, b.dataset.v);
+    if (b?.dataset.fxt) setFxParam(b.dataset.fxt, !state.fx[b.dataset.fxt]);
+  });
+  // Fecha no Esc ou com um clique fora, como os outros painéis.
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); } });
+  document.addEventListener('pointerdown', e => { if (box.open && !box.contains(e.target)) box.open = false; });
+  ['fxp', 'tempo', 'style'].forEach(evt => on(evt, showFxSet));
+  showFxSet();
+}
+
 export function initControls() {
   $('play').addEventListener('click', toggle);
-  $('bpm').addEventListener('input', e => { state.bpm = +e.target.value; syncKnobs(); });
+  $('bpm').addEventListener('input', e => { state.bpm = +e.target.value; emit('tempo'); }); // o delay segue o andamento
   $('swing').addEventListener('input', e => { state.swing = +e.target.value; syncKnobs(); });
   on('tempo', syncKnobs); // tap tempo
   $('vol').addEventListener('input', e => {
@@ -36,17 +67,24 @@ export function initControls() {
     emit('volume');
   });
   // Efeitos: o reverb liga junto com qualquer um; os três de velocidade são um de cada vez.
-  const FX_NAME = { reverb: 'Reverb', nightcore: 'Nightcore', slowed: 'Slowed', speedup: 'Speed up' };
+  const FX_NAME = { reverb: 'Reverb', delay: 'Delay', nightcore: 'Nightcore', slowed: 'Slowed', speedup: 'Speed up' };
   document.querySelectorAll('[data-fx]').forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.fx, now = k === 'reverb' ? !state.fx.reverb : state.fx.speed !== k;
+    const k = b.dataset.fx, now = k === 'reverb' || k === 'delay' ? !state.fx[k] : state.fx.speed !== k;
     setFx(k, now);
     $('fxSay').textContent = `${FX_NAME[k]} ${now ? 'ligado' : 'desligado'}`;
   }));
   on('fx', () => {
     document.querySelectorAll('[data-fx]').forEach(b =>
-      b.setAttribute('aria-pressed', b.dataset.fx === 'reverb' ? state.fx.reverb : state.fx.speed === b.dataset.fx));
+      b.setAttribute('aria-pressed', ['reverb', 'delay'].includes(b.dataset.fx) ? state.fx[b.dataset.fx] : state.fx.speed === b.dataset.fx));
+    $('macro').setAttribute('aria-pressed', macroOn());
     syncKnobs();
+    showFxSet();
   });
+  $('macro').addEventListener('click', () => {
+    setMacro(!macroOn());
+    $('fxSay').textContent = `Slowed + Reverb ${macroOn() ? 'ligado' : 'desligado'}`;
+  });
+  initFxSet();
   $('reset').addEventListener('click', resetPattern);
   $('clear').addEventListener('click', clearPattern);
 

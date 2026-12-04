@@ -1,7 +1,9 @@
 // Cria o AudioContext uma única vez (só depois de um clique, regra dos navegadores)
 // e monta a cadeia: vozes -> canais (grave) -> efeitos (reverb, tom) -> master (volume) -> filtro -> compressor -> limitador -> saída.
 import { state, style, on } from '../state.js';
-import { buildChannels } from './channels.js';
+import { buildChannels, wireMaster, rewireAll } from './channels.js';
+import { loadCrusher } from './crusher.js';
+import { buildPerf } from './perf.js';
 import { buildFx } from './fx.js';
 
 export const A = { ctx: null, master: null, mix: null, send: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0, art: '' }; // cents/art: afinação e efeito da nota que está sendo criada
@@ -20,36 +22,48 @@ function limiter(ctx) {
   return { in: pre, out: shape };
 }
 
-export function initAudio() {
-  if (A.ctx) { A.ctx.resume(); return A; }
-  const ctx = (A.ctx = new (window.AudioContext || window.webkitAudioContext)());
-
+// A cadeia inteira num contexto (o de verdade, ou um offline para exportar): master, efeitos, modo DJ e canais.
+// Põe tudo em A; quem chama guarda o A anterior se precisar voltar a ele.
+export function buildGraph(ctx, dest) {
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -12;
   comp.ratio.value = 4;
-
-  A.filt = ctx.createBiquadFilter();
-  A.filt.type = 'lowpass';
-  A.filt.frequency.value = style().lp;
-
-  A.master = ctx.createGain();
-  A.master.gain.value = state.vol;
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.value = style().lp;
+  const master = ctx.createGain();
+  master.gain.value = state.vol;
   const lim = limiter(ctx);
-  A.master.connect(A.filt).connect(comp).connect(lim.in);
-  A.out = lim.out; // o gravador escuta aqui
-  lim.out.connect(ctx.destination);
-
+  master.connect(filt).connect(comp).connect(lim.in);
+  lim.out.connect(dest);
+  // mcomp: a saturação do master entra entre o filtro e este compressor; out: o gravador escuta aqui.
+  Object.assign(A, { ctx, filt, master, mcomp: comp, mShape: '', msat: null, mcrush: null, out: lim.out, cents: 0, art: '' });
   // Todos os canais somam no `mix` antes do volume: é onde o loop do gravador escuta e toca.
   A.mix = ctx.createGain();
-  A.send = buildFx(ctx, A.mix, A.master).send; // entrada do reverb: cada canal manda uma parte
+  A.perf = buildPerf(ctx, A.master); // modo DJ: beat repeat, tape stop e filtro, na música inteira
+  A.fx = buildFx(ctx, A.mix, A.perf.in);
+  A.send = A.fx.send; // entrada do reverb e do delay: cada canal manda uma parte
   A.ch = buildChannels(ctx, A.mix, A.send);
+  wireMaster();
+  patchDetune(ctx);
+  return A;
+}
 
-  // Afinação por instrumento: osciladores, filtros e samples criados enquanto uma voz toca já nascem com o
-  // detune dela (A.cents, posto pelo sequenciador). Assim nenhuma voz precisa saber da afinação.
+// Afinação por instrumento: osciladores, filtros e samples criados enquanto uma voz toca já nascem com o
+// detune dela (A.cents, posto pelo sequenciador). Assim nenhuma voz precisa saber da afinação.
+function patchDetune(ctx) {
   for (const m of ['createOscillator', 'createBiquadFilter', 'createBufferSource']) {
     const make = ctx[m].bind(ctx);
     ctx[m] = () => { const n = make(); if (A.cents) n.detune.value = A.cents; return n; };
   }
+}
+
+export function initAudio() {
+  if (A.rendering) return A; // exportando: A aponta para o contexto offline até acabar
+  if (A.ctx) { A.ctx.resume(); return A; }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  buildGraph(ctx, ctx.destination);
+  loadCrusher(ctx).then(ok => ok && rewireAll()); // o bitcrusher chega em segundo plano; quem já o ligou é religado
 
   // 1 segundo de ruído branco, reaproveitado por caixa e palmas.
   A.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
