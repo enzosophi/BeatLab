@@ -5,7 +5,6 @@
 import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, anySolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS } from '../state.js';
 import { rowOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
-import { isLocal } from '../audio/mine.js';
 import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { meterOn, meterOff, meterPeak, compReduction } from '../audio/channels.js';
@@ -233,8 +232,7 @@ function stripHTML(k) {
     ${kits.length > 1
       ? `<select class="kitsel" data-kit="${k}" aria-label="Kit de ${nameOf(k)}" title="De qual kit vem o som deste instrumento">
           <option value="">${general}</option>${kits.map(b => `<option value="${b.id}"${b.id === kit ? ' selected' : ''}>${b.nome}</option>`).join('')}</select>`
-      : r.mine ? (isLocal(k) ? `<span class="kitsel only" title="Arquivo seu, em sons/meus/">Seu arquivo</span>`
-        : `<span class="kitsel only" title="Gravação CC0 do Freesound">Freesound</span>`)
+      : r.mine ? `<span class="kitsel only" title="Arquivo seu, em sons/meus/">Seu arquivo</span>`
       : `<span class="kitsel only" title="Este instrumento só existe sintetizado">Sintetizado</span>`}
     <small class="knote" data-knote="${k}">${note(k)}</small>
   </div>`;

@@ -4,7 +4,7 @@ import { A, initAudio } from './context.js';
 import { bank, bankOf, song, on, emit, stepDur } from '../state.js';
 import { isMel, midiOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
-import { playMine, warmMine } from './mine.js';
+import { playMine } from './mine.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
@@ -167,4 +167,3 @@ function load(b) {
 on('bank', refresh);
 on('style', refresh); // no automático, o estilo troca o kit
 on('kit', refresh);
-on('play', playing => { if (playing) warmMine(song().mesa); }); // a primeira batida dos efeitos de voz já sai na hora
