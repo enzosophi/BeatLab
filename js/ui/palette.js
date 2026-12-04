@@ -8,6 +8,7 @@ import { KIT } from '../data/kit.js';
 import { SHELF, SUGGEST, ALIAS, shelfOf } from '../data/shelf.js';
 import { EN, nameOf, otherName, namesLang, setNamesLang } from '../data/names.js';
 import { audition } from '../audio/sequencer.js';
+import { shown } from '../audio/mine.js';
 import { armDrag } from './drag.js';
 
 const tabs = document.getElementById('groups'), box = document.getElementById('blocks');
@@ -22,12 +23,12 @@ const words = Object.fromEntries(ROWS.map(r => [r.k, plain([r.n, EN[r.k] || '', 
 // O que o estilo já traz (na ordem da mesa) e o que vale a pena experimentar com ele.
 function suggested() {
   const s = style(), own = ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k);
-  return { own, more: (SUGGEST[s.id] || []).filter(k => !own.includes(k) && rowOf(k)) };
+  return { own, more: (SUGGEST[s.id] || []).filter(k => !own.includes(k) && rowOf(k) && shown(k)) };
 }
 
 function found(text) {
   const need = plain(text).split(/\s+/).filter(Boolean);
-  return ROWS.filter(r => need.every(w => words[r.k].includes(w))).map(r => r.k);
+  return ROWS.filter(r => shown(r.k) && need.every(w => words[r.k].includes(w))).map(r => r.k);
 }
 
 const block = k => {
@@ -63,7 +64,7 @@ function render() {
     const { own, more } = suggested();
     box.innerHTML = section(`Já vêm no ${style().nome}`, own) + section('Combinam também', more);
   } else {
-    box.innerHTML = ROWS.filter(SHELF.find(t => t.id === group).has).map(r => block(r.k)).join('');
+    box.innerHTML = ROWS.filter(r => shown(r.k) && SHELF.find(t => t.id === group).has(r)).map(r => block(r.k)).join('');
   }
   rest();
 }

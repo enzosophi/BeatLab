@@ -33,8 +33,8 @@ export const SUGGEST = {
   eletropop: ['snare', 'lead', 'supersaw', 'synthbass', 'riser', 'whitenoise'],
   lofi: ['rim', 'shaker', 'guitar', 'vibes', 'pad', 'flute'],
   jazzhop: ['ride', 'rim', 'vibes', 'flute', 'guitar', 'pad'],
-  hardstyle: ['lead', 'riser', 'whitenoise', 'vox', 'ch'],
-  jumpstyle: ['oh', 'supersaw', 'synthpad', 'riser', 'whitenoise', 'sidechain'],
+  hardstyle: ['lead', 'laugh', 'bellshot', 'riser', 'whitenoise', 'vox', 'ch'],
+  jumpstyle: ['laugh', 'boing', 'superjump', 'boingeco', 'oh', 'supersaw', 'synthpad', 'riser', 'whitenoise', 'sidechain'],
   darksynth: ['clap', 'synthbass', 'lead', 'sologtr', 'oh', 'riser', 'whitenoise'],
 };
 
@@ -76,6 +76,11 @@ export const ALIAS = {
   hypnolead: 'lead hipnotico pluck arpejo darksynth',
   scratch: 'scratch dj disco vinil',
   vox: 'voz vocal vox ei grito chant',
+  laugh: 'risada laugh gargalhada ha ha haha jumpstyle hardstyle vocal fx',
+  boing: 'boing mola spring pulo jump efeito engracado vocal fx',
+  boingeco: 'boing eco delay delayed mola pulo jump vocal fx',
+  superjump: 'superjump super jump pulo grito jumpstyle vocal fx',
+  bellshot: 'sino bell shot hardtekk tekk impacto',
   crackle: 'chiado vinil vinyl crackle poeira lofi',
   riser: 'subida riser uplifter build up drop',
   snareroll: 'snare roll caixa rufo build up drop',

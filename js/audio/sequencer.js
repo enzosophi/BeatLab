@@ -15,6 +15,13 @@ let playing = false, cur = 0, tick = 0, nextT = 0, timer = null, queue = [], war
 export const isPlaying = () => playing;
 // Próxima divisão da batida a partir de t (em passos: 4 = um tempo, 0,5 = meia semicolcheia), sem o swing.
 // Parado devolve null. O modo DJ usa para o beat repeat começar junto com uma batida.
+// Beat repeat (Modo DJ): enquanto a repetição toca, o sequenciador fica calado de `muteFrom` até `muteTo` (os passos
+// continuam andando, então a música volta no tempo certo). Só o sequenciador cala: os pads tocados por cima soam.
+let muteFrom = Infinity, muteTo = Infinity;
+export function silence(from = Infinity, to = Infinity) { muteFrom = from; muteTo = to; }
+// Hora do próximo passo que ainda não foi agendado (o que vem antes já está marcado no áudio). Parado: null.
+export const schedEnd = () => (playing ? nextT : null);
+
 export function gridAfter(t, every) {
   if (!playing) return null;
   const sd = stepDur(), k = Math.ceil(((t - nextT) / sd + tick) / every - 1e-6) * every;
@@ -174,7 +181,8 @@ function step1() {
   // Swing: as semicolcheias do contratempo (passos pares na tela) atrasam uma fração do passo, de 0 a 75%.
   const sd = stepDur(), swingDelay = cur % 2 ? (Math.min(75, state.swing) / 100) * sd : 0;
   const t = nextT + swingDelay;
-  ROWS.forEach(({ k }) => {
+  if (nextT >= muteFrom - 1e-6 && nextT < muteTo - 1e-6) ROWS.forEach(({ k }) => drop(k, t)); // calado pelo Repeat
+  else ROWS.forEach(({ k }) => {
     const r = onMesa(k) ? rateOf(k) : 1, hold = onMesa(k) && r === 1 && autoOf(k) === 'hold';
     if (!hold) drop(k, t);
     if (!onMesa(k)) return;
@@ -249,6 +257,7 @@ export function start() {
   resetBass();
   resetKeys();
   playing = true; cur = 0; tick = 0; queue = []; held = {}; pending = null; jump = null; pos = null;
+  silence();
   // No modo arranjo o Play começa do primeiro bloco.
   if (songMode()) { pos = { i: 0, rep: 0 }; selectPart(arrOf()[0].part); }
   nextT = A.ctx.currentTime + (warm ? 0.06 : 0.25); // na primeira vez o áudio ainda está acordando
@@ -263,6 +272,7 @@ export function start() {
 export function stop() {
   playing = false;
   clearInterval(timer);
+  silence();
   const late = queue.some(q => q.part) || pending !== null; // troca de parte que a tela ainda não mostrou
   if (pending !== null) selectPart(pending, true); // parou antes da parte pedida entrar: ela fica aberta
   queue = []; pending = null; jump = null; pos = null;

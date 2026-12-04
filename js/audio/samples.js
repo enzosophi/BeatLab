@@ -4,10 +4,11 @@ import { A, initAudio } from './context.js';
 import { bank, bankOf, song, on, emit, stepDur } from '../state.js';
 import { isMel, midiOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
+import { playMine } from './mine.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
-const PEAK = { kick: 0.75, snare: 0.6, clap: 0.28, ch: 0.12, oh: 0.12, cow: 0.5, tom: 0.5, vox: 0.4, lead: 0.3, rbass: 0.5 };
+const PEAK = { kick: 0.75, snare: 0.6, clap: 0.28, ch: 0.12, oh: 0.12, cow: 0.5, tom: 0.5, vox: 0.4, lead: 0.3, rbass: 0.5, crackle: 0.3 };
 
 const loaded = {};  // id do banco -> { linha: { buf, gain } }
 const pending = {}; // id do banco -> Promise em andamento
@@ -69,7 +70,7 @@ async function loadBank(b) {
       const buf = await loadSample(b.f[row]), peak = peakOf(buf);
       rows[row] = {
         buf, gain: (PEAK[row] || 0.4) / peak * (b.vol?.[row] || 1), off: onsetOf(buf, peak), cut: b.cut?.[row],
-        note: b.note?.[row], end: b.end?.includes(row),
+        note: b.note?.[row], end: b.end?.includes(row), loop: b.loop?.includes(row),
       };
     } catch (e) {
       error = e;
@@ -87,6 +88,22 @@ function choke(t) {
   openHat = null;
 }
 
+// Textura (chiado de vinil): uma por vez, a nova corta a anterior com um cruzamento curto.
+const texture = {};
+function playTexture(row, smp, n, g, cut, t, len) {
+  const dur = len || stepDur() * 4, G = g.gain, lv = G.value, room = smp.buf.duration - smp.off;
+  n.loop = true;
+  n.loopStart = smp.off;
+  n.start(t, smp.off + Math.random() * Math.max(0, room - 0.5));
+  n.stop(t + dur + 0.2);
+  G.setValueAtTime(0, t);
+  G.linearRampToValueAtTime(lv, t + 0.02);
+  G.setValueAtTime(lv, t + dur);
+  G.linearRampToValueAtTime(0, t + dur + 0.15);
+  texture[row]?.setTargetAtTime(0, t, 0.01);
+  texture[row] = cut.gain;
+}
+
 // Nota que o sample deve tocar: o bumbo vai para a frequência do estilo (kp, em Hz) e os instrumentos de nota
 // seguem a melodia. Sem `note` no banco, toca como foi gravado.
 function wantNote(row, smp, s, v) {
@@ -97,6 +114,7 @@ function wantNote(row, smp, s, v) {
 
 // Nas linhas de nota, `v` é a nota (semitons) e `len` a duração de uma nota segurada; nas outras, `v` é a força.
 export function playSample(row, t, s, v = 1, len) {
+  if (playMine(row, t, v)) return true; // sons de arquivo seus (sons/meus/)
   const smp = loaded[bankOf(row).id]?.[row];
   if (!smp) return false;
   const isHat = row === 'ch' || row === 'oh', mel = isMel(row);
@@ -107,6 +125,7 @@ export function playSample(row, t, s, v = 1, len) {
   const want = wantNote(row, smp, s, v), rate = want == null ? 1 : 2 ** ((want - smp.note) / 12);
   n.playbackRate.value = rate;
   n.connect(g).connect(cut).connect(A.ch[row].in);
+  if (smp.loop) { playTexture(row, smp, n, g, cut, t, len); return true; }
   const dur = len || (mel ? smp.cut || stepDur() * 2 : smp.cut);
   if (smp.end) { // só o final do sample, terminando junto com a nota
     n.start(t, Math.max(smp.off, smp.buf.duration - dur * rate));

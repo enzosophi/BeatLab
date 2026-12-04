@@ -232,6 +232,7 @@ function stripHTML(k) {
     ${kits.length > 1
       ? `<select class="kitsel" data-kit="${k}" aria-label="Kit de ${nameOf(k)}" title="De qual kit vem o som deste instrumento">
           <option value="">${general}</option>${kits.map(b => `<option value="${b.id}"${b.id === kit ? ' selected' : ''}>${b.nome}</option>`).join('')}</select>`
+      : r.mine ? `<span class="kitsel only" title="Arquivo seu, em sons/meus/">Seu arquivo</span>`
       : `<span class="kitsel only" title="Este instrumento só existe sintetizado">Sintetizado</span>`}
     <small class="knote" data-knote="${k}">${note(k)}</small>
   </div>`;

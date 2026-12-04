@@ -48,7 +48,7 @@ const CATS = [
     ['Nightcore, Slowed e Speed up', 'Mudam velocidade e afinação juntas, como um disco girando mais rápido ou mais devagar. Um de cada vez.'],
     ['Slowed + Reverb', 'Liga de uma vez o Slowed e um reverb de salão longo e presente. Clique de novo para voltar ao que estava.'],
     ['Filtro DJ', 'Para a esquerda abafa (tira o agudo), para a direita tira o grave. No meio fica desligado.'],
-    ['Repeat e Tape stop', 'Segure Repeat para repetir o último pedaço da batida (1/4 a 1/32). Segure Tape stop para a música desacelerar até parar, como um toca-discos desligado.'],
+    ['Repeat e Tape stop', 'Um clique no Repeat liga e outro desliga: o último pedaço da batida (1/4 a 1/32) fica repetindo e os pads continuam tocando por cima. Segurando, ele vale só enquanto segura. Segure Tape stop para a música desacelerar até parar, como um toca-discos desligado.'],
     ['Pads', 'O Modo DJ mostra 8 pads que tocam instrumentos pelas teclas <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>. Troque o som na lista de cada pad e a tecla em Mapear teclas.'],
   ] },
   { id: 'beat', n: 'Dicas de beat', tips: [
@@ -68,7 +68,7 @@ const CATS = [
     ['<kbd>←</kbd> <kbd>→</kbd>', 'No teclado de notas, anda entre os passos.'],
     ['<kbd>Esc</kbd>', 'Fecha painéis, o teclado e estas dicas.'],
     ['<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>', 'Pads do Modo DJ.'],
-    ['<kbd>J</kbd> e <kbd>K</kbd>', 'Segurar: Repeat e Tape stop.'],
+    ['<kbd>J</kbd> e <kbd>K</kbd>', 'J liga e desliga o Repeat (segurando, só enquanto segura); segure K para o Tape stop.'],
     ['No café', '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou setas andam, <kbd>Shift</kbd> corre e <kbd>C</kbd> troca a câmera.'],
   ] },
 ];

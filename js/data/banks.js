@@ -6,6 +6,8 @@
 //   note nota MIDI em que o sample foi gravado: o bumbo é afinado no tom do estilo e os instrumentos
 //        de nota tocam a melodia (os outros sons não mudam de afinação)
 //   end  linhas em que o fim do sample cai no fim da nota (baixo reverso: o som cresce até a batida)
+//   loop linhas em que o sample é uma textura: começa num ponto qualquer, repete enquanto a nota dura
+//        (num passo só, até 4 passos depois) e a batida seguinte corta a anterior
 // Linhas que faltarem em `f` continuam sintetizadas. O 808 baixo é sempre sintetizado (afinação e glide).
 // Atenção: as maiúsculas no caminho importam ('TR-808', não 'tr-808').
 const gh = repo => [`https://cdn.jsdelivr.net/gh/${repo.replace('#', '@')}/`, `https://raw.githubusercontent.com/${repo.replace('#', '/')}/`];
@@ -29,6 +31,9 @@ const FS = 'https://cdn.freesound.org/previews/';
 const fs = id => [[FS + id + '-hq.ogg', FS + id + '-hq.mp3']];
 
 const LIVE_VOL = { kick: 1.8, snare: 1.6, clap: 1.4, ch: 1.4, oh: 1.2 }; // bateria gravada é curta e soa mais baixa
+const HCLAP = fs('353/353320_1603602'); // palmas distorcidas de hardstyle (gunnbladez)
+// Kit de hardstyle com outro bumbo: `note` é a nota medida na cauda; o bumbo é afinado no tom do estilo.
+const hardKick = (id, nome, sound, note) => ({ id, nome, note: { kick: note }, cut: { kick: 0.42, clap: 0.4 }, f: { kick: fs(sound), clap: HCLAP } });
 
 export const BANKS = [
   { id: 'synth', nome: 'Sintetizado' },
@@ -47,8 +52,10 @@ export const BANKS = [
   },
   {
     // Bumbo do microfone "mid": redondo e limpo. O do microfone lo-fi tinha ruído de médios e chiado na cauda.
-    id: 'lofi', nome: 'Lo-fi macio', vol: { ...LIVE_VOL, kick: 1.3 }, cut: { kick: 0.4, snare: 0.35, ch: 0.16, oh: 0.45 },
+    // O chiado é um vinil de verdade (CrushedLoops, "Crackles"), tocado como textura contínua.
+    id: 'lofi', nome: 'Lo-fi macio', vol: { ...LIVE_VOL, kick: 1.3 }, cut: { kick: 0.4, snare: 0.35, ch: 0.16, oh: 0.45 }, loop: ['crackle'],
     f: {
+      crackle: fs('626/626406_13483597'),
       ...live({
         kick: 'mid/kick/mid_kick_snoff_vl3_rr1.flac', snare: 'lofi/snare/lofi_snare_muted_vl9.flac',
         ch: 'lofi/hh/lofi_hh_closed_vl2_rr1.flac', oh: 'lofi/hh/lofi_hh_half_vl2_rr1.flac', cow: cowbell,
@@ -83,8 +90,14 @@ export const BANKS = [
     // Bumbo de hardstyle de verdade (harddancewarrior, "Hardstyle Kick 249"): a cauda distorcida soa em Fá e é
     // afinada no tom do estilo. Palmas distorcidas (gunnbladez).
     id: 'hardraw', nome: 'Hardstyle', note: { kick: 28.9 }, cut: { kick: 0.42, clap: 0.4 },
-    f: { kick: fs('415/415871_8216985'), clap: fs('353/353320_1603602') },
+    f: { kick: fs('415/415871_8216985'), clap: HCLAP },
   },
+  // Mais bumbos de hardstyle, todos CC0, do mais leve para o mais pesado de baixar. Também dá para usar só o bumbo
+  // de um deles em qualquer estilo, escolhendo o kit do Bumbo no Mixer.
+  hardKick('hardc', 'Hardstyle Dó', '275/275658_3507829', 36), // SchwartzerKrieger, "ProfessionalHardstyleKick C": distorcido, em Dó
+  hardKick('hardf', 'Hardstyle Fá', '561/561154_12517458', 28.9), // Sorinious_Genious, "Kick30_F_150Bpm": feito para 150 BPM
+  hardKick('hardla', 'Hardstyle Lá', '240/240194_2205610', 32.9), // klimaxtheshuffler, "HARDSTYLE KICK": clássico, em Lá
+  hardKick('rawstyle', 'Rawstyle', '369/369488_4381507', 29), // smileybeat, "Rawstylekick F": mais sujo e rasgado
   {
     // Jumpstyle dos anos 2000: bumbo de jump (smokum, "JUMP-038"), baixo reverso (zgump), stab de rave de um
     // Roland JX-3P no lead (modularsamples, acorde de Dó), palmas e chimbal aberto de 909 (ani_music, GRD-music-).

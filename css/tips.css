@@ -39,3 +39,11 @@
   .tipsfab{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.tipbox{animation:none}.tipsfab.new::after{animation:none}}
+
+/* Nomes PT/EN: fora da mesa, num botão que acompanha a tela, em cima do Dicas */
+.langfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 56px);z-index:8;
+  display:flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:color-mix(in oklab,var(--deck),transparent 10%);
+  backdrop-filter:blur(6px);border:1px solid color-mix(in oklab,var(--edge),transparent 30%);box-shadow:0 6px 18px #0007;font:600 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.langfab .chip{min-height:30px;padding:0 9px;font-size:12.5px;border-radius:999px}
+body:has(#tips:not([hidden])) .langfab{visibility:hidden}
+@media(max-width:600px){.langfab{right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 54px)}.langfab > span{display:none}.langfab{padding-left:4px}}

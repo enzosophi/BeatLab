@@ -9,6 +9,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const bars = n => { const b = n / 16; return `${Number.isInteger(b) ? b : b.toFixed(1).replace('.', ',')} ${b === 1 ? 'compasso' : 'compassos'}`; };
 const clock = secs => `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`;
 let armedDel = null; // apagar pede um segundo clique
+// Recolhida, a caixa mostra só a linha das abas das partes (a seta abre de novo). Fica guardado no navegador.
+const FOLD = 'beatlab.partsFold';
+let folded = (() => { try { return localStorage.getItem(FOLD) === '1'; } catch { return false; } })();
 
 function say(msg) {
   const o = box.querySelector('.psay');
@@ -41,10 +44,11 @@ function blockHTML(b, j, a) {
 function render() {
   const so = song(), ps = partsOf(so), cur = curPart(so), a = arrOf(so), sm = songMode(so);
   const total = a.reduce((s, b) => s + blockSteps(b, so), 0);
-  const f = document.activeElement, keep = box.contains(f) && [...f.attributes].find(x => /^data-(part|pnew|pdel|mode|bt|bm|bx|bjump|badd|pname)$/.test(x.name));
+  const f = document.activeElement, keep = box.contains(f) && [...f.attributes].find(x => /^data-(part|pnew|pdel|mode|bt|bm|bx|bjump|badd|pname|pfold)$/.test(x.name));
   const keepD = f?.dataset?.d;
   box.innerHTML = `
     <div class="prow">
+      <button class="pfold" data-pfold aria-expanded="${!folded}" aria-label="${folded ? 'Abrir' : 'Recolher'} as partes e o arranjo" title="${folded ? 'Abrir' : 'Recolher'} as partes e o arranjo"></button>
       <b class="plab" id="partsLab">Partes</b>
       <div class="partabs" role="group" aria-labelledby="partsLab">${tabsHTML()}</div>
       <span class="pacts">
@@ -91,6 +95,12 @@ function onClick(e) {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   const d = +b.dataset.d;
+  if (b.dataset.pfold !== undefined) {
+    folded = !folded;
+    try { localStorage.setItem(FOLD, folded ? '1' : '0'); } catch { /* sem armazenamento */ }
+    box.classList.toggle('fold', folded);
+    return render();
+  }
   if (b.dataset.part !== undefined) {
     const i = +b.dataset.part;
     cuePart(i);
@@ -118,6 +128,7 @@ function onClick(e) {
 }
 
 export function initParts() {
+  box.classList.toggle('fold', folded);
   box.addEventListener('click', onClick);
   box.addEventListener('change', e => {
     if (e.target.dataset.badd !== undefined && e.target.value !== '') {

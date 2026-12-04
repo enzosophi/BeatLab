@@ -160,10 +160,10 @@
         </div>
         <div class="console djc" role="group" aria-label="Modo DJ">
           <b aria-hidden="true">DJ</b>
-          <button class="btn fxb" id="djOn" aria-pressed="false" title="Mostra os pads e liga as teclas: letras tocam os pads, J segura o Repeat e K o Tape stop">Modo DJ</button>
+          <button class="btn fxb" id="djOn" aria-pressed="false" title="Mostra os pads e liga as teclas: letras tocam os pads, J liga e desliga o Repeat e K segura o Tape stop">Modo DJ</button>
           <label class="djf" title="Filtro de DJ: para a esquerda abafa (passa-baixas), para a direita tira o grave (passa-altas). Duplo clique volta ao meio.">
             <span>Filtro</span><input type="range" id="djFilter" min="-100" max="100" step="1" value="0" aria-label="Filtro de DJ"><output id="djFo">desl.</output></label>
-          <button class="btn fxb hold" id="djRep" aria-pressed="false" title="Segure: repete o último pedaço da batida (beat repeat). Tecla J no Modo DJ.">Repeat <kbd>J</kbd></button>
+          <button class="btn fxb hold" id="djRep" aria-pressed="false" title="Clique para ligar e de novo para desligar: repete o último pedaço da batida (beat repeat), e os pads continuam tocando por cima. Segurando, vale só enquanto segura. Tecla J no Modo DJ.">Repeat <kbd>J</kbd></button>
           <span class="smodes" role="group" aria-label="Tamanho do Repeat">
             <button class="chip smode" data-rep="4" title="Repete um tempo inteiro">1/4</button>
             <button class="chip smode" data-rep="8" title="Repete meio tempo">1/8</button>
@@ -180,10 +180,8 @@
       <div class="takes" id="takes" hidden></div>
       <div class="palette">
         <div class="palhead">
+          <button class="pfold" id="palFold" aria-expanded="true" aria-controls="groups blocks" aria-label="Recolher ou abrir a prateleira de instrumentos" title="Recolher ou abrir a prateleira"></button>
           <h2 id="palLab">Instrumentos</h2>
-          <div class="plang" id="palLang" role="group" aria-label="Idioma dos nomes dos instrumentos" title="Nomes dos instrumentos em português ou em inglês">
-            <span aria-hidden="true">Nomes</span><button class="chip" data-lang="pt" aria-pressed="true">PT</button><button class="chip" data-lang="en" aria-pressed="false" lang="en">EN</button>
-          </div>
           <input type="search" id="palQ" class="psearch" placeholder="Buscar: piano, hi-hat, baixo…" autocomplete="off" spellcheck="false" aria-label="Buscar instrumento por nome ou apelido">
         </div>
         <div class="set ptabs" id="groups" role="group" aria-label="Grupos de instrumentos"></div>
@@ -310,6 +308,9 @@
 </footer>
 
 <p class="wmark"><span class="wname">Beat Lab · por</span> <a href="https://github.com/enzosophi" target="_blank" rel="noopener" title="GitHub de enzosophi"><span class="wico" aria-hidden="true">&lt;/&gt;</span>enzosophi</a> <a href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener" title="LinkedIn"><span class="wico" aria-hidden="true">in</span><span class="wlong">LinkedIn</span></a> <button class="wcred" data-credits>Créditos</button></p>
+<div class="langfab" id="palLang" role="group" aria-label="Idioma dos nomes dos instrumentos" title="Nomes dos instrumentos em português ou em inglês">
+  <span aria-hidden="true">Nomes</span><button class="chip" data-lang="pt" aria-pressed="true">PT</button><button class="chip" data-lang="en" aria-pressed="false" lang="en">EN</button>
+</div>
 <button class="tipsfab" id="tipsOpen" aria-expanded="false" aria-controls="tips"><i aria-hidden="true">?</i>Dicas</button>
 <aside class="tipbox" id="tips" role="dialog" aria-labelledby="tipsTitle" hidden>
   <div class="tipshead"><h2 id="tipsTitle">Dicas</h2><button class="tipsx" id="tipsClose" aria-label="Fechar as dicas">×</button></div>
@@ -357,6 +358,7 @@
         <li><b><a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a></b> <span>Versilian Studios · CC0</span><small>Instrumentos acústicos.</small></li>
         <li><b><a href="https://github.com/smpldsnds/drum-machines" target="_blank" rel="noopener">Drum Machines</a></b> <span>Coleção smpldsnds · domínio público</span><small>Baterias eletrônicas clássicas (TR-808, LM-2, RZ-1…).</small></li>
         <li><b><a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a></b> <span>Sons CC0 de harddancewarrior, gunnbladez, smokum, zgump, modularsamples, ani_music, GRD-music-, HenryRichard, jannevse, CAT-FOX_ALEX, aulix24 e metrostock99</span><small>Kits Hardstyle, Jump 2000, Synthwave 80 e Drift phonk.</small></li>
+        <li><b><a href="https://freesound.org" target="_blank" rel="noopener">Freesound: bumbos e vinil</a></b> <span><a href="https://freesound.org/s/275658/" target="_blank" rel="noopener">ProfessionalHardstyleKick C</a> de SchwartzerKrieger, <a href="https://freesound.org/s/561154/" target="_blank" rel="noopener">Kick30_F_150Bpm</a> de Sorinious_Genious, <a href="https://freesound.org/s/240194/" target="_blank" rel="noopener">HARDSTYLE KICK</a> de klimaxtheshuffler, <a href="https://freesound.org/s/369488/" target="_blank" rel="noopener">Rawstylekick F</a> de smileybeat e <a href="https://freesound.org/s/626406/" target="_blank" rel="noopener">Crackles</a> de CrushedLoops · CC0</span><small>Kits Hardstyle Dó, Hardstyle Fá, Hardstyle Lá e Rawstyle, e o chiado de vinil do Lo-fi macio.</small></li>
       </ul>
     </section>
     <section class="csec">

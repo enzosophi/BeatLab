@@ -4,7 +4,7 @@
 import { state, song, on, setDj, PAD_KEYS } from '../state.js';
 import { initAudio } from '../audio/context.js';
 import { audition } from '../audio/sequencer.js';
-import { repeatOn, repeatOff, tapeOn, tapeOff, lpHz, hpHz, DJ_DEAD } from '../audio/perf.js';
+import { repeatOn, repeatOff, repeating, tapeOn, tapeOff, lpHz, hpHz, DJ_DEAD } from '../audio/perf.js';
 import { nameOf } from '../data/names.js';
 
 const $ = id => document.getElementById(id);
@@ -26,7 +26,7 @@ function renderPads() {
   const mesa = song().mesa.filter(k => k !== 'sidechain');
   box.innerHTML = `<div class="padhd"><b>Pads</b>
       <button class="chip dtog" id="padMap" aria-pressed="${mapping}" title="Trocar a tecla de um pad: clique no pad e aperte a tecla nova">Mapear teclas</button>
-      <small id="padSay">${mapping ? (waiting >= 0 ? `Aperte a tecla nova do pad ${waiting + 1} (Esc cancela)` : 'Clique no pad que vai mudar de tecla') : `Toque nas teclas ou clique. Segure ${keyLabel(KEY_REP)} para o Repeat e ${keyLabel(KEY_TAPE)} para o Tape stop.`}</small></div>
+      <small id="padSay">${mapping ? (waiting >= 0 ? `Aperte a tecla nova do pad ${waiting + 1} (Esc cancela)` : 'Clique no pad que vai mudar de tecla') : `Toque nas teclas ou clique. ${keyLabel(KEY_REP)} liga e desliga o Repeat (segurando, vale só enquanto segura); segure ${keyLabel(KEY_TAPE)} para o Tape stop.`}</small></div>
     <div class="padgrid">${Array.from({ length: N }, (_, i) => {
       const k = padK(i), opts = [...new Set([...(k ? [k] : []), ...mesa])];
       return `<div class="djpad${waiting === i ? ' wait' : ''}">
@@ -45,16 +45,36 @@ function hit(i) {
   if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
 }
 
-// Repeat e Tape stop: valem enquanto o botão (ou a tecla) estiver segurado.
-const HOLD = { rep: [repeatOn, repeatOff, 'djRep', 'Repeat'], tape: [tapeOn, tapeOff, 'djTape', 'Tape stop'] };
-const down = new Set();
-function press(id, onNow) {
-  const [start, stop, el, name] = HOLD[id];
-  if (onNow === down.has(id)) return;
+// Repeat: um toque liga e outro desliga (fica preso, como uma chave). Segurando por mais que um instante, ele vale
+// só enquanto estiver segurado. Tape stop: só enquanto segura.
+const HOLD = { rep: 'djRep', tape: 'djTape' }, LATCH_MS = 350;
+let tapeDown = false, repDownAt = 0;
+function setRep(on) {
   initAudio();
-  if (onNow) { down.add(id); start(); } else { down.delete(id); stop(); }
-  $(el).setAttribute('aria-pressed', onNow);
-  $('djSay').textContent = `${name} ${onNow ? 'segurado' : 'solto'}`;
+  if (on) repeatOn(); else repeatOff();
+  $('djRep').setAttribute('aria-pressed', on);
+  $('djSay').textContent = `Repeat ${on ? 'ligado' : 'desligado'}`;
+}
+function press(id, isDown) {
+  if (id === 'tape') {
+    if (isDown === tapeDown) return;
+    initAudio();
+    tapeDown = isDown;
+    if (isDown) tapeOn(); else tapeOff();
+    $('djTape').setAttribute('aria-pressed', isDown);
+    $('djSay').textContent = `Tape stop ${isDown ? 'segurado' : 'solto'}`;
+    return;
+  }
+  if (isDown) {
+    if (repDownAt) return;
+    if (repeating()) return setRep(false); // estava preso: este toque desliga
+    repDownAt = performance.now();
+    setRep(true);
+  } else if (repDownAt) {
+    const held = performance.now() - repDownAt > LATCH_MS;
+    repDownAt = 0;
+    if (held) setRep(false); // segurou: era só enquanto segurava
+  }
 }
 
 function showFilter() {
@@ -81,7 +101,7 @@ export function initDj() {
   $('djFilter').addEventListener('dblclick', () => setDj('filter', 0));
   document.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('click', () => setDj('rep', b.dataset.rep)));
   Object.keys(HOLD).forEach(id => {
-    const b = $(HOLD[id][2]);
+    const b = $(HOLD[id]);
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); press(id, true); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => press(id, false)));
     b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); e.stopPropagation(); press(id, true); } });
@@ -131,6 +151,8 @@ export function initDj() {
     if (key === KEY_REP) press('rep', false);
     if (key === KEY_TAPE) press('tape', false);
   });
+
+  on('play', playing => { if (!playing && repeating()) setRep(false); }); // a música parou: a repetição também
 
   on('dj', key => {
     if (key === 'on') { $('djOn').setAttribute('aria-pressed', state.dj.on); renderPads(); }

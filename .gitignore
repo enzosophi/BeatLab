@@ -5,3 +5,6 @@ node_modules/
 # Capas de disco dos easter eggs: imagens com direitos autorais, ficam só no seu computador.
 img/capas/*
 !img/capas/LEIA.md
+# Seus sons (samples baixados com a sua conta, por exemplo do SampleFocus): ficam só no seu computador.
+sons/meus/*
+!sons/meus/LEIA.md

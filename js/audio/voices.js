@@ -10,6 +10,7 @@ import { SOLO, SOLO_RELEASE } from './voices-solo.js';
 import { SYN, SYN_RELEASE } from './voices-synth.js';
 import { SMP_VOICES, SMP_RELEASE } from './sampler.js';
 import { SYN_VOICES, SYN_RELEASE2 } from './mysynth.js';
+import { ROWS } from '../data/rows.js';
 
 // Distorção pesada do bumbo de hardstyle e jumpstyle (kx no estilo = quanto empurra): a senoide vira quase
 // quadrada e a cauda longa "ruge" afinada. Um passa-baixas tira o chiado que a distorção cria.
@@ -137,6 +138,8 @@ export const VOICES = {
   ...SYN,
   ...SMP_VOICES,
   ...SYN_VOICES,
+  // Sons de arquivo (audio/mine.js): quem toca é o samples.js; sem o arquivo, ficam mudos.
+  ...Object.fromEntries(ROWS.filter(r => r.mine).map(r => [r.k, () => {}])),
 };
 
 // Solta a nota sustentada de um instrumento no tempo t.

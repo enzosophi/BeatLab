@@ -200,9 +200,6 @@
 .palhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .palette h2{font-size:16px;margin:0}
 .psearch{flex:1 1 260px;min-width:0;min-height:40px;padding:0 12px;border-radius:4px;border:1px solid var(--edge);background:var(--cell);color:var(--paper);font:500 14px "Schibsted Grotesk",system-ui,sans-serif}
-.plang{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--soft)}
-.plang span{margin-right:2px}
-.plang .chip{min-height:34px;padding:0 9px;font-size:13px}
 .palhint i{font-style:normal;color:var(--paper);opacity:.75}
 .psearch::placeholder{color:var(--soft)}
 .psearch:focus{outline:2px solid var(--a);outline-offset:1px}
@@ -391,3 +388,13 @@
 .mstrip{border:1px dashed color-mix(in oklab,var(--a),transparent 50%)}
 .mstrip .lab{cursor:default}
 .mnote{font:600 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+
+/* Seta de recolher (Instrumentos e Partes): aponta para baixo aberta e para o lado recolhida */
+.pfold{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--edge);border-radius:50%;background:transparent;color:var(--paper);cursor:pointer}
+.pfold::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.pfold[aria-expanded=false]::before{transform:translateX(-2px) rotate(-45deg)}
+.pfold:hover{background:var(--cell)}
+.palette.fold > :not(.palhead){display:none}
+.palette.fold .psearch{display:none}
+.parts.fold .pacts,.parts.fold .arow,.parts.fold .psay{display:none}
+@media(prefers-reduced-motion:reduce){.pfold::before{transition:none}}

@@ -1,16 +1,17 @@
 // Modo DJ: efeitos de performance na música inteira, depois do reverb e do delay e antes do master.
 //   entrada ─> seco ───────────────────────────────┐
-//   entrada ─> [porta] -> eco curto <-> volta ─> repetição ─┼─> soma -> [filtro DJ: passa-baixas ou passa-altas] -> saída
+//   entrada ─> eco curto -> [porta] <-> volta ─> repetição ─┼─> soma -> [filtro DJ: passa-baixas ou passa-altas] -> saída
 //   entrada ─> atraso variável -> abafador ─> fita ───┘
 // Beat repeat (stutter): um atraso guarda sempre o último pedaço da música (1/4, 1/8, 1/16 ou 1/32 do andamento).
-// Segurando o botão, a entrada fecha e o pedaço fica dando voltas; a música continua andando por baixo, calada, e
-// volta no tempo certo ao soltar. Tocando, a repetição começa na próxima divisão da batida, para o pedaço começar
-// junto com uma batida.
+// Ligando, a repetição começa na próxima divisão da batida que o sequenciador ainda não agendou: dali em diante o
+// sequenciador fica calado (os passos continuam andando) e o pedaço fica dando voltas. O caminho seco continua
+// aberto, então os pads tocados por cima soam normalmente (e não entram na repetição). Desligando, a música volta
+// no próximo passo, no tempo certo.
 // Tape stop: o atraso vai crescendo cada vez mais rápido, o que faz o som desacelerar e afundar o tom até parar,
 // como a fita (ou o disco) perdendo a força. Soltando, a música volta na hora.
 // Tudo isso é feito com atrasos e ganhos do próprio navegador: parado, custa quase nada.
 import { state, on, beatSec } from '../state.js';
-import { gridAfter } from './sequencer.js';
+import { gridAfter, schedEnd, silence } from './sequencer.js';
 
 export const REP_BEATS = { 4: 1, 8: 0.5, 16: 0.25, 32: 0.125 };
 export const TAPE_SEC = 1.1; // quanto demora para parar
@@ -52,7 +53,8 @@ export function buildPerf(ctx, dest) {
   p.tape.delayTime.value = 0;
   p.in.connect(p.dry).connect(p.sum);
   // O primeiro pedaço sai do `rep` (atraso exato); as voltas seguintes, do laço `loop` (atraso menos o bloco extra).
-  p.in.connect(p.gate).connect(p.rep).connect(p.rsum).connect(p.repWet).connect(p.sum);
+  // A porta fica depois do eco curto: ele recebe a música sempre, então um Repeat logo depois do outro já tem o pedaço.
+  p.in.connect(p.rep).connect(p.gate).connect(p.rsum).connect(p.repWet).connect(p.sum);
   p.rsum.connect(p.loop).connect(p.fb).connect(p.rsum);
   p.in.connect(p.tape).connect(p.tapeLp).connect(p.tapeWet).connect(p.sum);
   p.out.connect(dest);
@@ -73,26 +75,44 @@ function setRepLen() {
   P.loop.delayTime.setValueAtTime(Math.max(128, L * P.ctx.sampleRate - extra) / P.ctx.sampleRate, now);
 }
 
+export const repeating = () => !!P?.repOn;
+
 export function repeatOn() {
   if (!P || P.repOn) return;
-  const now = P.ctx.currentTime, steps = REP_BEATS[state.dj.rep] * 4;
-  const t = Math.max(now, gridAfter(now + 0.01, steps) ?? now); // parado: na hora
+  const now = P.ctx.currentTime, steps = REP_BEATS[state.dj.rep] * 4, from = schedEnd();
+  // Tocando: a próxima divisão que ainda não foi agendada (o que já foi agendado toca normal). Parado: na hora.
+  const t = from === null ? now + 0.005 : Math.max(now + 0.005, gridAfter(from - 1e-4, steps));
+  const L = repLen();
   P.repOn = true;
-  P.gate.gain.setValueAtTime(0, t);   // fecha a entrada: o que já está no atraso fica dando voltas
-  P.fb.gain.setValueAtTime(1, t + repLen()); // a primeira volta começa quando o primeiro pedaço termina
-  P.dry.gain.setTargetAtTime(0, t, FADE);
+  P.repT = t;
+  if (from !== null) silence(t);
+  // De t a t+L sai do eco curto o pedaço que tocou logo antes de t; em t+L a porta fecha e o pedaço fica em volta.
   P.repWet.gain.setTargetAtTime(1, t, FADE);
+  P.gate.gain.setValueAtTime(0, t + L);
+  P.fb.gain.setValueAtTime(1, t + L);
 }
 export function repeatOff() {
   if (!P || !P.repOn) return;
-  const now = P.ctx.currentTime;
-  [P.gate.gain, P.fb.gain, P.dry.gain, P.repWet.gain].forEach(a => a.cancelScheduledValues(now));
-  P.dry.gain.setTargetAtTime(P.tapeOn ? 0 : 1, now, FADE);
-  P.repWet.gain.setTargetAtTime(0, now, FADE);
-  P.fb.gain.setValueAtTime(0, now + 0.03); // depois do fade: os restos do pedaço somem
-  P.gate.gain.setValueAtTime(1, now + 0.03);
+  const now = P.ctx.currentTime, from = schedEnd();
   P.repOn = false;
-  setTimeout(setRepLen, 60);
+  const g = [P.gate.gain, P.fb.gain, P.repWet.gain];
+  if (from === null || from <= P.repT + 1e-4) {
+    // Parado, ou soltou antes da repetição começar: desfaz na hora.
+    silence();
+    g.forEach(a => a.cancelScheduledValues(now));
+    P.repWet.gain.setTargetAtTime(0, now, FADE);
+    P.fb.gain.setValueAtTime(0, now + 0.03);
+    P.gate.gain.setValueAtTime(1, now + 0.03);
+    return void setTimeout(setRepLen, 60);
+  }
+  // A música volta no próximo passo ainda não agendado: o sequenciador toca dali em diante e a repetição sai junto.
+  const end = Math.max(now, from);
+  silence(P.repT, end);
+  g.forEach(a => a.cancelScheduledValues(end));
+  P.repWet.gain.setTargetAtTime(0, end, FADE);
+  P.fb.gain.setValueAtTime(0, end + 0.03); // depois do fade: os restos do pedaço somem
+  P.gate.gain.setValueAtTime(1, end + 0.03);
+  setTimeout(setRepLen, (end - now) * 1000 + 60);
 }
 
 export function tapeOn() {
@@ -116,7 +136,7 @@ export function tapeOff() {
   const now = P.ctx.currentTime;
   [P.tape.delayTime, P.tapeLp.frequency, P.tapeWet.gain, P.dry.gain].forEach(a => a.cancelScheduledValues(now));
   P.tapeWet.gain.setTargetAtTime(0, now, FADE * 2);
-  P.dry.gain.setTargetAtTime(P.repOn ? 0 : 1, now, FADE * 2);
+  P.dry.gain.setTargetAtTime(1, now, FADE * 2);
   P.tape.delayTime.setValueAtTime(0, now + 0.04);
   P.tapeLp.frequency.setValueAtTime(20000, now + 0.04);
   P.tapeOn = false;

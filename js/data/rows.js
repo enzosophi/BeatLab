@@ -57,6 +57,14 @@ export const ROWS = [
   { k: 'whitenoise', n: 'Ruído branco', g: 'fx', low: 600, hold: true, pump: true, hz: 1000 },
   { k: 'sidechain', n: 'Sidechain', g: 'fx', low: 120 },
 
+  // Sons de arquivo (audio/mine.js): tocam um arquivo seu de sons/meus/, que fica só no seu computador.
+  // Sem o arquivo, a linha não aparece na prateleira.
+  { k: 'laugh', n: 'Risada', g: 'fx', low: 500, mine: 'risada.wav' },
+  { k: 'boing', n: 'Boing', g: 'fx', low: 300, mine: 'boing.wav' },
+  { k: 'boingeco', n: 'Boing com eco', g: 'fx', low: 300, mine: 'boing-eco.wav' },
+  { k: 'superjump', n: 'Superjump', g: 'fx', low: 300, mine: 'superjump.wav' },
+  { k: 'bellshot', n: 'Sino hardtekk', g: 'fx', low: 600, mine: 'sino-hardtekk.wav' },
+
   // Meu synth: a pessoa monta o som (ondas, unison, glide, filtro) no painel do botão de knob (audio/mysynth.js).
   { k: 'syn1', n: 'Meu synth 1', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true, syn: true },
   { k: 'syn2', n: 'Meu synth 2', g: 'mel', low: 160, mel: 'nota', base: 24, hold: true, syn: true },
