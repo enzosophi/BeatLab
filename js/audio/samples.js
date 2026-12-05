@@ -5,7 +5,7 @@ import { bank, bankOf, song, on, emit, stepDur } from '../state.js';
 import { isMel, midiOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
 import { playMine } from './mine.js';
-import { longBuffer } from './tail.js';
+import { longBuffer, pitchOf } from './tail.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
@@ -69,6 +69,7 @@ async function loadBank(b) {
   await Promise.all(missing(b).map(async row => {
     try {
       const buf = await loadSample(b.f[row]), peak = peakOf(buf);
+      if (b.pack && row === 'kick' && b.note.kick === undefined) b.note.kick = pitchOf(buf, onsetOf(buf, peak)); // pacote importado
       rows[row] = {
         buf, gain: (PEAK[row] || 0.4) / peak * (b.vol?.[row] || 1), off: onsetOf(buf, peak), cut: b.cut?.[row],
         note: b.note?.[row], end: b.end?.includes(row), loop: b.loop?.includes(row),
@@ -149,6 +150,12 @@ export function playSample(row, t, s, v = 1, len) {
     lastKick = cut;
   }
   return true;
+}
+
+// Esquece os sons carregados de um kit (pacote importado que mudou ou saiu): o próximo uso carrega de novo.
+export function forgetBank(id) {
+  delete loaded[id];
+  delete pending[id];
 }
 
 // Nome do kit cujo sample este instrumento está tocando ('' se toca o sintetizado).

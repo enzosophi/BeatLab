@@ -5,7 +5,7 @@ import { lcdText, lcdFlag } from './lcd.js';
 
 const $ = id => document.getElementById(id);
 const lcd = $('bankLcd'), msg = $('bankMsg'), say = $('bankSay');
-const ORDER = ['auto', ...BANKS.map(b => b.id)], WIDTH = 12;
+const order = () => ['auto', ...BANKS.map(b => b.id)], WIDTH = 12; // os pacotes importados entram no fim
 const TEXT = {
   partial: 'Alguns sons não carregaram e tocam o sintetizado; troque de kit e volte para tentar de novo.',
   error: 'Não deu para carregar. Tocando o sintetizado; troque de kit e volte para tentar de novo.',
@@ -17,10 +17,11 @@ function sync() {
   lcdFlag(lcd, 'auto', auto);
   lcdFlag(lcd, 'synth', !b.f);
   lcdFlag(lcd, 'sample', !!b.f);
+  lcd.title = b.pack ? `Seu pacote: ${b.nome}. Clique ou use as setas para trocar o kit` : 'Clique ou use as setas para trocar o kit';
   say.textContent = `Sons: ${auto ? 'do estilo, ' : ''}${b.nome}`;
 }
 
-const step = d => selectBank(ORDER[(ORDER.indexOf(state.bank) + d + ORDER.length) % ORDER.length]);
+const step = d => { const o = order(); selectBank(o[(Math.max(0, o.indexOf(state.bank)) + d + o.length) % o.length]); };
 
 export function initBanks() {
   $('bankPrev').addEventListener('click', () => step(-1));

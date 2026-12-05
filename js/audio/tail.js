@@ -36,6 +36,13 @@ function loopOf(buf, off) {
   return { a: b - len, b, p };
 }
 
+// Nota (MIDI) da cauda de um sample, ou null se ela não tem nota clara. Usada para afinar o bumbo de um pacote
+// importado no tom do estilo, como os kits da web (que trazem a nota medida à mão).
+export function pitchOf(buf, off = 0) {
+  const { p } = loopOf(buf, off);
+  return p ? 69 + 12 * Math.log2(buf.sampleRate / p / 440) : null;
+}
+
 // Buffer novo: o sample até o fim do pedaço e, depois, o pedaço repetido até cobrir `need` segundos (a partir do off).
 function build(buf, off, need) {
   const sr = buf.sampleRate, { a, b } = loopOf(buf, off), L = b - a;

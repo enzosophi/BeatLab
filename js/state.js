@@ -12,7 +12,7 @@ export const emit = (evt, data) => (listeners[evt] || []).forEach(fn => fn(data)
 
 export const style = () => STYLES[state.si];
 // 'auto' segue o kit indicado pelo estilo; escolher um kit à mão vale para todos os estilos.
-export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank));
+export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank)) || BANKS[0]; // um pacote apagado volta ao Sintetizado
 // Kit de um instrumento só (mistura de kits, no Mixer): sem escolha, segue o kit geral.
 export const kitOf = (k, so = song()) => so.kit?.[k] || '';
 export const bankOf = k => BANKS.find(b => b.id === kitOf(k)) || bank();
