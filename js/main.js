@@ -18,6 +18,7 @@ import { initFolds } from './ui/fold.js';
 import { initTap } from './ui/tap.js';
 import { initParts } from './ui/parts.js';
 import { initSampler } from './ui/sampler.js';
+import { initPacks } from './ui/packs.js';
 import { initSynth } from './ui/synth.js';
 import { initAdsr } from './ui/adsr.js';
 import { initGrid } from './ui/grid.js';
@@ -45,6 +46,7 @@ initFolds();
 initTap();
 initParts();
 initSampler();
+initPacks(); // pacotes de sons importados (e os guardados no navegador)
 initSynth();
 initAdsr();
 

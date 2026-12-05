@@ -1,6 +1,6 @@
 // Percussão e efeitos sintetizados. Cada voz recebe (t, s, lvl): hora, estilo e força do passo.
 import { A } from './context.js';
-import { env, noise, osc, filter, gain, mono } from './synth.js';
+import { env, noise, osc, filter, gain, mono, stretch } from './synth.js';
 import { stepDur, on, SOFT } from '../state.js';
 
 const one = { crackle: mono(0.03), riser: mono(0.02), snareroll: mono(0.02), whitenoise: mono(0.04) };
@@ -101,7 +101,7 @@ function scratch(t, s, lvl = 1) {
   G.exponentialRampToValueAtTime(0.5 * lvl, t + 0.03);
   G.exponentialRampToValueAtTime(0.05, t + 0.105);
   G.exponentialRampToValueAtTime(0.42 * lvl, t + 0.135);
-  G.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  G.exponentialRampToValueAtTime(0.0001, t + stretch(0.24));
   f.connect(g).connect(A.ch.scratch.in);
 }
 
