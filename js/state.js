@@ -334,6 +334,11 @@ export function setLen(k, s, n) {
   const a = ((song().len ||= {})[k] ||= []);
   if (n > 0) a[s] = Math.min(MAX_STEPS, Math.round(n)); else delete a[s];
 }
+// Duração nos sons de batida (bumbo, caixa, prato...): como uma nota longa do piano roll, puxando a borda do passo
+// na mesa. O som estica a cauda até o fim da nota, ou é cortado nela. O Sidechain não toca som, então não tem.
+export const sizable = k => !isMel(k) && k !== 'sidechain';
+// Quantos passos a nota do passo s dura de fato: a duração escolhida, até o próximo passo aceso (que corta).
+export const heldLen = (k, s) => Math.min(lenAt(k, s), lengthFrom(k, s));
 export const VEL_MIN = 0.05;
 export const velAt = (k, s, so = song()) => (s >= 0 && so.vel?.[k]?.[s]) || 1;
 export function setVel(k, s, v) {

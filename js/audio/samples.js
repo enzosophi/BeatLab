@@ -5,6 +5,7 @@ import { bank, bankOf, song, on, emit, stepDur } from '../state.js';
 import { isMel, midiOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
 import { playMine } from './mine.js';
+import { longBuffer } from './tail.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
 // Pico de saída de cada linha, calibrado pelos níveis medidos do sintetizado.
@@ -121,13 +122,17 @@ export function playSample(row, t, s, v = 1, len) {
   if (isHat) choke(t);
   const g = A.ctx.createGain(), cut = A.ctx.createGain(), n = A.ctx.createBufferSource();
   g.gain.value = smp.gain * (mel ? 1 : v) * (isHat ? s.hv || 1 : 1);
-  n.buffer = smp.buf;
   const want = wantNote(row, smp, s, v), rate = want == null ? 1 : 2 ** ((want - smp.note) / 12);
+  const held = A.hold && !mel && !smp.end && !smp.loop; // som de batida com duração escolhida (puxando a borda do passo)
+  n.buffer = held ? longBuffer(smp, A.hold * rate) : smp.buf; // arquivo mais curto que a nota: a cauda repete até o fim (tail.js)
   n.playbackRate.value = rate;
   n.connect(g).connect(cut).connect(A.ch[row].in);
   if (smp.loop) { playTexture(row, smp, n, g, cut, t, len); return true; }
   const dur = len || (mel ? smp.cut || stepDur() * 2 : smp.cut);
-  if (smp.end) { // só o final do sample, terminando junto com a nota
+  if (held) { // o sample toca até o fim da nota (o portão do sequenciador corta)
+    n.start(t, smp.off);
+    n.stop(t + A.hold + 0.1);
+  } else if (smp.end) { // só o final do sample, terminando junto com a nota
     n.start(t, Math.max(smp.off, smp.buf.duration - dur * rate));
     g.gain.setTargetAtTime(0, t + dur, 0.004);
     n.stop(t + dur + 0.05);

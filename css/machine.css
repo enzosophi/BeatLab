@@ -411,3 +411,8 @@
 .palette.fold .psearch{display:none}
 .parts.fold .pacts,.parts.fold .arow,.parts.fold .psay{display:none}
 @media(prefers-reduced-motion:reduce){.pfold::before{transition:none}}
+/* Duração dos sons de batida: a borda direita do passo aceso puxa (como esticar uma nota no piano roll) */
+.st.sz{position:relative}
+.st.sz::before{content:"";position:absolute;top:8px;bottom:8px;right:2px;width:3px;border-radius:2px;background:color-mix(in oklab,var(--ink) 35%,transparent);opacity:0;transition:opacity .12s}
+.st.sz:hover::before,.st.sz.long::before{opacity:1}
+.sizing,.sizing .st{cursor:ew-resize}
