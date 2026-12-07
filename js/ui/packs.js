@@ -90,7 +90,7 @@ async function take(name, read) {
     find = '';
     selectBank(p.id);
     const inKit = Object.keys(p.kit).length;
-    say(`"${p.nome}": ${p.files.length} sons, ${inKit} no kit${inKit ? ' (já em uso no visor SONS)' : ''}.`);
+    say(`"${p.nome}": ${p.files.length} sons, ${inKit} no kit${inKit ? ' (já em uso no visor SONS)' : ''}. Cada som também é um instrumento na aba "${p.nome}" da prateleira.`);
     render();
   } catch (e) {
     say(`Não deu para importar: ${e.message}.`);

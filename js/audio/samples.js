@@ -5,6 +5,7 @@ import { bank, bankOf, song, on, emit, stepDur } from '../state.js';
 import { isMel, midiOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
 import { playMine } from './mine.js';
+import { playPack } from './packrows.js';
 import { longBuffer, pitchOf } from './tail.js';
 
 const TIMEOUT_MS = 6000; // por tentativa
@@ -117,6 +118,7 @@ function wantNote(row, smp, s, v) {
 // Nas linhas de nota, `v` é a nota (semitons) e `len` a duração de uma nota segurada; nas outras, `v` é a força.
 export function playSample(row, t, s, v = 1, len) {
   if (playMine(row, t, v)) return true; // sons de arquivo seus (sons/meus/)
+  if (playPack(row, t, v)) return true; // instrumentos de pacote importado
   const smp = loaded[bankOf(row).id]?.[row];
   if (!smp) return false;
   const isHat = row === 'ch' || row === 'oh', mel = isMel(row);

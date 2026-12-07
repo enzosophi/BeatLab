@@ -2,10 +2,13 @@
 // Pelo nome de cada arquivo (e da pasta onde ele está), o pacote descobre o que é cada som: bumbo, caixa, chimbal...
 // Os sons reconhecidos viram um kit, igual aos kits da web (aparece no visor SONS e no Mixer); todos os sons ficam
 // numa lista, de onde dá para mandar qualquer um para um instrumento do kit ou para um Sampler.
+// Além disso, cada som do pacote vira um instrumento próprio, separado por categoria (Bumbos, Vozes, Loops...): um
+// pacote com 10 vozes dá 10 instrumentos de voz, cada um com o nome do arquivo. A pessoa pode trocar o nome e a
+// categoria de cada um (fica guardado no navegador, junto do pacote). Eles aparecem numa aba da prateleira só deles.
 // O pacote fica guardado no navegador (IndexedDB) e volta sozinho quando a página abre de novo.
 import { BANKS } from '../data/banks.js';
-import { rowOf } from '../data/rows.js';
-import { emit, state, selectBank, dropKit } from '../state.js';
+import { rowOf, putRows, dropRows } from '../data/rows.js';
+import { emit, state, selectBank, dropKit, dropTracks } from '../state.js';
 import { forgetBank } from './samples.js';
 
 export const MAX_FILES = 1500, MAX_FILE_MB = 25, MAX_PACK_MB = 400;
@@ -47,6 +50,31 @@ const TAGS = [
   ['melodia', /\b(melod(y|ies|ia)|keys|piano|synths?|leads?|plucks?|pads?|chords?|bells?|guitars?|strings?|flutes?)\b/],
   ['fx', /\b(fx|sfx|effects?|efeitos?|transitions?)\b/],
 ];
+
+// ---- categorias dos instrumentos de pacote, na ordem em que aparecem na prateleira. `rows` e `tags` dizem quais
+// sons reconhecidos (acima) caem em cada uma; o resto vai para Outros. g = cor do bloco; low = até onde vai o grave
+// (o botão de grave do canal); send = quanto vai para o reverb; roll = aceita ×2, ×3 e ×4 num passo;
+// hz = frequência de referência da afinação, até o arquivo ser aberto e a nota dele medida (packrows.js).
+export const CATS = [
+  { id: 'kick', n: 'Bumbos', g: 'bat', low: 120, hz: 55, send: 0, roll: true, rows: ['kick'] },
+  { id: 'snare', n: 'Caixas', g: 'bat', low: 400, hz: 220, roll: true, rows: ['snare', 'rim', 'snareroll'] },
+  { id: 'clap', n: 'Palmas', g: 'bat', low: 1500, hz: 1200, roll: true, rows: ['clap'] },
+  { id: 'hat', n: 'Chimbais', g: 'bat', low: 9000, hz: 10000, send: 0.45, roll: true, rows: ['ch', 'oh'] },
+  { id: 'cym', n: 'Pratos', g: 'bat', low: 5000, hz: 5000, send: 0.6, rows: ['ride', 'crash'] },
+  { id: 'tom', n: 'Tons', g: 'bat', low: 160, hz: 190, rows: ['tom'] },
+  { id: 'perc', n: 'Percussão', g: 'perc', low: 500, hz: 500, roll: true, rows: ['cow', 'shaker', 'conga', 'clave', 'pand', 'agogo', 'cuica'] },
+  { id: 'bass', n: '808 e baixos', g: 'smp', low: 120, hz: 55, send: 0.1, tags: ['808'] },
+  { id: 'mel', n: 'Melodias', g: 'smp', low: 250, hz: 440, tags: ['melodia'] },
+  { id: 'vox', n: 'Vozes', g: 'fx', low: 700, hz: 196, rows: ['vox'] },
+  { id: 'loop', n: 'Loops', g: 'smp', low: 250, hz: 440, tags: ['loop'] },
+  { id: 'fx', n: 'Efeitos', g: 'fx', low: 900, hz: 300, rows: ['scratch', 'crackle', 'riser', 'whitenoise'], tags: ['fx'] },
+  { id: 'etc', n: 'Outros', g: 'smp', low: 300, hz: 440 },
+];
+export const catBy = id => CATS.find(c => c.id === id) || CATS[CATS.length - 1];
+const guessCat = f => (CATS.find(c => c.rows?.includes(f.row) || c.tags?.includes(f.tag)) || catBy('etc')).id;
+export const MAX_NAME = 32;
+// Sem < > & ": o nome aparece em vários lugares da tela (mesa, Mixer, prateleira).
+const cleanName = s => String(s).replace(/<[^>]*>/g, '').replace(/[<>&"]/g, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
 
 const words = s => ' ' + s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
   .replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').trim() + ' ';
@@ -173,10 +201,43 @@ function asBank(p) {
   // pack: o bumbo é afinado pela nota medida na cauda dele (samples.js), para seguir o tom do estilo.
   return { id: p.id, nome: p.nome, pack: true, f, note: {} };
 }
+// Nome e categoria que a pessoa deu a cada som: ficam à parte do pacote (localStorage), para renomear não precisar
+// regravar todos os arquivos no IndexedDB. { índice: { n, cat } }
+const NAMES = id => 'beatlab.pk.' + id;
+function namesOf(id) {
+  try { return JSON.parse(localStorage.getItem(NAMES(id))) || {}; } catch { return {}; }
+}
+export const keyOf = (id, i) => `${id}-${i}`;
+// Os instrumentos do pacote (um por arquivo).
+function rowsOf(p) {
+  const own = namesOf(p.id);
+  return p.files.map((f, i) => {
+    const c = catBy(own[i]?.cat || guessCat(f));
+    return { k: keyOf(p.id, i), n: own[i]?.n || cleanName(nameOnly(f.path)) || `Som ${i + 1}`, g: c.g, low: c.low, hz: c.hz, send: c.send, roll: c.roll,
+      pack: p.id, file: i, cat: c.id, blob: f.blob, path: f.path };
+  });
+}
 function mount(p) {
   const b = asBank(p), i = BANKS.findIndex(x => x.id === p.id);
   if (i >= 0) BANKS[i] = b; else BANKS.push(b);
   forgetBank(p.id); // os sons antigos do kit saem da memória; o próximo uso carrega os novos
+  putRows(rowsOf(p));
+}
+export const packRows = id => { const p = packOf(id); return p ? p.files.map((_, i) => rowOf(keyOf(id, i))).filter(Boolean) : []; };
+
+// Troca o nome e/ou a categoria do som i do pacote (vazio volta ao nome do arquivo e à categoria descoberta).
+export function renameSound(id, i, { n, cat } = {}) {
+  const p = packOf(id), r = rowOf(keyOf(id, i));
+  if (!p || !r) return;
+  const own = namesOf(id), cur = own[i] || {};
+  if (n !== undefined) { const x = cleanName(n); if (x) cur.n = x; else delete cur.n; }
+  if (cat !== undefined) { if (cat && CATS.some(c => c.id === cat)) cur.cat = cat; else delete cur.cat; }
+  if (Object.keys(cur).length) own[i] = cur; else delete own[i];
+  try { localStorage.setItem(NAMES(id), JSON.stringify(own)); } catch { /* sem espaço: vale até fechar a página */ }
+  const c = catBy(cur.cat || guessCat(p.files[i]));
+  Object.assign(r, { n: cur.n || cleanName(nameOnly(p.files[i].path)) || `Som ${i + 1}`, cat: c.id, g: c.g, low: c.low, hz: c.hz, send: c.send, roll: c.roll });
+  emit('packs');
+  emit('pattern'); // mesa, Mixer e prateleira mostram o nome novo
 }
 
 export async function addPack(p) {
@@ -196,6 +257,12 @@ export async function removePack(id) {
   delete urls[id];
   forgetBank(id);
   dropKit(id); // instrumentos que usavam o pacote pelo Mixer voltam ao kit geral
+  const keys = [];
+  for (let k = 0; rowOf(keyOf(id, k)); k++) keys.push(keyOf(id, k));
+  dropTracks(keys); // os instrumentos do pacote saem da mesa de todas as músicas
+  dropRows(keys);
+  try { localStorage.removeItem(NAMES(id)); } catch { /* ignora */ }
+  emit('pattern');
   if (state.bank === id) selectBank('auto'); // emite 'bank'
   else emit('bank');
   emit('packs');

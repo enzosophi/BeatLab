@@ -417,3 +417,16 @@
 .st.sz:hover::before,.st.sz.long::before{opacity:1}
 .sizing,.sizing .st{cursor:ew-resize}
 @media(pointer:coarse){.st.sz::before{opacity:.55;width:4px}} /* no dedo não tem "passar por cima": a alça fica à vista */
+/* Aba de pacote na prateleira: barra com o nome e o Renomear; no modo Renomear, cada som é um campo e uma categoria */
+.ptabs .chip.pkt i{font-style:normal;color:#6fd3ff}
+.ptabs .chip.pkt[aria-pressed=true] i{color:var(--ink)}
+.packhead{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.packhead b{font:700 14px "Schibsted Grotesk",system-ui,sans-serif;color:var(--paper)}
+.packhead small,.plabel small{color:var(--soft);font-weight:500;letter-spacing:0}
+.palette .chip.pkbtn{min-height:34px;font-size:13px;padding:0 12px}
+.palette .chip.pkbtn.on{background:var(--a);border-color:var(--a);color:var(--ink)}
+.pkedit{display:inline-flex;align-items:stretch;border-radius:4px;overflow:hidden;box-shadow:inset 4px 0 0 var(--bc);background:var(--cell)}
+.pkedit.bat{--bc:var(--a)}.pkedit.perc{--bc:var(--b)}.pkedit.fx{--bc:color-mix(in oklab,var(--a),var(--b))}.pkedit.smp{--bc:#6fd3ff}
+.pkedit input{width:16ch;min-height:40px;padding:0 8px 0 12px;border:1px solid var(--edge);border-right:0;background:transparent;color:var(--paper);font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
+.pkedit select{min-height:40px;max-width:13ch;border:1px solid var(--edge);background:var(--cell);color:var(--soft);font:500 12.5px "Schibsted Grotesk",system-ui,sans-serif}
+.pkedit input:focus,.pkedit select:focus{outline:2px solid var(--a);outline-offset:-2px}

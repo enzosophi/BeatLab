@@ -3,7 +3,8 @@
 // kit, efeitos (reverb, delay, macro), modo DJ (filtro, repeat, pads), Meu synth, Sampler e os próprios samples
 // (como WAV de 16 bits dentro do arquivo: um sample de 60 s estéreo deixa o projeto com ~14 MB).
 // Não vão: o loop gravado e o que estava tocando no microfone.
-import { state, selectStyle, selectBank, emit } from './state.js';
+import { state, selectStyle, selectBank, emit, ensureTrack } from './state.js';
+import { rowOf } from './data/rows.js';
 import { STYLES } from './data/styles/index.js';
 import { SMP_KEYS, sampleOf, setBuffer, clearSample } from './audio/sampler.js';
 import { encodeWav, decodeWav } from './audio/wav.js';
@@ -43,6 +44,14 @@ export async function openProject(text) {
   if (d.version > VERSION) throw new Error('Este projeto foi salvo numa versão mais nova do Beat Lab.');
   const s = d.state, ids = new Set(STYLES.map(x => x.id)), songs = {};
   Object.entries(isObj(s.songs) ? s.songs : {}).forEach(([id, so]) => { if (ids.has(id) && isObj(so) && isObj(so.p) && Array.isArray(so.mesa)) songs[id] = so; });
+  // Instrumento de pacote que não está neste navegador (outro computador, pacote apagado): sai da mesa.
+  let lost = 0;
+  Object.values(songs).forEach(so => {
+    const n = so.mesa.length;
+    so.mesa = so.mesa.filter(k => typeof k === 'string' && rowOf(k));
+    lost += n - so.mesa.length;
+    so.mesa.forEach(k => ensureTrack(k, so));
+  });
   // Os samples primeiro: se algum estiver estragado, nada muda.
   const bufs = {};
   for (const k of SMP_KEYS) {
@@ -59,7 +68,7 @@ export async function openProject(text) {
   if (isObj(s.dj)) {
     state.dj.filter = num(s.dj.filter, -1, 1, 0);
     if (['4', '8', '16', '32'].includes(String(s.dj.rep))) state.dj.rep = String(s.dj.rep);
-    state.dj.pads = Array.isArray(s.dj.pads) ? s.dj.pads.slice(0, 8).map(p => (isObj(p) && typeof p.k === 'string' ? { k: p.k } : {})) : [];
+    state.dj.pads = Array.isArray(s.dj.pads) ? s.dj.pads.slice(0, 8).map(p => (isObj(p) && typeof p.k === 'string' && rowOf(p.k) ? { k: p.k } : {})) : [];
   }
   state.smp = {};
   SMP_KEYS.forEach(k => (bufs[k] ? setBuffer(k, bufs[k].buf, bufs[k].name) : clearSample(k)));
@@ -77,5 +86,6 @@ export async function openProject(text) {
   ['syn1', 'syn2'].forEach(k => emit('syn', k));
   ['pattern', 'part', 'arr', 'panel'].forEach(e => emit(e));
   const n = Object.keys(bufs).length;
-  return `Projeto aberto: ${STYLES[i >= 0 ? i : 0].nome}, ${state.bpm} BPM${n ? `, ${n} sample${n > 1 ? 's' : ''}` : ''}.`;
+  const miss = lost ? ` ${lost === 1 ? '1 instrumento de pacote ficou de fora' : `${lost} instrumentos de pacote ficaram de fora`}: o pacote não está neste navegador.` : '';
+  return `Projeto aberto: ${STYLES[i >= 0 ? i : 0].nome}, ${state.bpm} BPM${n ? `, ${n} sample${n > 1 ? 's' : ''}` : ''}.${miss}`;
 }

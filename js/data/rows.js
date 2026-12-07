@@ -76,6 +76,24 @@ export const ROWS = [
 
 const BY = Object.fromEntries(ROWS.map(r => [r.k, r]));
 export const rowOf = k => BY[k];
+
+// Instrumentos de pacote: cada som de um pacote importado vira um instrumento (audio/packs.js põe e tira).
+// Ficam fora de ROWS de propósito: um pacote pode ter centenas de sons, e o que percorre ROWS (canais, músicas
+// novas, a prateleira fixa) não precisa carregar todos. A música só ganha os passos deles quando vão para a mesa.
+// Campos a mais: pack (id do pacote), file (índice do arquivo), cat (categoria), blob (o arquivo), send (reverb).
+export const PACK_ROWS = [];
+export function putRows(list) {
+  for (const r of list) {
+    const i = PACK_ROWS.findIndex(x => x.k === r.k);
+    if (i >= 0) PACK_ROWS[i] = r; else PACK_ROWS.push(r);
+    BY[r.k] = r;
+  }
+}
+export function dropRows(keys) {
+  const out = new Set(keys);
+  for (let i = PACK_ROWS.length - 1; i >= 0; i--) if (out.has(PACK_ROWS[i].k)) PACK_ROWS.splice(i, 1);
+  keys.forEach(k => delete BY[k]);
+}
 export const isMel = k => !!BY[k].mel;
 
 export const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];

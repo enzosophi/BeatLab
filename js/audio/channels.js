@@ -7,7 +7,7 @@ import { A } from './context.js';
 import { on, gainOf, panOf, song, eqOf, EQ_HP, EQ_LP, compOf, scOf, satOf, crushOf } from '../state.js';
 import { satUnit, satParams } from './saturator.js';
 import { crushUnit, crushParams, crusherReady } from './crusher.js';
-import { ROWS } from '../data/rows.js';
+import { ROWS, rowOf } from '../data/rows.js';
 
 const tanhCurve = new Float32Array(1024);
 for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; tanhCurve[i] = Math.tanh(3 * x) / Math.tanh(3); }
@@ -30,34 +30,43 @@ const SEND = {
 // Devolve { instrumento: { in, drive, low, vol, vel } }. `in` = entrada limpa; `drive` = entrada com saturação.
 // `vel` são os ganhos de entrada que a força (velocity) de cada nota do piano roll ajusta.
 // O canal do Sidechain guarda o `duck` (ele mesmo não faz som).
+// Os instrumentos de pacote (rows.js, PACK_ROWS) não entram aqui: o canal de cada um nasce na primeira vez que ele
+// toca (chan), no mesmo contexto. Um pacote de 500 sons não cria 500 canais à toa.
 export function buildChannels(ctx, dest, send) {
   velSent = {};
   const duck = ctx.createGain();
   duck.connect(dest);
-  const ch = Object.fromEntries(ROWS.map(r => {
+  const make = r => {
     const low = ctx.createBiquadFilter(), vol = ctx.createGain(), pan = ctx.createStereoPanner();
     low.type = 'lowshelf';
     low.frequency.value = r.low;
     vol.gain.value = gainOf(r.k);
     pan.pan.value = panOf(r.k);
     low.connect(vol).connect(pan).connect(r.g === 'mel' || r.pump ? duck : dest);
-    const amt = SEND[r.k] ?? 1;
+    const amt = r.send ?? SEND[r.k] ?? 1;
     if (send && amt) { const s = ctx.createGain(); s.gain.value = amt; pan.connect(s).connect(send); } // o reverb segue o pan
-    if (r.mel !== 'nota') return [r.k, { in: low, low, vol, pan, drive: r.drive ? driveInto(ctx, low) : low }];
+    if (r.mel !== 'nota') return { in: low, low, vol, pan, drive: r.drive ? driveInto(ctx, low) : low, eqShape: '' };
     const vin = ctx.createGain(), vdrive = ctx.createGain(); // a força entra antes da saturação, como tocar mais forte
     vin.connect(low);
     vdrive.connect(r.drive ? driveInto(ctx, low) : low);
-    return [r.k, { in: vin, low, vol, pan, drive: vdrive, vel: [vin.gain, vdrive.gain] }];
-  }));
+    return { in: vin, low, vol, pan, drive: vdrive, vel: [vin.gain, vdrive.gain], eqShape: '' };
+  };
+  const ch = Object.fromEntries(ROWS.map(r => [r.k, make(r)]));
   ch.sidechain.duck = duck;
-  ROWS.forEach(r => { ch[r.k].eqShape = ''; wireChain(ctx, ch[r.k], r.k); });
+  ROWS.forEach(r => wireChain(ctx, ch[r.k], r.k));
+  Object.defineProperty(ch, 'make', { value: k => { const c = make(rowOf(k)); wireChain(ctx, c, k); return c; } }); // fora do Object.keys
   return ch;
+}
+// O canal do instrumento (criado agora, se é de pacote e ainda não tocou neste contexto).
+export function chan(k) {
+  if (!A.ch) return null;
+  return A.ch[k] || (rowOf(k) ? (A.ch[k] = A.ch.make(k)) : null);
 }
 
 // Volume e mudo do Mixer (cada estilo guarda os seus).
 function applyMix(k) {
   if (!A.ch) return;
-  (k ? [k] : ROWS.map(r => r.k)).forEach(x => A.ch[x].vol.gain.setTargetAtTime(gainOf(x), A.ctx.currentTime, 0.015));
+  (k ? [k] : Object.keys(A.ch)).forEach(x => A.ch[x]?.vol.gain.setTargetAtTime(gainOf(x), A.ctx.currentTime, 0.015));
 }
 on('mix', applyMix);
 on('style', () => applyMix());
@@ -114,11 +123,11 @@ function wireChain(ctx, c, k) {
   c.eqShape = shape;
   setParams(ctx, c, k, false);
 }
-on('eq', k => { if (A.ch) wireChain(A.ctx, A.ch[k], k); });
-on('dyn', k => { if (A.ch) wireChain(A.ctx, A.ch[k], k); });
-on('sat', k => { if (k === 'master') wireMaster(); else if (A.ch) wireChain(A.ctx, A.ch[k], k); });
+on('eq', k => { if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
+on('dyn', k => { if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
+on('sat', k => { if (k === 'master') wireMaster(); else if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
 export function rewireAll() {
-  if (A.ch) ROWS.forEach(r => wireChain(A.ctx, A.ch[r.k], r.k));
+  if (A.ch) Object.keys(A.ch).forEach(k => wireChain(A.ctx, A.ch[k], k));
   wireMaster();
 }
 on('style', rewireAll);
@@ -163,7 +172,7 @@ export function duckFrom(src, t, v = 1) {
 
 function applyPan(k) {
   if (!A.ch) return;
-  (k ? [k] : ROWS.map(r => r.k)).forEach(x => A.ch[x].pan.pan.setTargetAtTime(panOf(x), A.ctx.currentTime, 0.015));
+  (k ? [k] : Object.keys(A.ch)).forEach(x => A.ch[x]?.pan.pan.setTargetAtTime(panOf(x), A.ctx.currentTime, 0.015));
 }
 on('pan', applyPan);
 on('style', () => applyPan());
@@ -181,7 +190,8 @@ function attach(node) {
 }
 export function meterOn(k) {
   if (!A.ctx || meters.has(k)) return;
-  meters.set(k, attach(k === 'master' ? A.out : A.ch[k].pan));
+  const node = k === 'master' ? A.out : chan(k)?.pan;
+  if (node) meters.set(k, attach(node));
 }
 export function meterOff(k) {
   const m = meters.get(k);
@@ -206,7 +216,7 @@ const LEAD = 0.014;
 export function lowTo(k, db, t) {
   if (sent[k] === db) return;
   sent[k] = db;
-  A.ch[k].low.gain.setTargetAtTime(db, Math.max(A.ctx.currentTime, t - LEAD), 0.005);
+  chan(k).low.gain.setTargetAtTime(db, Math.max(A.ctx.currentTime, t - LEAD), 0.005);
 }
 
 // Força da nota (0,05 a 1): o volume segue o quadrado, como na velocity MIDI (50% ≈ −12 dB). Só muda o ganho

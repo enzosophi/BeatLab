@@ -1,6 +1,6 @@
 // Estado global + um mini "event bus" para os módulos conversarem sem se importar entre si.
 import { STYLES } from './data/styles/index.js';
-import { ROWS, isMel, rowOf } from './data/rows.js';
+import { ROWS, PACK_ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 import { SYN_PRESETS, SYN_DEFAULT, SYN_LIMITS, WAVES, presetOf } from './data/synths.js';
 
@@ -146,7 +146,16 @@ export function selectBank(id) {
 }
 
 // ---- mesa: pôr, tirar e trocar a ordem dos instrumentos
+// Instrumento de pacote: a música (e cada parte dela) só ganha os passos dele quando ele vai para a mesa.
+export function ensureTrack(k, so = song()) {
+  if (!rowOf(k)) return false;
+  const off = () => new Array(MAX_STEPS).fill(isMel(k) ? null : 0);
+  so.p[k] ||= off();
+  so.parts?.forEach(x => { x.p[k] ||= (x.p === so.p ? so.p[k] : off()); });
+  return true;
+}
 export function placeTrack(k, at = song().mesa.length) {
+  if (!ensureTrack(k)) return;
   const m = song().mesa, from = m.indexOf(k);
   if (from >= 0) { m.splice(from, 1); if (from < at) at--; }
   m.splice(at, 0, k);
@@ -156,6 +165,17 @@ export function placeTrack(k, at = song().mesa.length) {
 export function removeTrack(k) {
   song().mesa = song().mesa.filter(x => x !== k);
   emit('pattern');
+}
+
+// Instrumentos que deixaram de existir (pacote apagado): saem da mesa, do solo e dos pads de todas as músicas.
+// Os passos ficam guardados na música, sem uso (abrir o pacote de novo não traz de volta: o id muda).
+export function dropTracks(keys) {
+  const out = new Set(keys);
+  for (const so of Object.values(state.songs)) {
+    so.mesa = so.mesa.filter(k => !out.has(k));
+    keys.forEach(k => { if (so.solo) delete so.solo[k]; });
+  }
+  state.dj.pads = state.dj.pads.map(p => (p?.k && out.has(p.k) ? {} : p));
 }
 
 // ---- intro: os primeiros `intro` passos tocam uma vez só, quando a música começa; depois o loop volta para o
@@ -424,7 +444,7 @@ export function newPart(copy) {
   const name = copy ? `${ps[so.cur].name} 2` : PART_NAMES.find(n => !used.has(n)) || `Parte ${partLetter(ps.length)}`;
   const part = copy
     ? structuredClone({ ...ps[so.cur], name })
-    : { name, p: Object.fromEntries(ROWS.map(r => [r.k, new Array(MAX_STEPS).fill(isMel(r.k) ? null : 0)])),
+    : { name, p: Object.fromEntries([...ROWS, ...PACK_ROWS.filter(r => so.mesa.includes(r.k))].map(r => [r.k, new Array(MAX_STEPS).fill(isMel(r.k) ? null : 0)])),
         cut: {}, low: {}, ptune: {}, art: {}, len: {}, vel: {}, steps: so.steps };
   ps.push(part);
   selectPart(ps.length - 1);

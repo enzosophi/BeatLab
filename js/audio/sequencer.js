@@ -4,9 +4,9 @@ import { A, initAudio } from './context.js';
 import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
-import { lowTo, velTo, duckFrom } from './channels.js';
+import { lowTo, velTo, duckFrom, chan } from './channels.js';
 import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
-import { ROWS, isMel, rowOf } from '../data/rows.js';
+import { ROWS, PACK_ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
 const TICK_MS = 25;     // de quanto em quanto tempo o agendador roda
@@ -93,7 +93,7 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   A.art = artAt(row, step); // bend, slide ou vibrato da Guitarra solo
   velTo(row, velAt(row, step), t); // força da nota (piano roll)
   duckFrom(row, t, isMel(row) ? velAt(row, step) : Math.min(1, v)); // sidechain dos canais que usam este como gatilho
-  const keep = A.ch[row], hit = !(rowOf(row).roll && v > 1) && !rowOf(row).hold && drumLen(row, step, sd);
+  const keep = chan(row), hit = !(rowOf(row).roll && v > 1) && !rowOf(row).hold && drumLen(row, step, sd);
   if (hit) gate(row, t, hit);
   try {
     if (rowOf(row).roll && v > 1) {
@@ -131,7 +131,7 @@ function gate(k, t, len) {
 }
 
 // Toca um som avulso (prateleira, nome da linha, clique num passo parado), com o grave do passo `s`.
-export function audition(row, v = isMel(row) ? 0 : 1, s = pattern()[row].findIndex(x => isOn(row, x))) {
+export function audition(row, v = isMel(row) ? 0 : 1, s = (pattern()[row] || []).findIndex(x => isOn(row, x))) {
   if (rendering) return;
   initAudio();
   if (!playing) lowTo(row, lowAt(row, Math.max(0, s)), A.ctx.currentTime + 0.02);
@@ -205,8 +205,9 @@ function step1() {
   // Swing: as semicolcheias do contratempo (passos pares na tela) atrasam uma fração do passo, de 0 a 75%.
   const sd = stepDur(), swingDelay = cur % 2 ? (Math.min(75, state.swing) / 100) * sd : 0;
   const t = nextT + swingDelay;
-  if (nextT >= muteFrom - 1e-6 && nextT < muteTo - 1e-6) ROWS.forEach(({ k }) => drop(k, t)); // calado pelo Repeat
-  else ROWS.forEach(({ k }) => {
+  const rows = PACK_ROWS.length ? ROWS.concat(PACK_ROWS.filter(r => onMesa(r.k))) : ROWS; // de pacote, só os da mesa
+  if (nextT >= muteFrom - 1e-6 && nextT < muteTo - 1e-6) rows.forEach(({ k }) => drop(k, t)); // calado pelo Repeat
+  else rows.forEach(({ k }) => {
     const r = onMesa(k) ? rateOf(k) : 1, hold = onMesa(k) && r === 1 && autoOf(k) === 'hold';
     if (!hold) drop(k, t);
     if (!onMesa(k)) return;

@@ -4,6 +4,7 @@ import { state, style, bankOf, on, tuneOf, setTune, rateOf, setRate, hasStepTune
 import { rowOf, midiOf } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
+import { packHz } from '../audio/packrows.js';
 
 const seq = document.getElementById('seq');
 export const isTuned = k => !!tuneOf(k) || rateOf(k) !== 1 || hasStepTune(k);
@@ -15,7 +16,7 @@ export function refHz(k) {
   if (k === 'kick') return s.kp;
   if (r.mel === 'nota') return hzOfMidi(midiOf(k, s, 0));
   if (r.mel === 'acorde') return hzOfMidi(chordsOf(s)[0].m[0]);
-  return r.hz || 0;
+  return (r.pack && packHz(k)) || r.hz || 0;
 }
 export const fmtHz = f => (f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 1 : 2).replace('.', ',') + ' kHz' : Math.round(f) + ' Hz');
 const fmtSt = c => (c > 0 ? '+' : c < 0 ? '−' : '') + (Math.abs(c) / 100).toFixed(1).replace('.', ',') + ' st';

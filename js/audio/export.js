@@ -4,12 +4,13 @@
 // O que entra: no modo arranjo, o arranjo inteiro; senão, a parte aberta repetida `loops` vezes (a intro uma vez).
 // No fim, uma cauda para o reverb e os ecos terminarem. O loop gravado e o microfone não entram.
 import { A, initAudio, buildGraph } from './context.js';
-import { state, style, songMode, arrOf, blockSteps, introOf, steps, stepDur, emit } from '../state.js';
+import { state, style, song, songMode, arrOf, blockSteps, introOf, steps, stepDur, emit } from '../state.js';
 import { renderSteps, isPlaying, stop } from './sequencer.js';
 import { loadCrusher } from './crusher.js';
 import { adoptFx } from './fx.js';
 import { adoptPerf } from './perf.js';
 import { resetVel } from './channels.js';
+import { warmPacks } from './packrows.js';
 
 export function plan(loops = 4) {
   const total = songMode() ? arrOf().reduce((n, b) => n + blockSteps(b), 0) : introOf() + loops * (steps() - introOf());
@@ -27,6 +28,7 @@ export async function renderSong(loops = 4, onProgress) {
   if (isPlaying()) stop();
   const live = { ...A }, { total, secs } = plan(loops), sr = A.ctx.sampleRate;
   try {
+    await warmPacks(song().mesa); // os sons dos pacotes precisam estar abertos antes de tocar offline
     const c = new OfflineAudioContext(2, Math.ceil(secs * sr), sr);
     await loadCrusher(c);
     A.rendering = true;

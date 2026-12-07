@@ -9,6 +9,9 @@ import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { meterOn, meterOff, meterPeak, compReduction } from '../audio/channels.js';
 import { crusherSupported } from '../audio/crusher.js';
+import { packOf } from '../audio/packs.js';
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const box = document.getElementById('mixer');
 const status = {}; // id do kit -> 'loading' | 'ready' | 'partial' | 'error'
@@ -234,6 +237,7 @@ function stripHTML(k) {
       ? `<select class="kitsel" data-kit="${k}" aria-label="Kit de ${nameOf(k)}" title="De qual kit vem o som deste instrumento">
           <option value="">${general}</option>${kits.map(b => `<option value="${b.id}"${b.id === kit ? ' selected' : ''}>${b.nome}</option>`).join('')}</select>`
       : r.mine ? `<span class="kitsel only" title="Arquivo seu, em sons/meus/">Seu arquivo</span>`
+      : r.pack ? `<span class="kitsel only" title="${esc(r.path)}">Pacote: ${esc(packOf(r.pack)?.nome || '')}</span>`
       : `<span class="kitsel only" title="Este instrumento só existe sintetizado">Sintetizado</span>`}
     <small class="knote" data-knote="${k}">${note(k)}</small>
   </div>`;
