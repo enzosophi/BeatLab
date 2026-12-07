@@ -1,6 +1,9 @@
 // Saturação do Mixer (em cada canal e no master): fita, soft clip ou distorção.
 // Caminho: entrada -> [atraso] -> seco ─┐
-//          entrada -> drive -> curva -> molhado ─┴-> tom (passa-baixas) -> saída
+//          entrada -> drive -> curva -> molhado ─┴-> tom (passa-baixas) -> grave da cabeça -> [wow] -> saída
+// Na fita, o "grave da cabeça" (head bump) reforça um pouco perto de 90 Hz, como a cabeça de gravação faz, e o Wow
+// faz a velocidade da fita oscilar: devagar (wow, ~0,5 por segundo) e rápido (flutter, ~6,5 por segundo). O som
+// passa por um atraso curto que um oscilador estica e encolhe, o que muda a afinação de leve, como num toca-fitas.
 // O "Mix" mistura o som limpo com o saturado (saturação paralela). A curva roda em 2x ou 4x a taxa de amostragem
 // (oversampling), senão os harmônicos altos dobram para baixo e soam ásperos; o navegador atrasa um pouco o som
 // saturado para isso, e o lado limpo é atrasado igual, senão os dois se somariam fora de fase.
@@ -53,7 +56,28 @@ export function satUnit(ctx) {
   u.tone.detune.value = 0; // não herda a afinação de nenhuma nota
   u.in.connect(u.delay).connect(u.dry).connect(u.tone);
   u.in.connect(u.pre).connect(u.shape).connect(u.wet).connect(u.tone);
-  u.tone.connect(u.out);
+  u.bump = ctx.createBiquadFilter();
+  u.bump.type = 'peaking';
+  u.bump.frequency.value = 90;
+  u.bump.Q.value = 0.9;
+  u.bump.gain.value = 0;
+  u.bump.detune.value = 0;
+  u.direct = ctx.createGain();
+  u.wowD = ctx.createDelay(0.05);
+  u.wowD.delayTime.value = 0.004;
+  u.wowOut = ctx.createGain();
+  u.wowOut.gain.value = 0;
+  u.tone.connect(u.bump);
+  u.bump.connect(u.direct).connect(u.out);
+  u.bump.connect(u.wowD).connect(u.wowOut).connect(u.out);
+  u.lfo = [[0.55, 0], [6.5, 0]].map(([hz]) => { // [wow, flutter]
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = hz;
+    g.gain.value = 0;
+    o.connect(g).connect(u.wowD.delayTime);
+    o.start();
+    return g;
+  });
   return u;
 }
 
@@ -72,4 +96,11 @@ export function satParams(ctx, u, s, smooth) {
   put(u.dry.gain, 1 - s.mix);
   put(u.tone.frequency, Math.min(M.tone, ctx.sampleRate / 2));
   put(u.out.gain, dB(s.out));
+  const tape = s.mode === 'tape', wow = tape ? s.wow || 0 : 0;
+  put(u.bump.gain, tape ? 2.5 : 0);
+  put(u.lfo[0].gain, wow * 0.0018);  // wow: até ~10 cents de vai e vem
+  put(u.lfo[1].gain, wow * 0.00012); // flutter: o tremidinho rápido
+  // Sem wow o som passa direto (o atraso de 4 ms só entra quando a fita oscila).
+  u.direct.gain.setTargetAtTime(wow ? 0 : 1, now, smooth ? 0.01 : 0.0001);
+  u.wowOut.gain.setTargetAtTime(wow ? 1 : 0, now, smooth ? 0.01 : 0.0001);
 }

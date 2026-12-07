@@ -237,8 +237,9 @@ export function setSc(k, patch) {
 // Saturação (no canal ou no master, k = 'master'): mode = tape (fita), clip (soft clip) ou dist (distorção);
 // drive = quanto empurra (dB); mix = quanto do som saturado entra (o resto é o limpo); out = volume de saída (dB).
 export const SAT_KINDS = ['tape', 'clip', 'dist'];
-export const SAT_LIM = { drive: [0, 36], mix: [0, 1], out: [-18, 6] };
-const SAT_DEF = { on: false, mode: 'tape', drive: 12, mix: 1, out: 0 };
+// wow = oscilação de velocidade da fita (wow lento e flutter rápido, 0 a 1); só vale no modo fita.
+export const SAT_LIM = { drive: [0, 36], mix: [0, 1], out: [-18, 6], wow: [0, 1] };
+const SAT_DEF = { on: false, mode: 'tape', drive: 12, mix: 1, out: 0, wow: 0 };
 export const satOf = (k, so = song()) => ({ ...SAT_DEF, ...so.sat?.[k] });
 export function setSat(k, patch) {
   const o = tidy({ ...satOf(k), ...patch }, SAT_LIM);
@@ -259,6 +260,35 @@ export function setCrush(k, patch) {
   o.rate = Math.round(o.rate);
   (song().crush ||= {})[k] = o;
   emit('sat', k); // mesma seção (Textura) e mesmo religamento da saturação
+}
+// ---- espaço de cada canal: delay (eco) e convolução. Desligar guarda os ajustes, para religar como estava.
+// Delay: note = tempo do eco em notas, que segue o andamento (4, 8, 8d, 16, como o delay geral); fb = quanto cada
+// eco volta (repetições); mix = quanto do eco entra junto do som; ping = os ecos alternam esquerda e direita.
+export const DLY_NOTES = ['4', '8', '8d', '16'];
+export const DLY_LIM = { fb: [0, 0.9], mix: [0, 1] };
+const DLY_DEF = { on: false, note: '8d', fb: 0.35, mix: 0.3, ping: false };
+export const dlyOf = (k, so = song()) => ({ ...DLY_DEF, ...so.dly?.[k] });
+export function setDly(k, patch) {
+  const o = tidy({ ...dlyOf(k), ...patch }, DLY_LIM);
+  if (!DLY_NOTES.includes(String(o.note))) o.note = DLY_DEF.note;
+  o.note = String(o.note);
+  o.ping = !!o.ping;
+  (song().dly ||= {})[k] = o;
+  emit('space', k);
+}
+// Convolução: o som passa por uma resposta de impulso (audio/space.js). Os filtros (telefone, rádio, caixa) mudam
+// o timbre como se o som saísse daquele aparelho; os espaços (sala, placa, mola, catedral) põem o som num lugar.
+// mix = quanto do som convolvido entra (nos filtros, 100% troca o som inteiro).
+export const CONV_KINDS = ['phone', 'radio', 'cab', 'room', 'plate', 'spring', 'hall'];
+export const CONV_FILTERS = ['phone', 'radio', 'cab'];
+export const CONV_LIM = { mix: [0, 1] };
+const CONV_DEF = { on: false, kind: 'room', mix: 0.35 };
+export const convOf = (k, so = song()) => ({ ...CONV_DEF, ...so.conv?.[k] });
+export function setConv(k, patch) {
+  const o = tidy({ ...convOf(k), ...patch }, CONV_LIM);
+  if (!CONV_KINDS.includes(o.kind)) o.kind = CONV_DEF.kind;
+  (song().conv ||= {})[k] = o;
+  emit('space', k);
 }
 export function setPan(k, v) {
   const x = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;

@@ -398,6 +398,8 @@
 .dk input{grid-column:1/-1;width:100%;height:24px;accent-color:var(--a)}
 .smodes{display:flex;gap:4px;flex-wrap:wrap}
 .smode{min-height:28px;padding:0 7px;font-size:12px}
+.smlab{flex-basis:100%;font:700 10.5px "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-top:2px}
+.dk.na{opacity:.4}
 .mstrip{border:1px dashed color-mix(in oklab,var(--a),transparent 50%)}
 .mstrip .lab{cursor:default}
 .mnote{font:600 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
@@ -430,3 +432,18 @@
 .pkedit input{width:16ch;min-height:40px;padding:0 8px 0 12px;border:1px solid var(--edge);border-right:0;background:transparent;color:var(--paper);font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
 .pkedit select{min-height:40px;max-width:13ch;border:1px solid var(--edge);background:var(--cell);color:var(--soft);font:500 12.5px "Schibsted Grotesk",system-ui,sans-serif}
 .pkedit input:focus,.pkedit select:focus{outline:2px solid var(--a);outline-offset:-2px}
+/* Telas do estúdio (screens.js): as abas grudam no alto enquanto a página rola, para trocar de tela de qualquer ponto */
+.topc{margin-bottom:12px}
+.screens{position:sticky;top:6px;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 16px;padding:6px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,0 6px 18px #0006;transition:background-color .45s}
+.scrtab{display:grid;gap:2px;align-content:center;justify-items:start;min-height:52px;padding:6px 12px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--paper);text-align:left;cursor:pointer}
+.scrtab b{font:800 16px var(--display);font-stretch:110%}
+.scrtab small{font:500 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.scrtab:hover{background:var(--cell)}
+.scrtab[aria-selected=true]{background:var(--paper);color:var(--ink)}
+.scrtab[aria-selected=true] small{color:color-mix(in oklab,var(--ink),transparent 30%)}
+.scrtab:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.screen[hidden]{display:none!important}
+#scr-mixer .mixer{margin-top:0}
+#scr-mixer .mixer > summary{cursor:default}
+#scr-mixer .mixer > summary::before{display:none}
+@media(max-width:600px){.scrtab{justify-items:center;text-align:center;min-height:46px;padding:4px}.scrtab small{display:none}.screens{gap:4px;padding:4px}}

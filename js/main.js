@@ -27,6 +27,7 @@ import { initSleeve } from './ui/sleeve.js';
 import { initCafe } from './cafe/index.js';
 import { initKit } from './ui/kit.js';
 import { loadMine } from './audio/mine.js';
+import { initScreens } from './ui/screens.js';
 
 initControls();
 initBanks();
@@ -60,3 +61,4 @@ initKit();
 selectStyle(0);
 initCafe();
 initDials();
+initScreens(); // abas Batida, Mixer, DJ e Guia (abre na última usada)

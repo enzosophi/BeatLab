@@ -2,7 +2,7 @@
 // instrumento só deixa misturar kits (o bumbo do Jump 2000 com as palmas do Hardstyle, por exemplo).
 // Cada faixa também tem solo (S), pan (esquerda/direita), EQ (passa-altas e passa-baixas, com a curva desenhada) e
 // um medidor de volume que anda enquanto a música toca. No fim, a faixa do Master, com a saturação de tudo junto.
-import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, anySolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS } from '../state.js';
+import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, anySolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS } from '../state.js';
 import { rowOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
 import { nameOf } from '../data/names.js';
@@ -10,6 +10,7 @@ import { audition, isPlaying } from '../audio/sequencer.js';
 import { meterOn, meterOff, meterPeak, compReduction } from '../audio/channels.js';
 import { crusherSupported } from '../audio/crusher.js';
 import { packOf } from '../audio/packs.js';
+import { screenNow } from './screens.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -76,6 +77,14 @@ const DYN = {
     drive: { n: 'Drive', lim: SAT_LIM.drive, step: 0.5, fmt: v => sgn(v) + ' dB', tip: 'Quanto o som é empurrado para dentro da saturação. Mais = mais quente e mais sujo.' },
     mix: { n: 'Mix', lim: SAT_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto do som saturado entra; o resto é o som limpo (saturação paralela).' },
     out: { n: 'Saída', lim: SAT_LIM.out, step: 0.5, fmt: v => sgn(v) + ' dB', tip: 'Volume depois da saturação.' },
+    wow: { n: 'Wow', lim: SAT_LIM.wow, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Só na Fita: a velocidade da fita oscila (wow lento e flutter rápido) e a afinação balança de leve, como num toca-fitas velho.' },
+  },
+  dly: {
+    fb: { n: 'Repetições', lim: DLY_LIM.fb, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto cada eco volta. Mais = mais repetições até sumir.' },
+    mix: { n: 'Mix', lim: DLY_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Volume dos ecos junto do som.' },
+  },
+  conv: {
+    mix: { n: 'Mix', lim: CONV_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Nos filtros, quanto do som sai pelo aparelho (100% = só ele). Nos espaços, quanto do ambiente soma ao som.' },
   },
   crush: {
     bits: { n: 'Bits', lim: CRUSH_LIM.bits, step: 1, fmt: v => v + ' bits', tip: 'Quantos degraus de volume sobram. 16 = limpo; 12 = sampler antigo; 8 = lo-fi; 4 = videogame.' },
@@ -83,11 +92,11 @@ const DYN = {
     mix: { n: 'Mix', lim: CRUSH_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto do som esmagado entra; o resto é o som limpo.' },
   },
 };
-const SET = { cp: setComp, sc: setSc, sat: setSat, crush: setCrush };
-const WHO = { cp: 'do compressor', sc: 'do sidechain', sat: 'da saturação', crush: 'do bitcrusher' };
+const SET = { cp: setComp, sc: setSc, sat: setSat, crush: setCrush, dly: setDly, conv: setConv };
+const WHO = { cp: 'do compressor', sc: 'do sidechain', sat: 'da saturação', crush: 'do bitcrusher', dly: 'do delay', conv: 'da convolução' };
 const dPos = (d, v) => (d.log ? Math.round((Math.log(v / d.lim[0]) / Math.log(d.lim[1] / d.lim[0])) * 1000) : v);
 const dVal = (d, p) => (d.log ? Math.round(d.lim[0] * (d.lim[1] / d.lim[0]) ** (p / 1000) * 1000) / 1000 : +p);
-const dynOf = (kind, k) => ({ cp: compOf, sc: scOf, sat: satOf, crush: crushOf })[kind](k);
+const dynOf = (kind, k) => ({ cp: compOf, sc: scOf, sat: satOf, crush: crushOf, dly: dlyOf, conv: convOf })[kind](k);
 const openDyn = new Set(); // seções de dinâmica abertas (a faixa é redesenhada muitas vezes)
 function dynSummary(k) {
   const c = compOf(k), s = scOf(k), parts = [];
@@ -137,7 +146,7 @@ function showDyn(k) {
 // ---- textura: saturação (fita, soft clip ou distorção), em cada faixa e no Master.
 const SAT_NAME = { tape: 'Fita', clip: 'Soft clip', dist: 'Distorção' };
 const SAT_TIP = {
-  tape: 'Fita: arredonda os picos aos poucos e abafa um pouco o agudo. Calor sem sujeira.',
+  tape: 'Fita (tape saturation): arredonda os picos aos poucos, abafa um pouco o agudo e reforça o grave perto de 90 Hz. Calor sem sujeira. O Wow faz a fita oscilar.',
   clip: 'Soft clip: limpo até perto do teto e só arredonda os picos. Mais Drive = mais alto, sem estourar.',
   dist: 'Distorção: corta os picos de vez. Agressivo, cheio de harmônicos.',
 };
@@ -179,6 +188,7 @@ function showSat(k) {
   det.classList.toggle('on', st.on || (bc.on && CAN_CRUSH));
   det.querySelector('[data-tsum]').textContent = texSummary(k);
   s.querySelectorAll('[data-satmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.satmode === st.mode));
+  s.querySelector('[data-dkind="sat"][data-dkey="wow"]')?.closest('label').classList.toggle('na', st.mode !== 'tape');
   s.querySelectorAll('[data-crushp]').forEach(b => b.setAttribute('aria-pressed', presetIs(bc, b.dataset.crushp)));
   ['sat', 'crush'].forEach(kind => {
     const o = dynOf(kind, k), box2 = s.querySelector(`[data-dknobs="${kind}"]`);
@@ -190,6 +200,63 @@ function showSat(k) {
       s.querySelector(`[data-dko="${kind}.${key}"]`).textContent = d.fmt(v);
       i.setAttribute('aria-valuetext', d.fmt(v));
       if (document.activeElement !== i) i.value = dPos(d, v);
+    });
+  });
+}
+// ---- espaço: delay no tempo da música e convolução (filtros de aparelho e ambientes), em cada faixa.
+const NOTE_NAME = { 4: '1/4', 8: '1/8', '8d': '1/8 pont.', 16: '1/16' };
+const NOTE_TIP = { 4: 'Um eco por tempo (semínima).', 8: 'Dois ecos por tempo (colcheia).', '8d': 'Três quartos de tempo: o eco "galopado" que cruza a batida.', 16: 'Quatro ecos por tempo (semicolcheia): quase um dobrado.' };
+const CONV_NAME = { phone: 'Telefone', radio: 'Rádio', cab: 'Caixa de guitarra', room: 'Sala', plate: 'Placa', spring: 'Mola', hall: 'Catedral' };
+const CONV_TIP = {
+  phone: 'O som sai de um telefone: só os médios, fino e apertado.',
+  radio: 'Rádio de pilha: sem grave nem agudo, com a cor de caixinha.',
+  cab: 'Caixa de guitarra: corta o agudo áspero e põe a ressonância do falante. Boa depois da distorção.',
+  room: 'Sala pequena: o som ganha paredes perto, sem cauda longa.',
+  plate: 'Placa: o reverb metálico e brilhante dos estúdios antigos, ótimo em caixa e voz.',
+  spring: 'Mola: o reverb tremido de amplificador de guitarra e de dub.',
+  hall: 'Catedral: cauda enorme e escura, para pads e efeitos.',
+};
+const openSpc = new Set();
+function spaceSummary(k) {
+  const d = dlyOf(k), c = convOf(k), parts = [];
+  if (d.on) parts.push(`Delay ${NOTE_NAME[d.note]}${d.ping ? ' ping-pong' : ''}`);
+  if (c.on) parts.push(CONV_NAME[c.kind]);
+  return parts.join(' · ') || 'desligado';
+}
+function spaceHTML(k) {
+  const d = dlyOf(k), c = convOf(k), who = nameOf(k);
+  const kinds = (label, list) => `<span class="smlab">${label}</span>${list.map(x => `<button class="chip smode" data-convkind="${x}" data-k="${k}" aria-pressed="${x === c.kind}" title="${CONV_TIP[x]}">${CONV_NAME[x]}</button>`).join('')}`;
+  return `<details class="dyn spc${d.on || c.on ? ' on' : ''}" data-spc="${k}"${openSpc.has(k) ? ' open' : ''}>
+      <summary>Espaço <small data-ssum>${spaceSummary(k)}</small></summary>
+      <div class="dynbox">
+        <div class="dhd"><button class="chip dtog" data-dtog="dly" data-k="${k}" aria-pressed="${d.on}" title="Delay: ecos no tempo da música (seguem o BPM)">Delay</button>
+          <button class="chip smode" data-dlyping data-k="${k}" aria-pressed="${d.ping}" title="Ping-pong: os ecos alternam entre a esquerda e a direita">Ping-pong</button></div>
+        <div class="smodes" role="group" aria-label="Tempo do delay de ${who}">${DLY_NOTES.map(n => `<button class="chip smode" data-dlynote="${n}" data-k="${k}" aria-pressed="${n === d.note}" title="${NOTE_TIP[n]}">${NOTE_NAME[n]}</button>`).join('')}</div>
+        <div class="dknobs${d.on ? '' : ' off'}" data-dknobs="dly">${Object.keys(DYN.dly).map(key => dynKnob('dly', key, k)).join('')}</div>
+        <div class="dhd"><button class="chip dtog" data-dtog="conv" data-k="${k}" aria-pressed="${c.on}" title="Convolução: o som passa pela resposta de um aparelho ou de um lugar">Convolução</button></div>
+        <div class="smodes" role="group" aria-label="Tipo de convolução de ${who}">${kinds('Filtros', CONV_FILTERS)}${kinds('Espaços', CONV_KINDS.filter(x => !CONV_FILTERS.includes(x)))}</div>
+        <div class="dknobs${c.on ? '' : ' off'}" data-dknobs="conv">${Object.keys(DYN.conv).map(key => dynKnob('conv', key, k)).join('')}</div>
+      </div>
+    </details>`;
+}
+function showSpace(k) {
+  const s = box.querySelector(`.strip[data-k="${k}"]`);
+  if (!s || !s.querySelector('[data-spc]')) return;
+  const d = dlyOf(k), c = convOf(k), det = s.querySelector('[data-spc]');
+  det.classList.toggle('on', d.on || c.on);
+  det.querySelector('[data-ssum]').textContent = spaceSummary(k);
+  s.querySelector('[data-dlyping]').setAttribute('aria-pressed', d.ping);
+  s.querySelectorAll('[data-dlynote]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dlynote === d.note));
+  s.querySelectorAll('[data-convkind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.convkind === c.kind));
+  ['dly', 'conv'].forEach(kind => {
+    const o = dynOf(kind, k);
+    s.querySelector(`[data-dtog="${kind}"]`).setAttribute('aria-pressed', o.on);
+    s.querySelector(`[data-dknobs="${kind}"]`).classList.toggle('off', !o.on);
+    Object.keys(DYN[kind]).forEach(key => {
+      const dd = DYN[kind][key], v = o[key], i = s.querySelector(`[data-dkind="${kind}"][data-dkey="${key}"]`);
+      s.querySelector(`[data-dko="${kind}.${key}"]`).textContent = dd.fmt(v);
+      i.setAttribute('aria-valuetext', dd.fmt(v));
+      if (document.activeElement !== i) i.value = dPos(dd, v);
     });
   });
 }
@@ -233,6 +300,7 @@ function stripHTML(k) {
     ${eqRow(k, 'hp')}${eqRow(k, 'lp')}
     ${dynHTML(k)}
     ${satHTML(k)}
+    ${spaceHTML(k)}
     ${kits.length > 1
       ? `<select class="kitsel" data-kit="${k}" aria-label="Kit de ${nameOf(k)}" title="De qual kit vem o som deste instrumento">
           <option value="">${general}</option>${kits.map(b => `<option value="${b.id}"${b.id === kit ? ' selected' : ''}>${b.nome}</option>`).join('')}</select>`
@@ -244,10 +312,10 @@ function stripHTML(k) {
 }
 
 function render() {
-  const f = document.activeElement, keep = box.contains(f) && [...f.attributes].find(a => /^data-(vol|mute|solo|pan|eq|dtog|dkey|scsrc|satmode|crushp|kit|mix-a)$/.test(a.name));
+  const f = document.activeElement, keep = box.contains(f) && [...f.attributes].find(a => /^data-(vol|mute|solo|pan|eq|dtog|dkey|scsrc|satmode|crushp|dlynote|dlyping|convkind|kit|mix-a)$/.test(a.name));
   const keepK = f?.dataset?.k;
   box.innerHTML = song().mesa.length ? song().mesa.map(stripHTML).join('') + masterHTML() : '<p class="empty">Ponha instrumentos na mesa para mixar.</p>';
-  const byK = ['data-eq', 'data-dtog', 'data-dkey', 'data-satmode', 'data-crushp'].includes(keep?.name), kindSel = keep?.name === 'data-dkey' ? `[data-dkind="${f.dataset.dkind}"]` : '';
+  const byK = ['data-eq', 'data-dtog', 'data-dkey', 'data-satmode', 'data-crushp', 'data-dlynote', 'data-dlyping', 'data-convkind'].includes(keep?.name), kindSel = keep?.name === 'data-dkey' ? `[data-dkind="${f.dataset.dkind}"]` : '';
   if (keep) box.querySelector(`[${keep.name}="${keep.value}"]${byK ? `[data-k="${keepK}"]` : ''}${kindSel}`)?.focus({ preventScroll: true });
   if (running) attachAll();
 }
@@ -274,14 +342,14 @@ function showPan(k) {
   if (i) { i.value = Math.round(v * 100); i.setAttribute('aria-valuetext', panSay(v)); }
 }
 
-// ---- medidores: só leem o áudio com a música tocando e a aba visível; ~30 vezes por segundo. Com o Mixer fechado,
-// só o master (o medidor do módulo MASTER, lá em cima); aberto, todos os canais também.
+// ---- medidores: só leem o áudio com a música tocando e a aba visível; ~30 vezes por segundo. Fora da tela Mixer,
+// só o master (o medidor do módulo MASTER, lá em cima); nela, todos os canais também.
 // A barra vai de −54 dB a 0 dB (o topo); o tracinho guarda o pico recente e a barra fica vermelha se estourar.
 const details = box.closest('details');
 let running = false, lastT = 0;
 const shown = {}, held = {}, clipUntil = {};
 const level = p => Math.max(0, Math.min(1, (20 * Math.log10(p || 1e-6) + 54) / 54));
-const meterKeys = () => (details.open ? [...song().mesa, 'master'] : ['master']);
+const meterKeys = () => (details.open && screenNow() === 'mixer' ? [...song().mesa, 'master'] : ['master']);
 function attachAll() {
   const want = new Set(meterKeys());
   meterKeys().forEach(meterOn);
@@ -342,14 +410,14 @@ export function initMixer() {
     if (!kind) return;
     const v = dVal(DYN[kind][key], e.target.value);
     SET[kind](k, { [key]: v });
-    if (kind === 'sat' || kind === 'crush') { showSat(k); hearSoon(k); } else showDyn(k);
+    if (kind === 'sat' || kind === 'crush') { showSat(k); hearSoon(k); } else if (kind === 'dly' || kind === 'conv') { showSpace(k); hearSoon(k); } else showDyn(k);
   });
   box.addEventListener('change', e => {
     const k = e.target.dataset.scsrc;
     if (k) { setSc(k, { src: e.target.value, on: true }); showDyn(k); }
   });
   box.addEventListener('toggle', e => { // 'toggle' não sobe: ouvido na captura
-    const { dyn, tex } = e.target.dataset || {}, k = dyn || tex, set = dyn ? openDyn : openTex;
+    const { dyn, tex, spc } = e.target.dataset || {}, k = dyn || tex || spc, set = dyn ? openDyn : tex ? openTex : openSpc;
     if (k) { if (e.target.open) set.add(k); else set.delete(k); }
   }, true);
   box.addEventListener('input', e => {
@@ -390,10 +458,20 @@ export function initMixer() {
       showSat(k);
       return hearSoon(k);
     }
+    if (b.dataset.dlynote) { setDly(b.dataset.k, { note: b.dataset.dlynote, on: true }); showSpace(b.dataset.k); return hearSoon(b.dataset.k); }
+    if ('dlyping' in b.dataset) { const k = b.dataset.k; setDly(k, { ping: !dlyOf(k).ping, on: true }); showSpace(k); return hearSoon(k); }
+    if (b.dataset.convkind) {
+      const k = b.dataset.k, kind = b.dataset.convkind, was = convOf(k), filt = x => CONV_FILTERS.includes(x);
+      // Trocar entre filtro e espaço volta o Mix para o ponto de partida de cada um (filtro cheio, espaço por baixo).
+      setConv(k, { kind, on: true, ...(filt(kind) !== filt(was.kind) || !was.on ? { mix: filt(kind) ? 1 : 0.35 } : {}) });
+      showSpace(k);
+      return hearSoon(k);
+    }
     if (b.dataset.dtog) {
       const { dtog: kind, k } = b.dataset;
       SET[kind](k, { on: !dynOf(kind, k).on });
       if (kind === 'sat' || kind === 'crush') { showSat(k); return hearSoon(k); }
+      if (kind === 'dly' || kind === 'conv') { showSpace(k); return hearSoon(k); }
       showDyn(k);
       return hearSoon(kind === 'sc' ? scOf(k).src : k);
     }
@@ -402,6 +480,7 @@ export function initMixer() {
   });
   on('dyn', showDyn); // ajustes mudados por fora (outro estilo, projeto aberto)
   on('sat', showSat);
+  on('space', showSpace);
   on('bankstatus', ({ id, status: s }) => {
     status[id] = s;
     song().mesa.filter(k => kitOf(k) === id).forEach(k => { const n = box.querySelector(`[data-knote="${k}"]`); if (n) n.textContent = note(k); });
@@ -409,6 +488,7 @@ export function initMixer() {
   ['style', 'pattern', 'bank'].forEach(evt => on(evt, render));
   on('play', meters);
   details.addEventListener('toggle', meters);
+  on('screen', meters);
   document.addEventListener('visibilitychange', meters);
   render();
 }

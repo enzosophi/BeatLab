@@ -1,10 +1,11 @@
 // Um canal por instrumento: voz -> [drive] -> grave (low shelf) -> [EQ: passa-altas, passa-baixas] -> [saturação] -> [bitcrusher] -> [compressor]
-// -> [sidechain] -> volume do Mixer -> pan -> master. O que está entre colchetes só entra quando está ligado.
+// -> [sidechain] -> [convolução] -> [delay] -> volume do Mixer -> pan -> master. O que está entre colchetes só entra quando está ligado.
 // Melodias e efeitos de fundo passam antes pelo "duck", o ganho que o Sidechain abaixa a cada batida.
 // O grave vem depois da saturação, senão ela achataria o aumento. Depois do volume, uma parte de cada canal
 // vai para o reverb (o `send`): bumbo e baixos quase nada, senão o grave embola e o reverb soa sujo.
 import { A } from './context.js';
-import { on, gainOf, panOf, song, eqOf, EQ_HP, EQ_LP, compOf, scOf, satOf, crushOf } from '../state.js';
+import { on, gainOf, panOf, song, eqOf, EQ_HP, EQ_LP, compOf, scOf, satOf, crushOf, dlyOf, convOf } from '../state.js';
+import { dlyUnit, dlyParams, convUnit, convParams } from './space.js';
 import { satUnit, satParams } from './saturator.js';
 import { crushUnit, crushParams, crusherReady } from './crusher.js';
 import { ROWS, rowOf } from '../data/rows.js';
@@ -94,6 +95,8 @@ function setParams(ctx, c, k, smooth) {
   if (c.eqLp) put(c.eqLp.frequency, e.lp);
   if (c.sat) satParams(ctx, c.sat, satOf(k), smooth);
   if (c.crush) crushParams(ctx, c.crush, crushOf(k), smooth);
+  if (c.conv) convParams(ctx, c.conv, convOf(k), smooth);
+  if (c.dly) dlyParams(ctx, c.dly, dlyOf(k), smooth);
   if (c.comp) {
     put(c.comp.threshold, cp.th);
     put(c.comp.ratio, cp.ratio);
@@ -104,10 +107,11 @@ function setParams(ctx, c, k, smooth) {
 }
 function wireChain(ctx, c, k) {
   const e = eqOf(k), hp = e.hp > EQ_HP[0], lp = e.lp < EQ_LP[1], cp = compOf(k).on, sc = scOf(k).on, st = satOf(k).on, bc = crushOf(k).on && crusherReady(ctx);
-  const shape = (hp ? 'h' : '') + (lp ? 'l' : '') + (st ? 't' : '') + (bc ? 'b' : '') + (cp ? 'c' : '') + (sc ? 's' : '');
+  const cv = convOf(k).on, dl = dlyOf(k).on;
+  const shape = (hp ? 'h' : '') + (lp ? 'l' : '') + (st ? 't' : '') + (bc ? 'b' : '') + (cp ? 'c' : '') + (sc ? 's' : '') + (cv ? 'v' : '') + (dl ? 'd' : '');
   if (c.eqShape === shape) return setParams(ctx, c, k, true);
   c.low.disconnect();
-  [c.eqHp, c.eqLp, c.sat?.out, c.crush, c.comp, c.make, c.sc].forEach(n => n?.disconnect());
+  [c.eqHp, c.eqLp, c.sat?.out, c.crush, c.comp, c.make, c.sc, c.conv?.out, c.dly?.out].forEach(n => n?.disconnect());
   let node = c.low;
   const add = n => { node.connect(n); node = n; };
   if (hp) add((c.eqHp ||= biquad(ctx, 'highpass')));
@@ -119,6 +123,8 @@ function wireChain(ctx, c, k) {
     add(c.comp); add(c.make);
   }
   if (sc) add((c.sc ||= ctx.createGain()));
+  if (cv) { c.conv ||= convUnit(ctx); node.connect(c.conv.in); node = c.conv.out; }
+  if (dl) { c.dly ||= dlyUnit(ctx); node.connect(c.dly.in); node = c.dly.out; }
   node.connect(c.vol);
   c.eqShape = shape;
   setParams(ctx, c, k, false);
@@ -126,6 +132,11 @@ function wireChain(ctx, c, k) {
 on('eq', k => { if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
 on('dyn', k => { if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
 on('sat', k => { if (k === 'master') wireMaster(); else if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
+on('space', k => { if (A.ch?.[k]) wireChain(A.ctx, A.ch[k], k); });
+// O eco de cada canal segue o andamento e o modo de velocidade (nightcore, slowed...).
+const retime = () => { if (A.ch) Object.keys(A.ch).forEach(k => { const c = A.ch[k]; if (c.dly && dlyOf(k).on) dlyParams(A.ctx, c.dly, dlyOf(k), true); }); };
+on('tempo', retime);
+on('fx', retime);
 export function rewireAll() {
   if (A.ch) Object.keys(A.ch).forEach(k => wireChain(A.ctx, A.ch[k], k));
   wireMaster();

@@ -2,27 +2,18 @@
    Fonte do visor: DSEG14, de Keshikan, licença SIL Open Font License 1.1. */
 @font-face{font-family:"DSEG14";src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG14-Classic/DSEG14Classic-Regular.woff2) format("woff2");font-display:swap}
 
-/* Os consoles se arrumam como uma mesa de DJ: à esquerda o deck (kit, gravação e loop, com os visores), à direita
-   os efeitos e a seção DJ. Cada módulo estica para encher a sua coluna, sem vãos. Em tela média: SONS e REC lado a
-   lado e os outros na largura toda; no celular, um embaixo do outro. */
+/* Os consoles ficam em cada tela (screens.js): o SONS sempre à vista, embaixo do painel; os efeitos gerais no topo
+   do Mixer; na tela DJ, o console DJ e os pads na largura toda e, embaixo, gravação e loop lado a lado (no celular,
+   um embaixo do outro). Cada módulo estica para encher a sua coluna, sem vãos. */
 .consoles{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 16px;margin-bottom:16px}
-.cgroup{display:contents}
-.pads,#bankMsg,#recMsg{grid-column:1/-1}
-@media(min-width:1100px){
-  .consoles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .deckg > .console:nth-child(3),.fxg > .console{grid-column:1/-1}}
-@media(min-width:1300px){
-  .consoles{grid-template-columns:max-content minmax(0,1fr)}
-  .djc .djf{flex-basis:calc(100% - 130px)}
-  .cgroup{display:flex;flex-direction:column;gap:12px}
-  .cgroup > .console{flex:1}
-  .deckg > .console:nth-child(3),.fxg > .console{grid-column:auto}}
+.pads,#bankMsg,#recMsg,.djs .djc{grid-column:1/-1}
+@media(min-width:900px){.djs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .console{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px 10px 40px;border-radius:6px;background:var(--deck);box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 0 #0006}
 /* o nome do módulo fica de pé na borda esquerda, centrado na altura, mesmo quando os botões quebram em duas linhas */
 .console > b{position:absolute;left:11px;top:50%;transform:translateY(-50%) rotate(180deg);font:800 13px var(--display);font-stretch:115%;color:var(--soft);writing-mode:vertical-rl;letter-spacing:.06em;pointer-events:none}
 /* cada módulo enche a largura dele: o visor, os sliders e os botões crescem */
-.deckg .lcd{flex:1 1 auto}
-@media(max-width:600px){.deckg .lcd{flex:1 1 0}.deckg #loopLcd{flex:1 1 110px}#loopUndo,#loopClear{flex:1 1 auto}.loopvol{flex-basis:100%}}
+.sonsc .lcd,.recc .lcd,.loopc .lcd{flex:1 1 auto}
+@media(max-width:600px){.sonsc .lcd,.recc .lcd,.loopc .lcd{flex:1 1 0}#loopLcd{flex:1 1 110px}#loopUndo,#loopClear{flex:1 1 auto}.loopvol{flex-basis:100%}}
 .fxs .fxb,.fxs .fxset{flex:1 1 auto}
 .fxset > summary{width:100%;justify-content:center}
 #djRep,#djTape{flex:1 1 auto}
