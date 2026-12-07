@@ -88,10 +88,32 @@ export const stepDur = () => 60 / (state.bpm * speedRate()) / 4; // duração de
 export const isOn = (row, v) => (isMel(row) ? v !== null : v > 0);
 
 export const SOFT = 0.4;      // volume da nota-fantasma
-export const MAX_STEPS = 128; // tamanho guardado; `steps` diz quantos tocam
-export const STEP_OPTIONS = [8, 12, 16, 20, 24, 25, 28, 32, 48, 64, 96, 128];
+// Tamanho guardado de cada linha; `steps` diz quantos tocam. 512 semicolcheias = 32 compassos de 4/4, como um pattern
+// longo do FL Studio. A lista é só o atalho do seletor: em "Outro…" a pessoa digita qualquer número de 1 a 512.
+export const MAX_STEPS = 512;
+export const STEP_OPTIONS = [8, 12, 16, 20, 24, 25, 28, 32, 48, 64, 96, 128, 192, 256, 384, 512];
 
-// Converte 'x..x' em array de 128 valores; padrões mais curtos se repetem até encher.
+// Projeto salvo antes (linhas de 128) ou guardado curto (sem o fim apagado): completa cada linha até MAX_STEPS.
+export function fitSteps(so) {
+  [so, ...(Array.isArray(so.parts) ? so.parts : [])].forEach(x => {
+    if (!x || typeof x !== 'object') return;
+    Object.entries(x.p && typeof x.p === 'object' ? x.p : {}).forEach(([k, a]) => {
+      if (!Array.isArray(a)) return;
+      const off = rowOf(k)?.mel ? null : 0; // rowOf: o instrumento pode ser de um pacote que não está aqui
+      for (let i = 0; i < MAX_STEPS; i++) if (a[i] === undefined) a[i] = off;
+      a.length = MAX_STEPS;
+    });
+    ['low', 'ptune'].forEach(m => Object.values(x[m] && typeof x[m] === 'object' ? x[m] : {}).forEach(a => {
+      if (!Array.isArray(a)) return;
+      for (let i = 0; i < MAX_STEPS; i++) if (a[i] === undefined || a[i] === null) a[i] = 0;
+      a.length = MAX_STEPS;
+    }));
+    if ('steps' in x) x.steps = Math.max(1, Math.min(MAX_STEPS, Math.round(+x.steps) || 16));
+  });
+  return so;
+}
+
+// Converte 'x..x' em array de MAX_STEPS valores; padrões mais curtos se repetem até encher.
 // Linhas normais: 0 = desligado, 1 = toca, SOFT = fraco, 2-4 = roll.
 // Linhas melódicas: null = desligado, número = semitons (notas) ou qual acorde. a=0, b=1...; x=0.
 export function parse(str, row) {

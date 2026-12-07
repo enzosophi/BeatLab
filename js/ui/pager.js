@@ -1,4 +1,4 @@
-// Barra para rolar a mesa para os lados quando os passos não cabem na tela (até 128).
+// Barra para rolar a mesa para os lados quando os passos não cabem na tela (até 512).
 // Mostra quais passos estão à vista e, tocando, vira a página sozinha para acompanhar o passo que toca.
 import { on, steps } from '../state.js';
 import { isPlaying } from '../audio/sequencer.js';

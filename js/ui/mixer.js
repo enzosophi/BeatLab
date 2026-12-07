@@ -2,6 +2,7 @@
 // instrumento só deixa misturar kits (o bumbo do Jump 2000 com as palmas do Hardstyle, por exemplo).
 // Cada faixa também tem solo (S), pan (esquerda/direita), EQ (passa-altas e passa-baixas, com a curva desenhada) e
 // um medidor de volume que anda enquanto a música toca. No fim, a faixa do Master, com a saturação de tudo junto.
+import { iconOf } from './icons.js';
 import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, anySolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS } from '../state.js';
 import { rowOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
@@ -281,7 +282,7 @@ function stripHTML(k) {
   const general = `Kit geral (${bank().nome})`;
   return `<div class="strip${isSilenced(k) ? ' muted' : ''}${so ? ' soloed' : ''}${kit ? ' kitown' : ''}${hasEq(k) ? ' eqon' : ''}" data-k="${k}">
     <div class="shead">
-      <button class="lab" data-mix-a="${k}" title="Ouvir ${nameOf(k)}">${nameOf(k)}</button>
+      <button class="lab" data-mix-a="${k}" title="Ouvir ${nameOf(k)}">${k === 'master' ? '' : iconOf(k)}<span>${nameOf(k)}</span></button>
       <button class="mini mute solo" data-solo="${k}" aria-pressed="${so}" aria-label="Solo: ${nameOf(k)}" title="Solo: com algum instrumento em solo, só os que estão em solo tocam">S</button>
       <button class="mini mute" data-mute="${k}" aria-pressed="${m}" aria-label="Mudo: ${nameOf(k)}" title="Mudo (silencia sem apagar os passos)">M</button>
     </div>

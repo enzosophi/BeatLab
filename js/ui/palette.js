@@ -13,6 +13,7 @@ import { EN, nameOf, otherName, namesLang, setNamesLang } from '../data/names.js
 import { audition } from '../audio/sequencer.js';
 import { shown } from '../audio/mine.js';
 import { armDrag } from './drag.js';
+import { iconOf } from './icons.js';
 
 const tabs = document.getElementById('groups'), box = document.getElementById('blocks');
 const hint = document.getElementById('palHint'), q = document.getElementById('palQ'), langs = document.getElementById('palLang');
@@ -46,7 +47,7 @@ function found(text) {
 const block = k => {
   const r = rowOf(k), used = onMesa(k);
   return `<button class="block ${r.g}${used ? ' used' : ''}" data-k="${k}" aria-describedby="palHint"
-    title="${used ? 'Já está na mesa. Clique para ouvir' : 'Arraste para a mesa, ou clique para pôr no fim'}">${nameOf(k)}${used ? '<small>na mesa</small>' : ''}</button>`;
+    title="${used ? 'Já está na mesa. Clique para ouvir' : 'Arraste para a mesa, ou clique para pôr no fim'}">${iconOf(k)}<span>${nameOf(k)}${used ? '<small>na mesa</small>' : ''}</span></button>`;
 };
 const section = (label, ks) => ks.length ? `<span class="plabel">${label}</span>${ks.map(block).join('')}` : '';
 

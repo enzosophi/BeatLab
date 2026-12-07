@@ -1,5 +1,5 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
-import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
+import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, MAX_STEPS, SOFT,
   autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setLen, heldLen, sizable, setIntro, INTRO_OPTIONS, songMode, synOf,
   tuneOf, stepTuneAt, setStepTune, hasStepTune, STEP_TUNE_MAX } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
@@ -11,6 +11,7 @@ import { isTuned, refHz } from './tune.js';
 import { armDrag } from './drag.js';
 import { sampleOf } from '../audio/sampler.js';
 import { presetOf } from '../data/synths.js';
+import { iconOf } from './icons.js';
 const synName = k => presetOf(synOf(k).preset)?.n || 'feito à mão';
 
 const seq = document.getElementById('seq');
@@ -75,7 +76,7 @@ function rowHTML(k) {
   return `<div class="row${own}" data-k="${k}">
     <div class="rowhead${r.smp || r.syn ? ' hassmp' : ''}">
       <button class="grip" data-grip="${k}" aria-label="Mover ${nameOf(r.k)} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
-      <button class="lab" data-a="${k}" title="Ouvir ${nameOf(r.k)}">${nameOf(r.k)}</button>
+      <button class="lab" data-a="${k}" title="Ouvir ${nameOf(r.k)}">${iconOf(k)}<span>${nameOf(r.k)}</span></button>
       ${r.mel ? `<button class="mini keyb" data-keys-btn="${k}" aria-expanded="${isOpen(k, 'keys')}" aria-label="Teclado: escolher ${r.mel === 'nota' ? 'as notas' : 'os acordes'} de ${nameOf(r.k)}" title="Escolher ${r.mel === 'nota' ? 'as notas num teclado de piano' : 'os acordes'}">${KEYS_ICON}</button>` : ''}
       ${r.syn ? `<button class="mini smpb synb${synOf(k).preset === 'custom' ? ' edited' : ''}" data-syn-btn="${k}" aria-expanded="${isOpen(k, 'syn')}" aria-label="Synth de ${nameOf(r.k)}: preset, ondas, unison, glide e filtro" title="Montar o som: ${synName(k)}">${KNOB_ICON}</button>` : ''}
       ${r.smp ? `<button class="mini smpb${sampleOf(k) ? ' edited' : ''}" data-smp-btn="${k}" aria-expanded="${isOpen(k, 'smp')}" aria-label="Sample de ${nameOf(r.k)}: carregar e cortar o áudio" title="${sampleOf(k) ? `Sample: ${sampleOf(k).name}` : 'Carregar um arquivo de áudio'}">${WAVE_ICON}</button>` : ''}
@@ -97,7 +98,7 @@ function render() {
   seq.style.setProperty('--n', n);
   seq.innerHTML = `<div class="row top-row">
       <div class="steps">
-        <label>Passos <select id="steps">${opts.map(o => `<option${o === n ? ' selected' : ''}>${o}</option>`).join('')}</select></label>
+        <label>Passos <select id="steps" title="Quantos passos (semicolcheias) a parte tem: 16 = 1 compasso, até ${MAX_STEPS} = ${MAX_STEPS / 16} compassos">${opts.map(o => `<option${o === n ? ' selected' : ''}>${o}</option>`).join('')}<option value="outro">Outro…</option></select></label>
         <label class="introl${i0 ? ' edited' : ''}" title="${songMode() ? 'No modo Tocar o arranjo não há intro: faça uma parte Intro e ponha no começo da linha do tempo.' : 'Intro: os primeiros passos tocam uma vez só, quando você aperta Play. Depois a música fica repetindo do passo seguinte em diante, até o próximo Play.'}">Intro
           <select id="intro"${songMode() ? ' disabled' : ''}>${OPT(0, 'Não', i0)}${intros.map(o => OPT(o, `${o} passos`, i0)).join('')}</select></label>
       </div>
@@ -389,7 +390,36 @@ seq.addEventListener('change', e => {
   setAuto(k, v === 'hold' ? v : +v);
   seq.querySelector(`[data-auto="${k}"]`).focus({ preventScroll: true });
 });
-seq.addEventListener('change', e => { if (e.target.id === 'steps') { setSteps(+e.target.value); document.getElementById('steps').focus(); } });
+seq.addEventListener('change', e => {
+  if (e.target.id !== 'steps') return;
+  if (e.target.value === 'outro') return askSteps(e.target);
+  setSteps(+e.target.value);
+  document.getElementById('steps').focus();
+});
+
+// "Outro…": o seletor vira uma caixa de número (1 a MAX_STEPS). Enter ou sair da caixa aplica; Esc desiste.
+function askSteps(sel) {
+  const box = document.createElement('input');
+  Object.assign(box, { type: 'number', min: 1, max: MAX_STEPS, step: 1, value: steps(), id: 'stepsN', className: 'stepsn' });
+  box.setAttribute('aria-label', `Quantos passos, de 1 a ${MAX_STEPS}`);
+  box.title = `De 1 a ${MAX_STEPS} passos (16 = 1 compasso)`;
+  sel.replaceWith(box);
+  box.focus();
+  box.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return;
+    done = true;
+    const v = Math.round(+box.value);
+    if (ok && v >= 1) setSteps(Math.min(MAX_STEPS, v)); else render();
+    document.getElementById('steps')?.focus();
+  };
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+  });
+  box.addEventListener('blur', () => finish(true));
+}
 seq.addEventListener('change', e => { if (e.target.id === 'intro') { setIntro(+e.target.value); document.getElementById('intro').focus(); } });
 
 export function initGrid() {

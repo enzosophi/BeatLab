@@ -3,7 +3,7 @@
 // kit, efeitos (reverb, delay, macro), modo DJ (filtro, repeat, pads), Meu synth, Sampler e os próprios samples
 // (como WAV de 16 bits dentro do arquivo: um sample de 60 s estéreo deixa o projeto com ~14 MB).
 // Não vão: o loop gravado e o que estava tocando no microfone.
-import { state, selectStyle, selectBank, emit, ensureTrack } from './state.js';
+import { state, selectStyle, selectBank, emit, ensureTrack, fitSteps, MAX_STEPS } from './state.js';
 import { rowOf } from './data/rows.js';
 import { STYLES } from './data/styles/index.js';
 import { SMP_KEYS, sampleOf, setBuffer, clearSample } from './audio/sampler.js';
@@ -30,7 +30,15 @@ export async function projectBlob() {
     const s = sampleOf(k);
     if (s) data.samples[k] = { name: s.name, wav: await toB64(encodeWav(s.buf, 16)) };
   }
-  return new Blob([JSON.stringify(data)], { type: 'application/json' });
+  // Cada linha tem MAX_STEPS casas, quase sempre apagadas no fim: o arquivo guarda só até a última acesa
+  // (openProject completa de volta).
+  const short = (k, v) => {
+    if (!Array.isArray(v) || v.length !== MAX_STEPS) return v;
+    let n = v.length;
+    while (n && (v[n - 1] === null || v[n - 1] === 0)) n--;
+    return v.slice(0, n);
+  };
+  return new Blob([JSON.stringify(data, short)], { type: 'application/json' });
 }
 
 // O arquivo vem de fora: só entram os campos conhecidos, com o tipo certo; o resto fica como estava.
@@ -50,6 +58,7 @@ export async function openProject(text) {
     const n = so.mesa.length;
     so.mesa = so.mesa.filter(k => typeof k === 'string' && rowOf(k));
     lost += n - so.mesa.length;
+    fitSteps(so);
     so.mesa.forEach(k => ensureTrack(k, so));
   });
   // Os samples primeiro: se algum estiver estragado, nada muda.
