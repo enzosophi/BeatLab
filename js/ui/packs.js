@@ -115,11 +115,25 @@ export function initPacks() {
   const drop = $('packDrop');
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', e => {
+  const dropZip = e => {
     e.preventDefault();
     drop.classList.remove('over');
     const f = [...e.dataTransfer.files].find(x => /\.zip$/i.test(x.name));
     if (f) takeZip(f); else say('Arraste um arquivo .zip (para uma pasta, use "Escolher pasta").');
+  };
+  drop.addEventListener('drop', dropZip);
+  // Arquivo solto num lugar que não aceita arquivo: o navegador abriria (ou baixaria) o arquivo e sairia da página,
+  // perdendo o que não foi salvo. Aqui ele é ignorado. Com a janela de pacotes aberta, vale soltar em qualquer parte dela.
+  // (Quem aceita arquivo, como a caixa acima e o painel do Sampler, trata antes e marca o evento.)
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragover', e => {
+    if (!hasFiles(e) || e.defaultPrevented) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = dlg.open ? 'copy' : 'none';
+  });
+  addEventListener('drop', e => {
+    if (!hasFiles(e) || e.defaultPrevented) return;
+    if (dlg.open) dropZip(e); else e.preventDefault();
   });
 
   const list = $('packList');
