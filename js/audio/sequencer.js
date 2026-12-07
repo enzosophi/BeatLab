@@ -5,7 +5,7 @@ import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo, velTo, duckFrom } from './channels.js';
-import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, lenAt, velAt, smpOf, songMode, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
+import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
 import { ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -93,6 +93,8 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   A.art = artAt(row, step); // bend, slide ou vibrato da Guitarra solo
   velTo(row, velAt(row, step), t); // força da nota (piano roll)
   duckFrom(row, t, isMel(row) ? velAt(row, step) : Math.min(1, v)); // sidechain dos canais que usam este como gatilho
+  const keep = A.ch[row], hit = !(rowOf(row).roll && v > 1) && !rowOf(row).hold && drumLen(row, step, sd);
+  if (hit) gate(row, t, hit);
   try {
     if (rowOf(row).roll && v > 1) {
       const d = sd / v;
@@ -103,7 +105,29 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   } finally {
     A.cents = 0;
     A.art = '';
+    A.hold = 0;
+    A.ch[row] = keep;
   }
+}
+
+// Som de batida com duração escolhida (puxando a borda do passo): a voz estica a cauda até o fim da nota (A.hold) e
+// passa por um portão que fecha nessa hora. Assim a nota curta corta o som e a longa deixa ele soar, como no FL Studio.
+// Sample não estica além do que o arquivo tem: na nota longa ele só toca inteiro.
+function drumLen(k, s, sd) {
+  if (s < 0 || !sizable(k) || !lenAt(k, s)) return 0;
+  return heldLen(k, s) * sd - 0.008;
+}
+function gate(k, t, len) {
+  const ch = A.ch[k], into = dest => {
+    const g = A.ctx.createGain();
+    g.gain.setValueAtTime(1, t + len);
+    g.gain.setTargetAtTime(0, t + len, 0.012);
+    g.connect(dest);
+    return g;
+  };
+  const gin = into(ch.in);
+  A.ch[k] = { ...ch, in: gin, drive: ch.drive === ch.in ? gin : into(ch.drive) };
+  A.hold = len;
 }
 
 // Toca um som avulso (prateleira, nome da linha, clique num passo parado), com o grave do passo `s`.

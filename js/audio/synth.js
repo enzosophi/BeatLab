@@ -1,8 +1,14 @@
 // Peças de síntese usadas por todos os instrumentos.
 import { A } from './context.js';
 
+// Duração escolhida num som de batida (A.hold, em segundos): a cauda estica até o fim da nota. Só as quedas de
+// verdade esticam; os estalos curtos do ataque (menos de 40 ms) ficam como são, para o som não perder o "tapa".
+export const stretch = dec => (A.hold && dec >= 0.04 ? Math.max(dec, A.hold) : dec);
+const lasts = dur => (A.hold ? Math.max(dur, A.hold + 0.12) : dur); // a fonte toca até a cauda esticada acabar
+
 // Envelope: sobe em `att` segundos até `peak` e cai em `dec`.
 export function env(g, t, peak, dec, att = 0.002) {
+  dec = stretch(dec);
   const G = g.gain;
   G.setValueAtTime(0.0001, t);
   G.exponentialRampToValueAtTime(peak, t + att);
@@ -33,6 +39,7 @@ export const gain = () => A.ctx.createGain();
 export function noise(t, dur) {
   const n = A.ctx.createBufferSource();
   n.buffer = A.noiseBuf;
+  dur = lasts(dur);
   n.loop = dur > 0.9;
   n.start(t);
   n.stop(t + dur);
@@ -45,7 +52,7 @@ export function osc(type, freq, t, dur, dest) {
   o.frequency.value = freq;
   o.connect(dest);
   o.start(t);
-  o.stop(t + dur);
+  o.stop(t + lasts(dur));
   return o;
 }
 

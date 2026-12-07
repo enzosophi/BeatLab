@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/cafe.css">
 <link rel="stylesheet" href="css/tips.css">
 <link rel="stylesheet" href="css/credits.css">
+<link rel="stylesheet" href="css/packs.css">
 </head>
 <body>
 <section id="cafe" aria-label="Entrada do Beat Lab" hidden>
@@ -86,6 +87,7 @@
             <button class="btn" id="reset">Restaurar padrão</button>
             <button class="btn" id="clear">Limpar</button>
             <button class="btn" id="expOpen" aria-haspopup="dialog" title="Baixar a música em WAV, ou salvar e abrir o projeto (.json)">Salvar / Exportar</button>
+            <button class="btn" id="packOpen" aria-haspopup="dialog" title="Trazer um pacote de samples (.zip ou pasta): vira um kit e uma lista de sons">Importar sons</button>
           </div>
         </div>
         <div class="console mastc" role="group" aria-label="Master">
@@ -269,6 +271,22 @@
         <label class="btn xfile">Abrir projeto<input type="file" id="projFile" accept=".json,application/json"></label></div>
       <small class="xsay" id="projSay" aria-live="polite"></small>
     </section>
+  </div>
+</dialog>
+<dialog id="packDlg" aria-labelledby="packTitle">
+  <div class="xwrap">
+    <div class="xhead"><h2 id="packTitle">Pacotes de sons</h2><button class="btn" id="packClose">Fechar</button></div>
+    <section class="xsec pdrop" id="packDrop" aria-labelledby="packImp">
+      <h3 id="packImp">Importar um pacote</h3>
+      <p>Escolha o .zip de um pacote de samples (ou a pasta dele, já descompactada). Pelo nome dos arquivos, o Beat Lab descobre o que é bumbo, caixa, chimbal, prato... e monta um kit com eles. Os outros sons (808, loops, vozes) ficam na lista, para mandar para um Sampler. Tudo fica só no seu navegador: nada é enviado para fora.</p>
+      <div class="xrow">
+        <label class="btn xfile">Escolher .zip<input type="file" id="packZip" accept=".zip,application/zip,application/x-zip-compressed"></label>
+        <label class="btn xfile">Escolher pasta<input type="file" id="packDir" webkitdirectory multiple></label>
+        <small>ou arraste o .zip para cá</small>
+      </div>
+      <small class="xsay" id="packSay" aria-live="polite"></small>
+    </section>
+    <div id="packList"></div>
   </div>
 </dialog>
 <dialog id="piano" aria-labelledby="pianoTitle">

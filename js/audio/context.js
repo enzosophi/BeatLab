@@ -6,7 +6,7 @@ import { loadCrusher } from './crusher.js';
 import { buildPerf } from './perf.js';
 import { buildFx } from './fx.js';
 
-export const A = { ctx: null, master: null, mix: null, send: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0, art: '' }; // cents/art: afinação e efeito da nota que está sendo criada
+export const A = { ctx: null, master: null, mix: null, send: null, filt: null, out: null, ch: null, noiseBuf: null, cents: 0, art: '', hold: 0 }; // cents/art: afinação e efeito da nota que está sendo criada; hold: duração escolhida (s) do som de batida
 
 // Limitador suave: não mexe em nada até 0,85 e arredonda o resto até 1, para o grave alto não estalar.
 function limiter(ctx) {

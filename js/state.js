@@ -12,7 +12,7 @@ export const emit = (evt, data) => (listeners[evt] || []).forEach(fn => fn(data)
 
 export const style = () => STYLES[state.si];
 // 'auto' segue o kit indicado pelo estilo; escolher um kit à mão vale para todos os estilos.
-export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank));
+export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank)) || BANKS[0]; // um pacote apagado volta ao Sintetizado
 // Kit de um instrumento só (mistura de kits, no Mixer): sem escolha, segue o kit geral.
 export const kitOf = (k, so = song()) => so.kit?.[k] || '';
 export const bankOf = k => BANKS.find(b => b.id === kitOf(k)) || bank();
@@ -334,6 +334,11 @@ export function setLen(k, s, n) {
   const a = ((song().len ||= {})[k] ||= []);
   if (n > 0) a[s] = Math.min(MAX_STEPS, Math.round(n)); else delete a[s];
 }
+// Duração nos sons de batida (bumbo, caixa, prato...): como uma nota longa do piano roll, puxando a borda do passo
+// na mesa. O som estica a cauda até o fim da nota, ou é cortado nela. O Sidechain não toca som, então não tem.
+export const sizable = k => !isMel(k) && k !== 'sidechain';
+// Quantos passos a nota do passo s dura de fato: a duração escolhida, até o próximo passo aceso (que corta).
+export const heldLen = (k, s) => Math.min(lenAt(k, s), lengthFrom(k, s));
 export const VEL_MIN = 0.05;
 export const velAt = (k, s, so = song()) => (s >= 0 && so.vel?.[k]?.[s]) || 1;
 export function setVel(k, s, v) {

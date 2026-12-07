@@ -3,7 +3,7 @@
 import { A } from './context.js';
 import { on } from '../state.js';
 import { keys, resetKeys } from './keys.js';
-import { env, cuttable, cutAt, noise, osc, filter, sustain } from './synth.js';
+import { env, cuttable, cutAt, noise, osc, filter, sustain, stretch } from './synth.js';
 import { PERC, PERC_RELEASE } from './voices-perc.js';
 import { MEL, MEL_RELEASE } from './voices-mel.js';
 import { SOLO, SOLO_RELEASE } from './voices-solo.js';
@@ -34,17 +34,17 @@ function hardInto(k) {
 // Um bumbo corta a cauda do anterior (no roll, as batidas não embolam).
 let lastKick = null;
 function kick(t, s, lvl = 1) {
-  const g = A.ctx.createGain();
-  const o = osc('sine', s.kp * (s.ks || 3.4), t, s.kd + 0.1, g);
+  const g = A.ctx.createGain(), kd = stretch(s.kd); // nota longa: a cauda do bumbo segura até o fim
+  const o = osc('sine', s.kp * (s.ks || 3.4), t, kd + 0.1, g);
   o.frequency.setValueAtTime(s.kp * (s.ks || 3.4), t);
   o.frequency.exponentialRampToValueAtTime(s.kp, t + 0.06);
   if (s.kx) { // hardstyle: a cauda fica alta por mais tempo, para a distorção transformá-la num "rugido" afinado
     const G = g.gain;
     G.setValueAtTime(0.0001, t);
     G.exponentialRampToValueAtTime(lvl, t + 0.002);
-    G.exponentialRampToValueAtTime(lvl * 0.45, t + s.kd * 0.7);
-    G.exponentialRampToValueAtTime(0.0001, t + s.kd);
-  } else env(g, t, lvl, s.kd);
+    G.exponentialRampToValueAtTime(lvl * 0.45, t + kd * 0.7);
+    G.exponentialRampToValueAtTime(0.0001, t + kd);
+  } else env(g, t, lvl, kd);
   if (lastKick) cutAt(lastKick, t, 0.006);
   lastKick = cuttable(g, s.kx ? hardInto(s.kx) : A.ch.kick.drive);
   if (!s.kc) return;
@@ -71,7 +71,7 @@ function clap(t, s, lvl = 1) {
   G.setValueAtTime(0.0001, t);
   [0, 0.012, 0.024].forEach(o => { G.setValueAtTime(0.8 * lvl, t + o); G.exponentialRampToValueAtTime(0.08 * lvl, t + o + 0.01); });
   G.setValueAtTime(0.6 * lvl, t + 0.034);
-  G.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  G.exponentialRampToValueAtTime(0.0001, t + stretch(0.25));
 }
 
 // Chimbal: 6 quadradas desafinadas (mesmo truque da 808). O fechado corta o aberto (choke).
@@ -96,7 +96,7 @@ function cow(t, s, lvl = 1) {
   G.setValueAtTime(0.0001, t);
   G.exponentialRampToValueAtTime(0.35 * lvl, t + 0.002);
   G.exponentialRampToValueAtTime(0.08 * lvl, t + 0.06);
-  G.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  G.exponentialRampToValueAtTime(0.0001, t + stretch(0.35));
 }
 
 // 808 baixo: monofônico (uma nota corta a anterior) e com glide opcional.

@@ -1,0 +1,31 @@
+/* Janela "Pacotes de sons": importar, kit do pacote e a lista de sons. Usa as mesmas peças da janela Salvar/Exportar. */
+#packDlg{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:8px;background:var(--body);color:var(--paper);box-shadow:0 30px 80px #000a}
+#packDlg::backdrop{background:#000a}
+#packDlg .xwrap{display:grid;gap:12px;padding:20px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.pdrop.over{outline:2px dashed var(--a);outline-offset:-4px}
+#packList{display:grid;gap:12px}
+.pnone{margin:0;color:var(--soft);font:500 14px "Schibsted Grotesk",system-ui,sans-serif}
+.phead h3{margin:0 auto 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.phead small{color:var(--soft)}
+.pcard .btn.on{background:var(--a);color:var(--ink)}
+.pkit{display:flex;flex-wrap:wrap;gap:6px}
+.pkit p{margin:0}
+.pchip{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:999px;background:var(--cell);font:500 13px "Schibsted Grotesk",system-ui,sans-serif;max-width:100%}
+.pchip b{font-weight:800}
+.pchip span{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22ch}
+.pfind{display:flex;align-items:center;gap:8px;font:600 13px "Schibsted Grotesk",system-ui,sans-serif}
+.pfind input{min-height:36px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:var(--body);color:var(--paper);font:inherit;width:min(260px,50vw)}
+.psounds{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:min(420px,50dvh);overflow:auto;overscroll-behavior:contain;border-radius:4px}
+.psounds li{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;background:color-mix(in oklab,var(--cell),transparent 55%)}
+.psounds li:hover{background:var(--cell)}
+.psname{flex:1;min-width:0;display:grid;font:600 13.5px "Schibsted Grotesk",system-ui,sans-serif;overflow:hidden}
+.psname,.psname small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.psname small{font-weight:500;font-size:11.5px;color:var(--soft)}
+.ptag{font:700 11.5px "Schibsted Grotesk",system-ui,sans-serif;font-style:normal;padding:2px 8px;border-radius:999px;background:var(--a);color:var(--ink);white-space:nowrap}
+.ptag.soft{background:var(--edge);color:var(--paper)}
+.puse{max-width:150px}
+@media(max-width:600px){#packDlg .xwrap{padding:14px}.puse{max-width:110px}.psounds li{flex-wrap:wrap}}
+.psounds .mini,.pchip .mini{min-height:32px;min-width:32px;text-align:center;color:var(--paper)}
+.psounds .mini:hover,.pchip .mini:hover{background:var(--edge)}
+select.puse{min-height:32px;padding:0 6px;border:1px solid var(--edge);background:var(--body);color:var(--paper)}
+.pcard .btn.warn{background:var(--b);color:var(--ink)}

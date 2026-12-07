@@ -1,6 +1,6 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setIntro, INTRO_OPTIONS, songMode, synOf,
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setLen, heldLen, sizable, setIntro, INTRO_OPTIONS, songMode, synOf,
   tuneOf, stepTuneAt, setStepTune, hasStepTune, STEP_TUNE_MAX } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
@@ -37,9 +37,9 @@ function ghostOf(k, s) {
   if (mode === 'hold') return isCut(k, s) ? 'cut' : sourceOf(k, s) !== null ? 'tail' : '';
   return s % mode ? '' : isCut(k, s) ? 'cut' : 'auto';
 }
-// Passo apagado que uma nota longa (duração do piano roll) ainda está segurando.
+// Passo apagado que uma nota longa (duração do piano roll, ou a borda puxada num som de batida) ainda está segurando.
 function heldBy(k, s) {
-  if (!rowOf(k).hold) return false;
+  if (!rowOf(k).hold && !sizable(k)) return false;
   for (let x = s - 1; x >= 0; x--) if (isOn(k, pattern()[k][x])) return lenAt(k, x) > s - x;
   return false;
 }
@@ -49,10 +49,11 @@ function cellHTML(r, s, v) {
   const lit = isOn(r.k, v), soft = !r.mel && v === SOFT, ghost = ghostOf(r.k, s);
   const art = r.art && lit ? artAt(r.k, s) : ''; // bend, slide ou vibrato da Guitarra solo
   const label = (ghost === 'auto' && r.mel ? labelOf(r, played(r.k, s), s) : labelOf(r, v, s)) + ART_MARK[art];
-  const say = `${nameOf(r.k)}, passo ${s + 1}${soft ? ', fraco' : ''}${label ? ', ' + label.replace(ART_MARK[art], '') : ''}${art ? ', ' + ARTS[art] : ''}${GHOST_SAY[ghost] || ''}`;
+  const sz = lit && sizable(r.k) && !(r.roll && v > 1), L = sz ? heldLen(r.k, s) : 0; // duração do som de batida
+  const say = `${nameOf(r.k)}, passo ${s + 1}${soft ? ', fraco' : ''}${label ? ', ' + label.replace(ART_MARK[art], '') : ''}${art ? ', ' + ARTS[art] : ''}${L ? `, dura ${L} ${L === 1 ? 'passo' : 'passos'}` : ''}${GHOST_SAY[ghost] || ''}`;
   const tip = r.mel ? (lit ? 'Clique para apagar. Para trocar, use o Teclado (ícone de piano)' : `Clique para pôr ${r.mel === 'nota' ? 'uma nota' : 'um acorde'}`)
-    : r.roll || canNote(r) ? `Clique: liga, fraco, desliga. Botão direito (ou segure): ${r.roll ? '×2, ×3, ×4' : ''}${r.roll && canNote(r) ? ' e ' : ''}${canNote(r) ? 'a nota' : ''}` : '';
-  return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}${!r.mel && label.length > 2 ? ' nt' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}"${tip ? ` title="${tip}"` : ''}>${label}</button>`;
+    : sizable(r.k) ? `Clique: liga, fraco, desliga. Puxe a borda direita do passo aceso para o som durar mais (ou menos). Botão direito (ou segure): ${r.roll ? '×2, ×3, ×4, ' : ''}${canNote(r) ? 'a nota, ' : ''}a duração` : '';
+  return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''}${sz ? ' sz' : ''}${L ? ' long' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}${!r.mel && label.length > 2 ? ' nt' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}"${tip ? ` title="${tip}"` : ''}>${label}</button>`;
 }
 
 const OPT = (val, text, now) => `<option value="${val}"${String(now) === String(val) ? ' selected' : ''}>${text}</option>`;
@@ -128,7 +129,7 @@ function repaint(b) {
 function put(b, v, sound = true) {
   const r = rowOf(b.dataset.r), s = +b.dataset.s;
   pattern()[r.k][s] = v;
-  if (autoOf(r.k)) seq.querySelectorAll(`.st[data-r="${r.k}"]`).forEach(repaint); else repaint(b);
+  if (autoOf(r.k) || song().len?.[r.k]?.some(Boolean)) repaintRow(r.k); else repaint(b); // a cauda das notas longas muda junto
   emit('edit'); // a capa do disco é desenhada pela batida
   if (sound && !isPlaying() && isOn(r.k, v)) audition(r.k, v, s);
   return b;
@@ -189,6 +190,61 @@ function shiftNote(k, s, d) {
   if (!isPlaying()) audition(k, pattern()[k][s], s);
 }
 
+// ---- duração dos sons de batida: puxar a borda direita do passo aceso (como esticar uma nota no piano roll),
+// Shift + ← → no teclado ou o menu do passo. 0 = a duração natural do som. A nota vai no máximo até o próximo
+// passo aceso, que corta a anterior.
+function maxLen(k, s) {
+  const p = pattern()[k], n = steps();
+  for (let x = s + 1; x < n; x++) if (isOn(k, p[x])) return x - s;
+  return n - s;
+}
+const lenWord = (k, s) => { const L = heldLen(k, s); return L ? `${L} ${L === 1 ? 'passo' : 'passos'}` : 'Natural'; };
+function sizeStep(k, s, L, sound = true) {
+  if (!isOn(k, pattern()[k][s])) return;
+  setLen(k, s, L > 0 ? Math.min(L, maxLen(k, s)) : 0);
+  repaintRow(k);
+  emit('edit');
+  if (sound && !isPlaying()) audition(k, pattern()[k][s], s);
+}
+let size = null; // arraste da borda: { k, s, L, moved }
+const EDGE = 9;  // px da borda direita que pegam o arraste
+const atEdge = (b, e) => b?.classList.contains('sz') && e.clientX > b.getBoundingClientRect().right - EDGE;
+seq.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.st[data-r]');
+  if (e.button || !atEdge(b, e)) return;
+  e.preventDefault();
+  clearTimeout(press?.timer);
+  size = { k: b.dataset.r, s: +b.dataset.s, L: heldLen(b.dataset.r, +b.dataset.s) || 1, moved: false };
+  b.setPointerCapture?.(e.pointerId);
+});
+seq.addEventListener('pointermove', e => {
+  const b = e.target.closest?.('.st[data-r]');
+  seq.classList.toggle('sizing', !!size || atEdge(b, e)); // cursor de esticar perto da borda
+  if (!size) return;
+  const cells = [...seq.querySelectorAll(`.st[data-r="${size.k}"]`)];
+  let at = cells.findIndex(c => e.clientX < c.getBoundingClientRect().right);
+  if (at < 0) at = cells.length - 1;
+  const L = Math.max(1, Math.min(at - size.s + 1, maxLen(size.k, size.s)));
+  if (L === size.L && size.moved) return;
+  if (L === size.L && !lenAt(size.k, size.s)) return; // ainda não saiu do passo: segue natural
+  size.L = L;
+  size.moved = true;
+  setLen(size.k, size.s, L);
+  repaintRow(size.k);
+});
+const endSize = () => {
+  if (!size) return;
+  const { k, s, moved } = size;
+  size = null;
+  seq.classList.remove('sizing');
+  if (!moved) return; // só clicou perto da borda: vale como clique normal
+  skipClick = true; setTimeout(() => { skipClick = false; }, 60); // o clique que vem depois do arraste não liga/desliga o passo
+  emit('edit');
+  if (!isPlaying()) audition(k, pattern()[k][s], s);
+};
+addEventListener('pointerup', endSize);
+addEventListener('pointercancel', endSize);
+
 // ---- menu do passo: botão direito (ou segurar o dedo) num passo de batida. Escolhe forte, fraco, ×2, ×3, ×4
 // e, nos sons afinados, a nota.
 const menu = Object.assign(document.createElement('div'), { className: 'stepmenu', hidden: true });
@@ -206,7 +262,11 @@ function menuHTML(k, s) {
       <button class="chip" data-nt="-1" aria-label="Meio tom abaixo">−</button><output aria-live="polite">${stepNote(k, s)}</output>
       <button class="chip" data-nt="1" aria-label="Meio tom acima">+</button>
       <button class="chip" data-nt="0"${stepTuneAt(k, s) ? '' : ' disabled'}>Original</button></div>` : ''}
-    <p class="smhint">${r.roll ? 'Atalho: Shift+clique passa por ×2, ×3 e ×4; no teclado, 1 a 4. ' : ''}${canNote(r) ? 'No passo aceso, as setas ↑ e ↓ mudam a nota.' : ''}</p>`;
+    ${sizable(k) ? `<div class="smrow smnote" role="group" aria-label="Duração do som"><span>Duração</span>
+      <button class="chip" data-ln="-1" aria-label="Um passo a menos"${lenAt(k, s) > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${lenWord(k, s)}</output>
+      <button class="chip" data-ln="1" aria-label="Um passo a mais"${heldLen(k, s) < maxLen(k, s) || !lenAt(k, s) ? '' : ' disabled'}>+</button>
+      <button class="chip" data-ln="0"${lenAt(k, s) ? '' : ' disabled'}>Natural</button></div>` : ''}
+    <p class="smhint">${r.roll ? 'Atalho: Shift+clique passa por ×2, ×3 e ×4; no teclado, 1 a 4. ' : ''}${canNote(r) ? 'No passo aceso, as setas ↑ e ↓ mudam a nota. ' : ''}${sizable(k) ? 'Duração: puxe a borda direita do passo, ou Shift + ← →.' : ''}</p>`;
 }
 function openMenu(b, x, y) {
   const k = b.dataset.r, s = +b.dataset.s;
@@ -226,7 +286,7 @@ function closeMenu(back) {
   if (back && menuAt) cellAt(menuAt.k, menuAt.s)?.focus({ preventScroll: true });
   menuAt = null;
 }
-const menuRow = b => b && !rowOf(b.dataset.r).mel && (rowOf(b.dataset.r).roll || canNote(rowOf(b.dataset.r)));
+const menuRow = b => b && !rowOf(b.dataset.r).mel && (rowOf(b.dataset.r).roll || canNote(rowOf(b.dataset.r)) || sizable(b.dataset.r));
 
 seq.addEventListener('contextmenu', e => {
   const b = e.target.closest?.('.st[data-r]');
@@ -253,10 +313,11 @@ menu.addEventListener('click', e => {
     setStep(rowOf(k), s, +b.dataset.sv);
     return closeMenu(true);
   }
-  shiftNote(k, s, +b.dataset.nt);
-  const keep = b.dataset.nt;
-  menu.innerHTML = menuHTML(k, s); // a nota nova aparece; o foco fica no mesmo botão
-  (menu.querySelector(`[data-nt="${keep}"]:not([disabled])`) || menu.querySelector('[data-nt="1"]')).focus({ preventScroll: true });
+  const kind = b.dataset.ln !== undefined ? 'ln' : 'nt', keep = b.dataset[kind];
+  if (kind === 'ln') sizeStep(k, s, +keep ? (heldLen(k, s) || 1) + +keep : 0);
+  else shiftNote(k, s, +keep);
+  menu.innerHTML = menuHTML(k, s); // o valor novo aparece; o foco fica no mesmo botão
+  (menu.querySelector(`[data-${kind}="${keep}"]:not([disabled])`) || menu.querySelector(`[data-${kind}="1"]:not([disabled])`) || menu.querySelector('button:not([disabled])')).focus({ preventScroll: true });
 });
 menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); } });
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(false); }, true);
@@ -295,6 +356,12 @@ seq.addEventListener('keydown', e => {
     if (v > 1 && !r.roll) return;
     e.preventDefault();
     return setStep(r, +cell.dataset.s, v, cell);
+  }
+  const side = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (side && e.shiftKey && cell?.classList.contains('sz')) { // duração do som de batida
+    e.preventDefault();
+    const k = cell.dataset.r, s = +cell.dataset.s, L = (heldLen(k, s) || 1) + side;
+    return sizeStep(k, s, L < 1 ? 0 : L);
   }
   const dir = { ArrowUp: 1, ArrowDown: -1 }[e.key], c = noteCell(e), k = e.target.dataset?.grip;
   if (dir && cell?.classList.contains('on') && canNote(rowOf(cell.dataset.r))) { // nota do bumbo, tom...
