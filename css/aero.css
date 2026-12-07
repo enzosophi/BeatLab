@@ -1,0 +1,113 @@
+/* Pele "Dark Aero": a mesa vira um tocador de mídia dos anos 2000. Carcaça escura e arredondada com borda de cromo,
+   vidro brilhando no topo de cada peça, pads retroiluminados e neon só onde há estado (passo aceso, Play, aba aberta,
+   medidores). O neon é a tinta do disco escolhido (--a e --b), então cada estilo acende a máquina de um jeito.
+   Fica por cima das outras folhas: só pinta, não muda o lugar de nada. */
+.machine{
+  --body:color-mix(in oklab,var(--deep) 14%,#090c13);
+  --deck:color-mix(in oklab,var(--deep) 12%,#05070c);
+  --cell:color-mix(in oklab,var(--deep) 20%,#1a2030);
+  --edge:color-mix(in oklab,var(--deep) 16%,#3a4457);
+  --soft:color-mix(in oklab,var(--paper) 70%,#7b86a0);
+  /* cromo: faixas claras e escuras, como metal polido refletindo o teto */
+  --chrome:linear-gradient(135deg,#f4f7fb 0%,#8b94a7 16%,#262c38 36%,#b9c2d0 58%,#353c4b 78%,#e6ebf3 100%);
+  /* vidro: metade de cima clara, corte seco no meio (o brilho de botão da época) */
+  --glass:linear-gradient(180deg,#ffffff38 0%,#ffffff0c 48%,#0000 50%);
+  --metal:linear-gradient(180deg,#323a4c 0%,#1a1f2b 50%,#10141c 51%,#1c2230 100%);
+  --neon:var(--a);
+  --glow:0 0 14px color-mix(in srgb,var(--neon) 55%,transparent),0 0 2px color-mix(in srgb,var(--neon) 80%,transparent);
+  position:relative;isolation:isolate;border:3px solid transparent;border-radius:30px;
+  background:
+    radial-gradient(90% 60% at 50% -12%,color-mix(in srgb,var(--a) 16%,transparent),transparent 62%) padding-box,
+    linear-gradient(180deg,#1b2130 0%,#0b0e15 26%,#07090e 100%) padding-box,
+    var(--chrome) border-box;
+  box-shadow:0 0 0 1px #000,0 34px 70px -28px color-mix(in srgb,var(--a) 45%,transparent),0 40px 90px -30px #000;
+}
+/* em volta da máquina, a sala escurece (a tinta do disco fica só num halo em cima) */
+body:has(.machine){background:radial-gradient(120% 70% at 50% 0%,color-mix(in oklab,var(--deep) 55%,#05060b),color-mix(in oklab,var(--deep) 18%,#030409) 70%) fixed}
+/* reflexo no "chão": um brilho achatado na cor do disco embaixo do tocador */
+.machine::after{content:"";position:absolute;z-index:-1;left:8%;right:8%;bottom:-34px;height:40px;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 34%,transparent),transparent);filter:blur(10px);pointer-events:none}
+
+/* ---- Play: cromo em volta, vidro aceso no meio */
+.machine .play{position:relative;width:84px;height:84px;border:4px solid transparent;color:var(--ink);
+  background:
+    var(--glass) padding-box,
+    radial-gradient(circle at 50% 38%,color-mix(in oklab,var(--a),#fff 40%) 0,var(--a) 46%,color-mix(in oklab,var(--a),#000 42%) 100%) padding-box,
+    var(--chrome) border-box;
+  box-shadow:0 0 0 1px #000,0 0 22px color-mix(in srgb,var(--a) 55%,transparent),inset 0 -8px 14px #0007}
+.machine .play:hover{filter:brightness(1.1)}
+.machine .play[aria-pressed=true]{--a:var(--b);box-shadow:0 0 0 1px #000,0 0 30px color-mix(in srgb,var(--b) 70%,transparent),inset 0 -8px 14px #0007}
+
+/* ---- botões: cápsulas de metal escovado com vidro em cima */
+.machine .btn,.machine .chip,.machine .lcdbtn{border-radius:999px;border:1px solid #4a5468;background:var(--glass),var(--metal);
+  box-shadow:inset 0 1px 0 #ffffff26,0 1px 0 #000,0 2px 6px #0008;text-shadow:0 1px 0 #000}
+.machine .btn:hover,.machine .chip:hover,.machine .lcdbtn:hover{border-color:var(--a);background:var(--glass),var(--metal);box-shadow:inset 0 1px 0 #ffffff26,var(--glow)}
+.machine .btn.full,.machine .chip[aria-pressed=true],.machine .fxb[aria-pressed=true]{color:var(--ink);text-shadow:none;border-color:color-mix(in oklab,var(--neon),#fff 30%);
+  background:var(--glass),linear-gradient(180deg,color-mix(in oklab,var(--neon),#fff 28%),var(--neon) 55%,color-mix(in oklab,var(--neon),#000 28%));box-shadow:inset 0 1px 0 #fff9,var(--glow)}
+.machine .btn.full:hover{filter:brightness(1.08)}
+.machine .fxb[data-fx=reverb][aria-pressed=true]{--neon:var(--b)}
+.machine .fxb.macro[aria-pressed=true]{background:var(--glass),linear-gradient(90deg,var(--a),var(--b))}
+.machine .lcdbtn{width:40px}
+
+/* ---- módulos (MASTER, SONS, efeitos, DJ...): placas de metal embutidas, com o nome em neon fraco */
+.machine .console,.machine .palette,.machine .pads,.machine .pager{border-radius:16px;border:1px solid #262d3c;
+  background:linear-gradient(180deg,#161b27,#0b0e15);box-shadow:inset 0 1px 0 #ffffff17,inset 0 -1px 0 #000,0 0 0 1px #000a}
+.machine .console > b{color:color-mix(in oklab,var(--a) 75%,#fff);text-shadow:0 0 8px color-mix(in srgb,var(--a) 55%,transparent)}
+.machine .parts,.machine .mixer{border-color:#2a3242;border-radius:16px;background:linear-gradient(180deg,#121621,#0a0d13)}
+
+/* ---- visores: vidro com um reflexo em diagonal */
+.machine .lcd{border-radius:10px;
+  background:linear-gradient(165deg,#ffffff14 0 34%,#0000 34.5%),radial-gradient(120% 140% at 30% 0%,color-mix(in oklab,var(--a) 12%,#0a0d10),#040506 70%);
+  box-shadow:inset 0 2px 8px #000d,inset 0 0 0 1px #ffffff14,0 0 0 1px #000,0 1px 0 #ffffff1c}
+
+/* ---- abas das telas: barra de cromo escuro, aba aberta como pílula de vidro aceso */
+.machine .screens{border-radius:20px;border:2px solid transparent;
+  background:linear-gradient(180deg,#1d2331,#0c0f16) padding-box,var(--chrome) border-box;box-shadow:0 0 0 1px #000,0 8px 20px #000a}
+.machine .scrtab{border-radius:14px}
+.machine .scrtab:hover{background:#ffffff0d}
+.machine .scrtab[aria-selected=true]{color:var(--ink);
+  background:var(--glass),linear-gradient(180deg,color-mix(in oklab,var(--a),#fff 30%),var(--a) 60%,color-mix(in oklab,var(--a),#000 25%));box-shadow:inset 0 1px 0 #fffa,var(--glow)}
+
+/* ---- a mesa de passos: uma tela de vidro funda */
+.machine .deck{border-radius:18px;
+  background:radial-gradient(80% 50% at 50% 0%,color-mix(in srgb,var(--a) 8%,transparent),transparent 70%),#04060a;
+  box-shadow:inset 0 3px 14px #000,inset 0 0 0 1px #ffffff12,0 0 0 1px #000,0 1px 0 #ffffff1a}
+.machine .steps,.machine .rowhead,.machine .lanehead{background:#04060a}
+.machine .led::after{background:#1b2130;box-shadow:inset 0 1px 1px #000}
+.machine .led.now::after{background:var(--a);box-shadow:0 0 8px var(--a)}
+
+/* pads de passo: apagados parecem botões de borracha escura; acesos, retroiluminados com a cor da linha */
+.st{border-radius:7px;background:linear-gradient(180deg,#ffffff12,#0000 50%),linear-gradient(180deg,#232a3a,#141925);
+  box-shadow:inset 0 1px 0 #ffffff14,inset 0 -3px 0 color-mix(in oklab,var(--gc) 38%,#0b0e14),0 1px 2px #000}
+.st:hover{background:linear-gradient(180deg,#ffffff1a,#0000 50%),linear-gradient(180deg,#2d3549,#1a2030)}
+.st.on{color:var(--ink);background:var(--glass),radial-gradient(circle at 50% 30%,color-mix(in oklab,var(--gc),#fff 45%),var(--gc) 58%,color-mix(in oklab,var(--gc),#000 30%));
+  box-shadow:inset 0 1px 0 #fff9,0 0 12px color-mix(in srgb,var(--gc) 55%,transparent)}
+.st.on:hover{background:var(--glass),radial-gradient(circle at 50% 30%,color-mix(in oklab,var(--gc),#fff 60%),var(--gc) 70%)}
+.st.on.soft{background:var(--glass),linear-gradient(180deg,color-mix(in oklab,var(--gc) 52%,#1a2030),color-mix(in oklab,var(--gc) 34%,#10141c));box-shadow:inset 0 1px 0 #ffffff40,0 0 6px color-mix(in srgb,var(--gc) 30%,transparent)}
+.st.on.now:not(.soft){background:var(--glass),color-mix(in oklab,var(--gc),#fff 50%);box-shadow:0 0 18px var(--gc)}
+
+/* ---- prateleira: blocos como teclas de vidro colorido */
+.machine .block:not(.used){border-radius:12px;background:var(--glass),linear-gradient(180deg,color-mix(in oklab,var(--bc),#fff 18%),var(--bc) 55%,color-mix(in oklab,var(--bc),#000 22%));
+  box-shadow:inset 0 1px 0 #fffb,inset 0 -3px 0 #0003,0 2px 8px #0009}
+.machine .block:not(.used):hover{filter:none;box-shadow:inset 0 1px 0 #fffb,0 0 14px color-mix(in srgb,var(--bc) 60%,transparent)}
+.machine .block.used{border-radius:12px;background:linear-gradient(180deg,#151a25,#0d1018)}
+
+/* ---- linha do tempo do arranjo: canaleta de vidro, blocos como fitas coloridas */
+.machine .tl{border-radius:12px;background:#04060a;box-shadow:inset 0 2px 8px #000,inset 0 0 0 1px #ffffff10}
+.machine .blk{border-radius:10px;background:linear-gradient(180deg,#ffffff1c,#0000 45%),color-mix(in oklab,var(--pc),#07090e 72%)}
+.machine .blk.now{background:linear-gradient(180deg,#ffffff2a,#0000 45%),color-mix(in oklab,var(--pc),#07090e 40%);box-shadow:inset 0 0 0 2px var(--pc),0 0 12px color-mix(in srgb,var(--pc) 50%,transparent)}
+.machine .pname,.machine .psearch,.machine select{border-radius:10px}
+
+/* ---- Mixer e pads do DJ */
+.machine .strip{border-radius:14px;border:1px solid #2a3243;background:linear-gradient(180deg,#ffffff0d,#0000 30%),linear-gradient(180deg,#1b2131,#0e1219);box-shadow:inset 0 1px 0 #ffffff17,0 2px 8px #0008}
+.machine .padhit{border-radius:14px;border-color:#3a4457;background:var(--glass),radial-gradient(circle at 50% 40%,#2a3245,#11151e)}
+.machine .padhit:hover:not(:disabled){border-color:var(--a);box-shadow:var(--glow)}
+.machine .vu{border-radius:999px;background:#020305;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff14}
+.machine .vu i{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--a) 70%,transparent))}
+
+/* faixa dos sliders: canaleta funda com o trecho até o botão aceso */
+.machine input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(#000c,#0000),#0a0d14;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff17}
+
+@media(max-width:600px){.machine{border-radius:20px;border-width:2px}.machine .screens{border-radius:16px}.machine .deck{border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.machine .play,.machine .btn{transition:none}}
+@media(forced-colors:active){.machine,.machine .screens{border-color:CanvasText}}
