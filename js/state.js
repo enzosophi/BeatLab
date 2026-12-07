@@ -168,7 +168,7 @@ export function removeTrack(k) {
 }
 
 // Instrumentos que deixaram de existir (pacote apagado): saem da mesa, do solo e dos pads de todas as músicas.
-// Os passos ficam guardados na música, sem uso (abrir o pacote de novo não traz de volta: o id muda).
+// Os passos ficam guardados na música, sem uso (importar o mesmo pacote de novo traz de volta: o id vem do conteúdo).
 export function dropTracks(keys) {
   const out = new Set(keys);
   for (const so of Object.values(state.songs)) {

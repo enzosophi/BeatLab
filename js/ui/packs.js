@@ -85,7 +85,12 @@ async function take(name, read) {
   try {
     const items = await read(n => say(`Lendo o pacote… ${n} sons`));
     const p = makePack(name, items);
-    await addPack(p);
+    if (!(await addPack(p))) { // o mesmo pacote (mesmos arquivos) já está aqui: abre a lista dele
+      open = p.id;
+      find = '';
+      say(`Este pacote já está importado, como "${packOf(p.id).nome}". Nada foi duplicado.`);
+      return render();
+    }
     open = p.id;
     find = '';
     selectBank(p.id);

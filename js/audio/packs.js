@@ -158,7 +158,22 @@ export function makePack(name, items) {
   const kit = {};
   files.forEach((f, i) => { if (f.row && kit[f.row] == null) kit[f.row] = i; });
   const nome = (name || (common ? first : '') || 'Meu pacote').replace(/\.zip$/i, '').trim().slice(0, 40) || 'Meu pacote';
-  return { id: 'pack-' + Date.now().toString(36), nome, made: Date.now(), files, kit };
+  return { id: idOf(files), nome, made: Date.now(), files, kit };
+}
+
+// O id vem do conteúdo (o caminho e o tamanho de cada arquivo, já sem a pasta de cima), não da hora: importar o
+// mesmo pacote de novo, como .zip ou como pasta e com qualquer nome de arquivo, dá o mesmo id. Assim um projeto
+// salvo volta a achar os instrumentos do pacote depois de reimportar (inclusive em outro navegador).
+// Dois hashes FNV-1a de 32 bits com sementes diferentes: colisão entre pacotes diferentes fica improvável.
+function idOf(files) {
+  const text = files.map(f => `${f.path}:${f.blob.size}`).join('|');
+  let a = 0x811c9dc5, b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5bd1e995);
+  }
+  return 'pack-' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
 
 // ---- guardar no navegador
@@ -202,7 +217,7 @@ function asBank(p) {
   return { id: p.id, nome: p.nome, pack: true, f, note: {} };
 }
 // Nome e categoria que a pessoa deu a cada som: ficam à parte do pacote (localStorage), para renomear não precisar
-// regravar todos os arquivos no IndexedDB. { índice: { n, cat } }
+// regravar todos os arquivos no IndexedDB. { índice: { n, cat } }. Continua guardado depois de apagar o pacote.
 const NAMES = id => 'beatlab.pk.' + id;
 function namesOf(id) {
   try { return JSON.parse(localStorage.getItem(NAMES(id))) || {}; } catch { return {}; }
@@ -240,12 +255,15 @@ export function renameSound(id, i, { n, cat } = {}) {
   emit('pattern'); // mesa, Mixer e prateleira mostram o nome novo
 }
 
+// Devolve false (sem mexer em nada) se o mesmo pacote já está importado.
 export async function addPack(p) {
+  if (packOf(p.id)) return false;
   await tx('readwrite', s => s.put(p));
   packs.push(p);
   mount(p);
   emit('packs');
   emit('bank');
+  return true;
 }
 export async function removePack(id) {
   await tx('readwrite', s => s.delete(id));
@@ -261,7 +279,8 @@ export async function removePack(id) {
   for (let k = 0; rowOf(keyOf(id, k)); k++) keys.push(keyOf(id, k));
   dropTracks(keys); // os instrumentos do pacote saem da mesa de todas as músicas
   dropRows(keys);
-  try { localStorage.removeItem(NAMES(id)); } catch { /* ignora */ }
+  // Os nomes e categorias que a pessoa deu ficam guardados (são poucos bytes): como o id vem do conteúdo,
+  // importar o mesmo pacote de novo traz tudo de volta como estava.
   emit('pattern');
   if (state.bank === id) selectBank('auto'); // emite 'bank'
   else emit('bank');
