@@ -21,6 +21,11 @@ export function setKit(k, id) {
   if (id) m[k] = id; else delete m[k];
   emit('kit', k);
 }
+// Um kit deixou de existir (pacote importado apagado): sai da escolha de cada instrumento, em todas as músicas.
+// Esses instrumentos voltam a seguir o kit geral, e o projeto salvo depois disso não aponta mais para ele.
+export function dropKit(id) {
+  for (const so of Object.values(state.songs)) for (const k in so.kit || {}) if (so.kit[k] === id) { delete so.kit[k]; emit('kit', k); }
+}
 // ---- efeitos gerais: reverb (liga e desliga) e um modo de velocidade, como girar o disco mais rápido ou mais
 // devagar: a batida inteira acelera (ou desacelera) e a afinação sobe (ou desce) junto, na mesma proporção.
 export const SPEEDS = { nightcore: 1.3, speedup: 1.15, slowed: 0.82 };

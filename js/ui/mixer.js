@@ -202,6 +202,7 @@ const panSay = v => (!v ? 'no meio' : `${Math.round(Math.abs(v) * 100)}% para a 
 function note(k) {
   const id = kitOf(k);
   if (!id) return '';
+  if (!BANKS.some(b => b.id === id)) return 'pacote que não está neste navegador: toca o kit geral'; // projeto de outro navegador
   return { loading: 'carregando…', error: 'não carregou: toca o sintetizado', partial: 'não carregou: toca o sintetizado' }[status[id]] || '';
 }
 

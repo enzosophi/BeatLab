@@ -416,3 +416,4 @@
 .st.sz::before{content:"";position:absolute;top:8px;bottom:8px;right:2px;width:3px;border-radius:2px;background:color-mix(in oklab,var(--ink) 35%,transparent);opacity:0;transition:opacity .12s}
 .st.sz:hover::before,.st.sz.long::before{opacity:1}
 .sizing,.sizing .st{cursor:ew-resize}
+@media(pointer:coarse){.st.sz::before{opacity:.55;width:4px}} /* no dedo não tem "passar por cima": a alça fica à vista */

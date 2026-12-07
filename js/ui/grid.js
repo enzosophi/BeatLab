@@ -206,17 +206,24 @@ function sizeStep(k, s, L, sound = true) {
   emit('edit');
   if (sound && !isPlaying()) audition(k, pattern()[k][s], s);
 }
-let size = null; // arraste da borda: { k, s, L, moved }
-const EDGE = 9;  // px da borda direita que pegam o arraste
-const atEdge = (b, e) => b?.classList.contains('sz') && e.clientX > b.getBoundingClientRect().right - EDGE;
+let size = null; // arraste da borda: { k, s, L, moved, touch }
+// Faixa da borda direita que pega o arraste: 9 px no mouse; no dedo, quase metade do passo (até 18 px).
+const edgeOf = (b, touch) => (touch ? Math.min(18, b.getBoundingClientRect().width * 0.45) : 9);
+const atEdge = (b, e, touch = e.pointerType === 'touch' || e.pointerType === 'pen') => b?.classList.contains('sz') && e.clientX > b.getBoundingClientRect().right - edgeOf(b, touch);
 seq.addEventListener('pointerdown', e => {
   const b = e.target.closest?.('.st[data-r]');
   if (e.button || !atEdge(b, e)) return;
   e.preventDefault();
   clearTimeout(press?.timer);
-  size = { k: b.dataset.r, s: +b.dataset.s, L: heldLen(b.dataset.r, +b.dataset.s) || 1, moved: false };
-  b.setPointerCapture?.(e.pointerId);
+  size = { k: b.dataset.r, s: +b.dataset.s, L: heldLen(b.dataset.r, +b.dataset.s) || 1, moved: false, touch: e.pointerType !== 'mouse' };
+  try { b.setPointerCapture(e.pointerId); } catch { /* o dedo já saiu da tela */ }
 });
+// No dedo, o arraste na borda não pode rolar a mesa para o lado. Barrar o toque também barra o clique que viria
+// depois, por isso o toque sem arraste vira clique em endSize.
+seq.addEventListener('touchstart', e => {
+  const t = e.touches[0], b = e.target.closest?.('.st[data-r]');
+  if (e.touches.length === 1 && atEdge(b, t, true)) e.preventDefault();
+}, { passive: false });
 seq.addEventListener('pointermove', e => {
   const b = e.target.closest?.('.st[data-r]');
   seq.classList.toggle('sizing', !!size || atEdge(b, e)); // cursor de esticar perto da borda
@@ -234,10 +241,10 @@ seq.addEventListener('pointermove', e => {
 });
 const endSize = () => {
   if (!size) return;
-  const { k, s, moved } = size;
+  const { k, s, moved, touch } = size;
   size = null;
   seq.classList.remove('sizing');
-  if (!moved) return; // só clicou perto da borda: vale como clique normal
+  if (!moved) { if (touch) cellAt(k, s)?.click(); return; } // só tocou perto da borda: vale como clique normal
   skipClick = true; setTimeout(() => { skipClick = false; }, 60); // o clique que vem depois do arraste não liga/desliga o passo
   emit('edit');
   if (!isPlaying()) audition(k, pattern()[k][s], s);
@@ -299,7 +306,7 @@ seq.addEventListener('contextmenu', e => {
 // Toque longo (no celular nem todo navegador manda o botão direito).
 seq.addEventListener('pointerdown', e => {
   const b = e.target.closest?.('.st[data-r]');
-  if (e.pointerType === 'mouse' || !menuRow(b)) return;
+  if (e.pointerType === 'mouse' || !menuRow(b) || size) return; // arrastando a borda da duração: sem menu
   press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { skipClick = true; openMenu(b, press.x, press.y); setTimeout(() => { skipClick = false; }, 700); }, 450) };
 });
 ['pointerup', 'pointercancel'].forEach(t => seq.addEventListener(t, () => clearTimeout(press?.timer)));

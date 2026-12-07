@@ -5,7 +5,7 @@
 // O pacote fica guardado no navegador (IndexedDB) e volta sozinho quando a página abre de novo.
 import { BANKS } from '../data/banks.js';
 import { rowOf } from '../data/rows.js';
-import { emit, state, selectBank } from '../state.js';
+import { emit, state, selectBank, dropKit } from '../state.js';
 import { forgetBank } from './samples.js';
 
 export const MAX_FILES = 1500, MAX_FILE_MB = 25, MAX_PACK_MB = 400;
@@ -195,6 +195,7 @@ export async function removePack(id) {
   for (const u of urls[id] || []) URL.revokeObjectURL(u);
   delete urls[id];
   forgetBank(id);
+  dropKit(id); // instrumentos que usavam o pacote pelo Mixer voltam ao kit geral
   if (state.bank === id) selectBank('auto'); // emite 'bank'
   else emit('bank');
   emit('packs');

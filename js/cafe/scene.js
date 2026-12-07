@@ -163,7 +163,7 @@ export function createScene(canvas, { onPick, onHover, onDeck, onWalk, onCover, 
   canvas.addEventListener('pointerdown', e => {
     down = [e.clientX, e.clientY];
     if (shot === 'cliente') drag = { x: e.clientX, y: e.clientY };
-    if (shot === 'livre') { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); }
+    if (shot === 'livre') { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; try { canvas.setPointerCapture(e.pointerId); } catch { /* o ponteiro já saiu */ } }
   });
   addEventListener('pointerup', () => (drag = null));
   canvas.addEventListener('wheel', e => {

@@ -34,11 +34,13 @@ function decode(k) {
   }));
 }
 
-function play(k, smp, t, v) {
+// `out`: a entrada do canal na hora da batida. Com duração escolhida no passo, ela é o portão que fecha no fim da
+// nota (sequencer.js), que só existe enquanto a batida é criada; por isso é guardada antes de esperar o arquivo.
+function play(k, smp, t, v, out = A.ch[k].in) {
   const n = A.ctx.createBufferSource(), g = A.ctx.createGain();
   n.buffer = smp.buf;
   g.gain.value = smp.gain * v;
-  n.connect(g).connect(A.ch[k].in);
+  n.connect(g).connect(out);
   n.start(t, smp.off);
   last[k]?.gain.setTargetAtTime(0, t, 0.01);
   last[k] = g;
@@ -51,8 +53,8 @@ export function playMine(k, t, v = 1) {
   if (!raw[k]) return true; // o arquivo não está no computador: fica em silêncio
   if (bufs[k]) play(k, bufs[k], t, v);
   else {
-    const ctx = A.ctx, ch = A.ch;
-    decode(k).then(smp => { if (A.ctx === ctx && A.ch === ch) play(k, smp, Math.max(t, ctx.currentTime), v); }).catch(e => console.warn(`Som não abriu (${k}):`, e.message));
+    const ctx = A.ctx, ch = A.ch, out = A.ch[k].in;
+    decode(k).then(smp => { if (A.ctx === ctx && A.ch === ch) play(k, smp, Math.max(t, ctx.currentTime), v, out); }).catch(e => console.warn(`Som não abriu (${k}):`, e.message));
   }
   return true;
 }
