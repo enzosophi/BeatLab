@@ -110,7 +110,7 @@ function fresh(i) {
   const s = STYLES[i];
   return {
     p: Object.fromEntries(ROWS.map(r => [r.k, parse(s.p[r.k], r.k)])),
-    mesa: ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k),
+    mesa: ROWS.filter(r => (s.mesa ? s.mesa.includes(r.k) : /[^.]/.test(s.p[r.k] || ''))).map(r => r.k),
     low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, art: {}, rate: {},
     vol: {}, mute: {}, kit: {}, pan: {}, solo: {}, eq: {}, intro: 0,
     steps: s.steps || 24,

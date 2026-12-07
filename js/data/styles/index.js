@@ -12,5 +12,6 @@ import eletropop from './eletropop.js';
 import hardstyle from './hardstyle.js';
 import jumpstyle from './jumpstyle.js';
 import darksynth from './darksynth.js';
+import vazio from './vazio.js';
 
-export const STYLES = [classico808, trap, boombap, jazzhop, drill, funk, lofi, house, eletropop, reggaeton, hardstyle, jumpstyle, darksynth];
+export const STYLES = [vazio, classico808, trap, boombap, jazzhop, drill, funk, lofi, house, eletropop, reggaeton, hardstyle, jumpstyle, darksynth];

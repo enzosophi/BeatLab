@@ -5,13 +5,17 @@
 .part + .part{margin-top:clamp(36px,5vw,72px)}
 .part > div > p{margin:12px 0 0;font-size:15px;max-width:44ch}
 .tips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 36px}
-.tips b{display:block;font-family:var(--display);font-weight:800;font-stretch:110%}
+.tips li > b:first-child{display:block;font-family:var(--display);font-weight:800;font-stretch:110%}
 .tracks{list-style:none;margin:0;padding:0;columns:2 320px;column-gap:36px}
 .tracks li{break-inside:avoid;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:14px 0;border-top:2px solid var(--ink)}
 .tracks p{margin:0}
 .tracks .syn{font-size:14px;margin-top:4px;color:color-mix(in oklab,var(--ink),var(--paper) 18%)}
 .hear{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle,var(--paper) 0 3px,var(--deep) 3.5px 11px,var(--ink) 11.5px 100%)}
 .hear:hover{background:radial-gradient(circle,var(--paper) 0 3px,var(--deep) 3.5px 15px,var(--ink) 15.5px 100%)}
+/* Guia: botões que abrem as Dicas na categoria certa (o papel é claro, então botão escuro) */
+.guidego{display:flex;flex-wrap:wrap;gap:8px}
+.guidego button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:700 15px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
+.guidego button:hover{background:var(--deep)}
 footer{padding-block:24px 36px;color:var(--soft);font-size:14px}
 footer p{margin:0;max-width:100ch}
 footer a{color:inherit}

@@ -30,6 +30,8 @@
 .tipsbody li:last-child{border-bottom:0}
 .tipsbody b{font:700 15px "Schibsted Grotesk",system-ui,sans-serif;color:var(--paper)}
 .tipsbody span{font:500 14px/1.5 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.tipsbody a{color:var(--a);text-underline-offset:3px}
+.tipsbody a:hover{color:var(--paper)}
 .tipsbody kbd{font-size:12.5px;padding:0 5px;color:var(--paper)}
 /* o rodapé não fica escondido atrás do botão */
 #site footer{padding-bottom:84px}

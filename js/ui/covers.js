@@ -23,6 +23,21 @@ function bassLine(p, y, c, w) {
 }
 
 const ART = {
+  // Em branco: 16 quadros tracejados, um por passo. Cada passo aceso fecha o quadro e ganha a marca do que toca:
+  // bumbo = círculo, caixa/palmas = quarto de disco, chimbal = ponto, qualquer outro som = barra embaixo.
+  branco(p) {
+    let o = bg('paper');
+    const keys = Object.keys(p), DRUM = ['kick', 'snare', 'clap', 'ch', 'oh'];
+    for (let i = 0; i < 16; i++) {
+      const x = (i % 4) * 100, y = (i >> 2) * 100, on = keys.filter(k => isOn(k, p[k][i]));
+      o += `<rect x="${x + 12}" y="${y + 12}" width="76" height="76" rx="10" fill="none" stroke="var(--deep)" stroke-width="4"${on.length ? '' : ' stroke-dasharray="9 9" opacity=".35"'}/>`;
+      if (on.includes('snare') || on.includes('clap')) o += `<path d="M${x + 14} ${y + 86}A72 72 0 0 1 ${x + 86} ${y + 14}V${y + 86}Z" ${F('b')}/>`;
+      if (on.includes('kick')) o += circ(x + 50, y + 50, 30, 'a');
+      if (on.includes('ch') || on.includes('oh')) o += circ(x + 50, y + 50, on.includes('oh') ? 16 : 9, 'deep');
+      if (on.some(k => !DRUM.includes(k))) o += rect(x + 24, y + 70, 52, 8, 'deep');
+    }
+    return o;
+  },
   // 16 quadros, um por passo: bumbo = círculo, caixa/palmas = quarto de disco, chimbal = ponto, cowbell = losango.
   modulos(p) {
     let o = '';

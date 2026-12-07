@@ -34,7 +34,7 @@ const groupName = k => (rowOf(k).pack ? `${catBy(rowOf(k).cat).n} · ${packOf(ro
 
 // O que o estilo já traz (na ordem da mesa) e o que vale a pena experimentar com ele.
 function suggested() {
-  const s = style(), own = ROWS.filter(r => /[^.]/.test(s.p[r.k] || '')).map(r => r.k);
+  const s = style(), own = ROWS.filter(r => (s.mesa ? s.mesa.includes(r.k) : /[^.]/.test(s.p[r.k] || ''))).map(r => r.k);
   return { own, more: (SUGGEST[s.id] || []).filter(k => !own.includes(k) && rowOf(k) && shown(k)) };
 }
 
@@ -73,7 +73,7 @@ function restText() {
     const n = found(text).length;
     return n ? `${n} ${n === 1 ? 'som encontrado' : 'sons encontrados'}. Enter põe o primeiro na mesa; Esc limpa a busca.` : '';
   }
-  if (group === 'sug') return `Comece pelos sons que o ${style().nome} já usa e depois experimente os outros. Passe o mouse num bloco para saber o que ele faz.`;
+  if (group === 'sug') return style().prat?.hint ?? `Comece pelos sons que o ${style().nome} já usa e depois experimente os outros. Passe o mouse num bloco para saber o que ele faz.`;
   if (packTab()) return naming
     ? 'Troque o nome (vale na mesa, no Mixer e na busca) e a categoria de cada som. Apagar o nome todo volta ao nome do arquivo.'
     : 'Cada som do pacote é um instrumento, separado pelo que o Beat Lab descobriu no nome do arquivo. Arraste para a mesa ou clique; Renomear troca nome e categoria.';
@@ -86,7 +86,7 @@ function render() {
   langs.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === namesLang()));
   if (group.startsWith('pk:') && !packTab()) { group = 'sug'; naming = false; } // o pacote foi apagado
   const packTabs = allPacks().map(p => ({ id: 'pk:' + p.id, n: p.nome, pk: true }));
-  tabs.innerHTML = [{ id: 'sug', n: `Para ${style().nome}` }, ...SHELF, ...packTabs].map(t =>
+  tabs.innerHTML = [{ id: 'sug', n: style().prat?.tab ?? `Para ${style().nome}` }, ...SHELF, ...packTabs].map(t =>
     `<button class="chip${t.id === 'sug' ? ' sug' : ''}${t.pk ? ' pkt' : ''}" data-g="${t.id}" aria-pressed="${!text && t.id === group}"${t.pk ? ` title="Sons do pacote ${esc(t.n)}"` : ''}>${t.id === 'sug' ? '<i aria-hidden="true">★</i> ' : t.pk ? '<i aria-hidden="true">▦</i> ' : ''}${esc(t.n)}</button>`).join('');
   if (text) {
     const ks = found(text);
@@ -98,7 +98,7 @@ function render() {
     box.innerHTML = packHTML(packTab());
   } else if (group === 'sug') {
     const { own, more } = suggested();
-    box.innerHTML = section(`Já vêm no ${style().nome}`, own) + section('Combinam também', more);
+    box.innerHTML = section(style().prat?.own ?? `Já vêm no ${style().nome}`, own) + section('Combinam também', more);
   } else {
     box.innerHTML = ROWS.filter(r => visible(r.k) && SHELF.find(t => t.id === group).has(r)).map(r => block(r.k)).join('');
   }

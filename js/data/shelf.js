@@ -23,6 +23,7 @@ export const shelfOf = k => SHELF.find(t => t.has(ROWS.find(r => r.k === k)));
 
 // O que combina com cada estilo além do que ele já traz na mesa (na ordem em que vale a pena experimentar).
 export const SUGGEST = {
+  vazio: ['rim', 'shaker', 'tom', 'conga', 'synthbass', 'pad', 'lead', 'vox', 'riser'],
   trap: ['oh', 'rim', 'crash', 'flute', 'vibes', 'pad', 'guitar', 'vox', 'riser'],
   drill: ['rim', 'oh', 'clap', 'pad', 'flute', 'keys', 'darkpad', 'vox'],
   boombap: ['oh', 'rim', 'upright', 'keys', 'vibes', 'crackle', 'vox'],
