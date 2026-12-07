@@ -23,23 +23,38 @@
   <script>if (location.hash !== '#estudio') document.getElementById('cafe').hidden = false;</script>
   <canvas id="cafeView" aria-hidden="true"></canvas>
   <p id="cafeMsg" role="status"></p>
-  <p class="walk-hint" aria-hidden="true"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas para andar, <kbd>Shift</kbd> para ir mais rápido, arraste para olhar</span><span class="touch">Arraste aqui embaixo para andar e no resto da tela para olhar</span></p>
-  <p class="cafe-mark">por <a href="https://github.com/enzosophi" target="_blank" rel="noopener">enzosophi</a> · <a href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener">LinkedIn</a> · <button class="link" data-credits>Créditos</button></p>
-  <div class="cafe-ui">
+  <header class="cafe-top">
     <p class="word">Beat Lab</p>
+    <div class="cafe-corner">
+      <p class="cafe-mark">por <a href="https://github.com/enzosophi" target="_blank" rel="noopener">enzosophi</a> · <a href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener">LinkedIn</a> · <button class="link" data-credits>Créditos</button></p>
+      <button class="cafe-about" id="cafeAbout" aria-haspopup="dialog" aria-label="Sobre o projeto" title="Sobre o projeto">i</button>
+    </div>
+  </header>
+  <p class="walk-hint" aria-hidden="true"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> anda · <kbd>Shift</kbd> corre · a câmera segue o mouse (<kbd>M</kbd> solta) · <kbd>E</kbd> senta no banco</span><span class="touch">Arraste aqui embaixo para andar e no resto da tela para olhar</span></p>
+  <button class="cafe-sit" id="cafeSit" hidden>Sentar <kbd>E</kbd></button>
+  <div class="cafe-card" id="cafeCard" role="status" hidden>
+    <button class="cc-x" id="ccClose" aria-label="Fechar">×</button>
+    <p class="cc-k" id="ccKind"></p>
+    <b id="ccTitle"></b>
+    <span id="ccRef"></span>
+    <p id="ccNotes"></p>
+    <button class="cc-bpm" id="ccBpm" hidden></button>
+  </div>
+  <div class="cafe-ui">
+    <div class="cafe-shot" role="group" aria-label="Câmera">
+      <button data-shot="ambiente" aria-pressed="true"><i>01</i>Ambiente</button>
+      <button data-shot="balcao" aria-pressed="false"><i>02</i>Balcão</button>
+      <button data-shot="frente" aria-pressed="false"><i>03</i>Frente</button>
+      <button data-shot="livre" aria-pressed="false" title="Arraste para girar, roda para aproximar, botão direito para deslocar"><i>04</i>Livre</button>
+      <button data-shot="cliente" aria-pressed="false" title="Andar pelo café"><i>05</i>Cliente</button>
+      <button class="cafe-follow" id="cafeFollow" aria-pressed="true" title="A câmera segue o mouse. Tecla M liga e desliga">Mouse <b>on</b></button>
+    </div>
     <div class="cafe-rec" role="group" aria-label="Escolher o disco">
       <button class="btn turn" id="cafePrev" aria-label="Disco anterior">‹</button>
       <p aria-live="polite"><b id="cafeName"></b><span id="cafeInfo"></span></p>
       <button class="btn turn" id="cafeNext" aria-label="Próximo disco">›</button>
     </div>
     <div class="cafe-act">
-      <div class="cafe-shot" role="group" aria-label="Câmera">
-        <button class="btn" data-shot="ambiente" aria-pressed="true">Ambiente</button>
-        <button class="btn" data-shot="balcao" aria-pressed="false">Balcão</button>
-        <button class="btn" data-shot="frente" aria-pressed="false">Frente</button>
-        <button class="btn" data-shot="livre" aria-pressed="false" title="Arraste para girar, roda para aproximar, botão direito para deslocar">Livre</button>
-        <button class="btn" data-shot="cliente" aria-pressed="false" title="Andar pelo café">Cliente</button>
-      </div>
       <button class="btn" id="cafePlay">Play</button>
       <button class="btn go-in" id="cafeEnter">Entrar</button>
     </div>
@@ -320,6 +335,16 @@
 </aside>
 </div>
 
+<dialog id="aboutDlg" aria-labelledby="aboutTitle">
+  <div class="awrap">
+    <h2 id="aboutTitle">Sobre o Beat Lab</h2>
+    <p>O Beat Lab é um <b>simulador artístico e educacional, sem fins lucrativos</b>: não vende nada, não cobra nada e não tem anúncios.</p>
+    <p>Não tem <b>nenhuma afiliação comercial</b> com as marcas, fabricantes, artistas ou gravadoras citados ou referenciados. Nomes de equipamentos, de estilos e de discos aparecem só como referência histórica e de estudo.</p>
+    <p>As capas e pôsteres do café publicado são desenhos originais feitos pelo próprio Beat Lab.</p>
+    <p class="aact"><button class="btn" data-credits>Créditos completos</button><button class="btn" id="aboutClose">Fechar</button></p>
+  </div>
+</dialog>
+
 <dialog id="credDlg" aria-labelledby="credTitle">
   <div class="cwrap">
     <div class="xhead"><h2 id="credTitle">Créditos</h2><button class="btn" id="credClose">Fechar</button></div>
@@ -327,6 +352,10 @@
       <p class="ckick">Beat Lab</p>
       <p>Ideia, design e código de <b>enzosophi</b>. Uma bateria eletrônica e mesa de DJ que roda inteira no navegador, com um café em 3D na entrada.</p>
       <p class="clinks"><a class="btn" href="https://github.com/enzosophi" target="_blank" rel="noopener">GitHub</a><a class="btn" href="https://www.linkedin.com/in/enzopoliveira" target="_blank" rel="noopener">LinkedIn</a><a class="btn" href="https://github.com/enzosophi/BeatLab" target="_blank" rel="noopener">Código do projeto</a></p>
+    </section>
+    <section class="csec">
+      <h3>Aviso</h3>
+      <p>Simulador artístico e educacional, sem fins lucrativos e sem afiliação comercial com as marcas, fabricantes, artistas ou gravadoras referenciados.</p>
     </section>
     <section class="csec">
       <h3>Bibliotecas</h3>

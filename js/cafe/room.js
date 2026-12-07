@@ -8,6 +8,12 @@ import { facade } from './facade.js';
 export { sway, swayAmp } from './plants.js';
 import { rescale } from './noise.js';
 
+// Banco de concreto (no lugar onde ficava a coluna), comprido no sentido da parede de mármore da esquerda.
+// walk.js usa estas medidas para esbarrar nele e para sentar.
+export const BENCH = { x: -7.6, z: 1.2, w: 0.8, len: 2.6, h: 0.42, seats: [0.85, 1.5] };
+// A coluna foi para perto da fachada da frente, à esquerda da porta.
+export const COLUMN = { x: -6.3, z: 7.1, r: 0.46 };
+
 let shade;
 // Mancha escura no chão (ou em outra altura) embaixo de um objeto.
 export function contact(g, x, z, w, d, k = 0.55, y = 0.004) {
@@ -47,8 +53,30 @@ export function buildRoom(scene) {
   add(g, box(1.66, 3.3, 0.06), white, -3.77, 1.65, -6.1); // começa onde o mármore acaba (sobrepor no mesmo plano faz a parede piscar)
   add(g, box(7.6, 3.3, 0.1), dark, -6.5, 1.65, -6.2);
   add(g, box(7.2, 0.14, 0.04), base, -6.4, 0.07, -6.05, false);
-  add(g, box(8, 4, 0.1), dark, -6.6, 5.4, -6.2);
-  add(g, box(26, 0.1, 22), dark, -2, 7.05, 2, false);
+  add(g, box(8, 4, 0.1), white, -6.6, 5.4, -6.2);
+
+  // Forro: reboco claro (a luz de baixo quase não chega nele, então ele tem um pouco de brilho próprio, como a luz
+  // rebatida do piso), com spots embutidos em fileira e duas grelhas de ar.
+  const roof = std('#e2e0da', 0.95, 0, { ...plaster(8, 7), normalScale: new T.Vector2(0.25, 0.25), emissive: '#d9d5cc', emissiveIntensity: 0.3 });
+  add(g, box(26, 0.1, 22), roof, -2, 7.05, 2, false);
+  for (const x of [-8.4, -5.4, -2.4, 0.6, 3.6]) for (const z of [1.6, 4.6, 7.6]) downlight(g, x, 7, z);
+  [[-3.9, 3.1], [2.1, 6.1]].forEach(([x, z]) => {
+    add(g, box(0.62, 0.012, 0.62), std('#c9c6bf', 0.8), x, 6.995, z, false);
+    for (let i = 0; i < 9; i++) add(g, box(0.56, 0.006, 0.012), std('#8e8b85', 0.9), x, 6.987, z - 0.26 + i * 0.065, false);
+  });
+
+  // Parede da esquerda: onde era vidro, do fundo até perto da frente, placas altas de mármore com frisos escuros
+  // (como a parede da direita) e reboco em cima. O vidro fica só no trecho da frente.
+  const LX = -10.4, LZ0 = -6.15, LZ1 = 3, LPH = 4.6, LPW = (LZ1 - LZ0) / 8;
+  add(g, box(0.12, 7, LZ1 - LZ0), white, LX - 0.06, 3.5, (LZ0 + LZ1) / 2);
+  for (let i = 0; i < 8; i++) {
+    const t = mb.map.clone(); t.repeat.set(0.28, 1.15); t.offset.set(0.41 + i * 0.28, 0.1); t.needsUpdate = true;
+    add(g, box(0.05, LPH, LPW - 0.012), std('#ffffff', 0.22, 0, { map: t }), LX + 0.025, 0.08 + LPH / 2, LZ0 + i * LPW + LPW / 2);
+  }
+  add(g, box(0.02, LPH, LZ1 - LZ0), std('#2b2a28', 0.8), LX + 0.006, 0.08 + LPH / 2, (LZ0 + LZ1) / 2, false);
+  add(g, box(0.06, 0.08, LZ1 - LZ0), base, LX + 0.03, 0.04, (LZ0 + LZ1) / 2, false);
+  add(g, box(0.1, 7, 0.16), std('#b3b7bb', 0.32, 0.85), LX + 0.03, 3.5, LZ1 + 0.02); // perfil onde o vidro começa
+  contact(g, LX + 0.15, (LZ0 + LZ1) / 2, 0.5, LZ1 - LZ0, 0.4);
 
   // Mezanino em dois degraus: forro branco, frente de ripas e guarda-corpo de vidro.
   const grain = wood(3, 0.12), slat = std('#a8663a', 1, 0, grain), woodD = std('#4e2a16', 0.8), glass = std('#b9c7c9', 0.05, 0, { transparent: true, opacity: 0.16 });
@@ -68,18 +96,20 @@ export function buildRoom(scene) {
   // Luminárias quadradas de sobrepor no forro do mezanino.
   [[-8.6, -4.6], [-7, -4.6], [-5.4, -4.6], [-8.6, -3.2], [-7, -3.2], [-5.4, -3.2], [-4.3, -1.7]].forEach(([x, z]) => downlight(g, x, 3.28, z));
   [[-8.6, -4.9, 5], [-5.6, -4.9, 5], [-4.4, -2, 3]].forEach(([x, z, k]) => {
-    const s = new T.SpotLight('#ffe3b8', k * 3.2, 8, 0.85, 0.9, 1.6);
+    const s = new T.SpotLight('#ffecd6', k * 2.6, 8, 0.85, 0.9, 1.6);
     s.position.set(x, 3.2, z); s.target.position.set(x, 0, z - 0.7);
     g.add(s, s.target);
   });
 
-  // Coluna de metal e fachada de vidro à esquerda.
-  add(g, cyl(0.46, 0.46, 7, 48), std('#ffffff', 1, 0, { ...smoothConcrete(1.4, 3.4), normalScale: new T.Vector2(0.5, 0.5) }), -7.3, 3.5, 1.2);
-  add(g, cyl(0.463, 0.463, 0.01, 48), std('#6d6c6a', 0.8), -7.3, 2.5, 1.2, false); // junta da fôrma
-  contact(g, -7.3, 1.2, 1.2, 1.2, 0.7);
-  // As duas fachadas de vidro: a da esquerda (do mármore até a esquina) e a da frente, com a porta de entrada.
-  facade(g, { at: [-10.4, 0, -6.15], turn: -Math.PI / 2, len: 15.15, seed: 3 });
-  facade(g, { at: [-10.4, 0, 9], len: 18, doors: [6.2], seed: 8 });
+  // Coluna de concreto, perto da fachada da frente.
+  const { x: kx, z: kz, r: kr } = COLUMN;
+  add(g, cyl(kr, kr, 7, 48), std('#ffffff', 1, 0, { ...smoothConcrete(1.4, 3.4), normalScale: new T.Vector2(0.5, 0.5) }), kx, 3.5, kz);
+  add(g, cyl(kr + 0.003, kr + 0.003, 0.01, 48), std('#6d6c6a', 0.8), kx, 2.5, kz, false); // junta da fôrma
+  contact(g, kx, kz, 1.2, 1.2, 0.7);
+  // As duas fachadas de vidro: o trecho da frente da parede esquerda e a da frente, com a porta bem de frente
+  // para o balcão (x = 0).
+  facade(g, { at: [-10.4, 0, LZ1], turn: -Math.PI / 2, len: 9 - LZ1, seed: 3 });
+  facade(g, { at: [-10.4, 0, 9], len: 18, doors: [10.4], seed: 8 });
 
   // Som: duas torres, o rack e o tapete entre elas.
   const rug = add(g, new T.PlaneGeometry(2.6, 1.5), std('#7a706a', 1, 0, weave(26, 15)), -4.6, 0.006, -3.9, false);
@@ -90,22 +120,24 @@ export function buildRoom(scene) {
   [[-0.28, -0.2], [0.28, -0.2], [-0.28, 0.2], [0.28, 0.2]].forEach(([x, z]) => add(g, cyl(0.018, 0.018, 0.8, 8), std('#8d8f92', 0.3, 0.9), -4.5 + x, 0.4, -5.3 + z));
   contact(g, -4.5, -5.3, 0.8, 0.6, 0.7);
 
-  // Banco de concreto, banquetas de madeira e xícaras.
-  add(g, box(2.6, 0.42, 0.8), std('#ffffff', 1, 0, rescale(concrete(), 1.7, 0.6, 0.1, 0)), -7.9, 0.21, -3.4);
-  contact(g, -7.9, -3.4, 2.8, 1, 0.6);
+  // Banco de concreto, banquetas de madeira e xícaras. O banco fica de comprido, de frente para o salão.
+  const B = BENCH, bench = add(g, box(B.len, B.h, B.w), std('#ffffff', 1, 0, rescale(concrete(), 1.7, 0.6, 0.1, 0)), B.x, B.h / 2, B.z);
+  bench.rotation.y = Math.PI / 2;
+  contact(g, B.x, B.z, B.w + 0.2, B.len + 0.2, 0.6);
   const ply = std('#e9c48e', 1, 0, wood(1, 0.6));
-  [[-6.9, -2.2], [-8.2, -2.1], [-5.9, -2.9]].forEach(([x, z], i) => {
+  [[-6.55, 0.35], [-6.4, 1.75], [-6.75, 2.75]].forEach(([x, z], i) => {
     add(g, cyl(0.24, 0.24, 0.035, 32), ply, x, 0.42, z);
     for (let k = 0; k < 3; k++) add(g, tube([[x + Math.sin(k * 2.1 + i) * 0.1, 0.41, z + Math.cos(k * 2.1 + i) * 0.1], [x + Math.sin(k * 2.1 + i) * 0.22, 0, z + Math.cos(k * 2.1 + i) * 0.22]], 0.02, 2, 8), ply);
     add(g, cyl(0.04, 0.032, 0.085, 20), std(i ? '#f0efeb' : '#33373a', 0.5), x + 0.05, 0.48, z);
     contact(g, x, z, 0.5, 0.5, 0.5);
   });
-  // Almofadas e revistas deixadas no banco.
-  [[-8.75, '#b8862d', 0.2], [-7.1, '#6f7a5c', -0.15]].forEach(([x, c, r]) => {
-    const p = add(g, rbox(0.42, 0.42, 0.14, 0.07), std(c, 1, 0, weave(5, 5)), x, 0.6, -3.62);
-    p.rotation.set(-0.35, r, 0);
+  // Almofadas deitadas no banco (achatadas no meio, como quem já sentou nelas) e revistas.
+  [[0.25, '#b8862d', 0.35, 0], [2.12, '#6f7a5c', -0.2, 0.03]].forEach(([z, c, r, lift]) => {
+    const p = add(g, rbox(0.44, 0.44, 0.13, 0.08), std(c, 1, 0, weave(5, 5)), B.x - 0.02, B.h + 0.06 + lift, B.z - B.len / 2 + z);
+    p.rotation.set(-Math.PI / 2 + lift, 0, r);
+    p.scale.z = 0.8;
   });
-  ['#d9d2c3', '#2f3f4a', '#c9584a'].forEach((c, i) => (add(g, box(0.24, 0.012, 0.31), std(c, 0.6), -7.9 + i * 0.01, 0.427 + i * 0.013, -3.3).rotation.y = 0.2 - i * 0.22));
+  ['#d9d2c3', '#2f3f4a', '#c9584a'].forEach((c, i) => (add(g, box(0.24, 0.012, 0.31), std(c, 0.6), B.x - 0.2 + i * 0.01, B.h + 0.007 + i * 0.013, B.z + 0.1).rotation.y = 1.7 - i * 0.22));
 
   // Caixote de discos no chão, perto do balcão.
   const crateW = std('#d2a56f', 1, 0, wood(1, 0.35)), cx = -2.35, cz = 0.95;
@@ -117,7 +149,12 @@ export function buildRoom(scene) {
 
   // Vasos de formas diferentes; a planta de folha grande fica longe da caixa de som para não atravessá-la.
   plant(g, -9.6, -4.4, 1.05, 'copa', rnd, 'alto'); plant(g, -6.4, -5.5, 1.1, 'copa', rnd, 'cilindro'); plant(g, -9.3, -1.4, 0.95, 'folha', rnd, 'bola');
-  plant(g, -3.05, -0.95, 0.95, 'copa', rnd, 'alto'); plant(g, -7.05, -4.85, 0.8, 'folha', rnd, 'bola'); 
+  plant(g, -3.05, -0.95, 0.95, 'copa', rnd, 'alto'); plant(g, -7.05, -4.85, 0.8, 'folha', rnd, 'bola');
+  // Mais plantas: uma fileira na frente do mármore da esquerda (atrás do banco), perto da coluna e dos dois lados da porta.
+  plant(g, -9.75, 0.2, 1.15, 'copa', rnd, 'cilindro'); plant(g, -9.8, 1.55, 0.9, 'folha', rnd, 'bola'); plant(g, -9.75, 2.6, 1.25, 'copa', rnd, 'alto');
+  plant(g, -9.55, 8.1, 1.2, 'folha', rnd, 'cilindro'); plant(g, -5.2, 8.15, 1.05, 'copa', rnd, 'bola');
+  plant(g, -1.75, 8.3, 0.95, 'copa', rnd, 'alto'); plant(g, 1.75, 8.3, 0.95, 'copa', rnd, 'alto');
+  plant(g, 5.5, 8.25, 1.1, 'folha', rnd, 'bola');
 
   // Parede da direita, como a de mármore do café de Kyoto: placas altas com frisos escuros, rodapé recuado,
   // uma fileira de plantas em vasos variados, um degrau baixo de granito escuro e spots que lavam o mármore.
@@ -134,7 +171,7 @@ export function buildRoom(scene) {
   [[1.4, 'copa', 'cilindro', 1.45], [3.1, 'folha', 'bola', 1.25], [4.8, 'copa', 'alto', 1.3], [6.4, 'folha', 'cilindro', 1.35]].forEach(([z, kind, vase, k]) => plant(g, RX - 0.8, z, k, kind, rnd, vase));
   [1.2, 3.6, 6].forEach(z => {
     downlight(g, RX - 0.7, 6.95, z);
-    const s = new T.SpotLight('#ffe2b8', 30, 8, 0.33, 0.55, 1.2);
+    const s = new T.SpotLight('#ffecd6', 24, 8, 0.33, 0.55, 1.2);
     s.position.set(RX - 0.45, 6.9, z); s.target.position.set(RX, 2.6, z);
     g.add(s, s.target);
   });

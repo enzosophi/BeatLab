@@ -87,7 +87,7 @@ export function pendant(g, x, y, z, ceiling = 7) {
   add(g, ball(0.055, 20), new T.MeshBasicMaterial({ color: new T.Color(3.2, 2.2, 1.1) }), x, y - 0.19, z, false).scale.set(1, 1.2, 1);
   const h = new T.Sprite(new T.SpriteMaterial({ map: glow(), color: '#ffc77a', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.55 }));
   h.position.set(x, y - 0.19, z); h.scale.setScalar(0.6);
-  const l = new T.SpotLight('#ffcf8f', 6, 4.5, 0.85, 0.85, 1.7);
+  const l = new T.SpotLight('#ffdcb4', 6, 4.5, 0.85, 0.85, 1.7);
   l.position.set(x, y - 0.12, z); l.target.position.set(x, 0.5, z);
   g.add(h, l, l.target);
 }

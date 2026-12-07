@@ -16,10 +16,20 @@
 @media(prefers-reduced-motion:reduce){.wmark{transition:none}}
 
 /* Café: assinatura pequena no canto de cima à direita, sobre a cena */
-.cafe-mark{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));margin:0;
+.cafe-mark{margin:0;
   padding:6px 12px;border-radius:999px;background:#0000004d;backdrop-filter:blur(6px);color:#fff;font:600 13px "Schibsted Grotesk",system-ui,sans-serif}
 .cafe-mark a,.cafe-mark .link{color:#fff}
 .leaving .cafe-mark{opacity:0}
+
+/* Café: janela do (i), com o aviso de projeto sem fins lucrativos e sem afiliação */
+#aboutDlg{width:min(520px,calc(100vw - 24px));padding:0;border:0;border-radius:8px;background:#1b1a18;color:#efe8da;box-shadow:0 30px 80px #000a}
+#aboutDlg::backdrop{background:#000a}
+.awrap{display:grid;gap:12px;padding:22px 22px 18px}
+.awrap h2{font:800 22px var(--display);font-stretch:120%;color:#f6f0e2}
+.awrap p{margin:0;font:500 14.5px/1.55 "Schibsted Grotesk",system-ui,sans-serif;color:#d9d1c1}
+.awrap b{color:#f6f0e2}
+.aact{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:6px!important}
+.aact .btn{border-color:#efe8da59;color:#efe8da}
 
 /* Rodapé */
 .byline .link{font-weight:700}

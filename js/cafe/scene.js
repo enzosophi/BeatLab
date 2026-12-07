@@ -9,7 +9,7 @@ import { graniteDetail } from './textures.js';
 import { createWalker } from './walk.js';
 import { mergeStatic } from './merge.js';
 import { createParticles } from './particles.js';
-import { buildEaster } from './easter.js';
+import { buildCovers } from './capas.js';
 import { buildRoom, sway, swayAmp } from './room.js';
 import { buildBar, TOP } from './bar.js';
 import { buildShelf } from './shelf.js';
@@ -18,7 +18,7 @@ const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 let lite = false; // computador sem placa de vídeo: quase uma foto, para não atrapalhar o som
 const still = () => lite || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-export function createScene(canvas, { onPick, onHover, onDeck }) {
+export function createScene(canvas, { onPick, onHover, onDeck, onWalk, onCover, onCoverPick }) {
   let merged = null;
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -31,7 +31,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
 
   const room = buildRoom(scene), bar = buildBar(scene), shelf = buildShelf(scene);
   const shadows = () => (renderer.shadowMap.needsUpdate = true);
-  const egg = buildEaster(scene, shadows);
+  const egg = buildCovers(scene, shadows);
   shelf.ready.then(shadows);
   const lens = createLens(renderer), mirror = mirrorFloor(room.floor, scene, graniteDetail());
   mirror.on = true;
@@ -39,6 +39,9 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   // ---- câmera: pose atual + leve olhar seguindo o ponteiro
   const V = (...a) => new T.Vector3(...a), pose = { p: V(), l: V() };
   let trip = null, look = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
+  // Câmera seguindo o mouse (padrão). Desligada (tecla M), a câmera fica parada e o ponteiro fica livre pela tela.
+  let follow = true;
+  const UP = new T.Vector3(0, 1, 0), dir = new T.Vector3(), side = new T.Vector3();
   // Câmeras. Ambiente: na ponta do balcão, olhando o salão. Balcão: no lugar do DJ, de perto. Frente: do salão,
   // de frente para o balcão e a parede de discos. Livre: gira, aproxima e desloca com o mouse (ou o dedo).
   // Em tela em pé, todas sobem e recuam um pouco para caber mais.
@@ -120,7 +123,8 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     const r = canvas.getBoundingClientRect();
     pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pt, cam);
-    return ray.intersectObjects(hits, false)[0]?.object.userData || null;
+    const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; }; // capa ainda carregando não conta
+    return ray.intersectObjects(hits, false).find(h => shown(h.object))?.object.userData || null;
   };
   // Câmera livre: arrastar gira, botão direito (ou Shift) desloca, roda aproxima. Toque: um dedo gira.
   let drag = null;
@@ -147,9 +151,13 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
       return;
     }
     if (trip) return;
-    aim = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 };
+    aim = follow ? { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 } : { x: 0, y: 0 };
     const h = pick(e);
-    if (h !== hover) { hover = h; canvas.style.cursor = h ? 'pointer' : ''; onHover(h && 'i' in h ? h.i : null); }
+    if (h !== hover) {
+      hover = h; canvas.style.cursor = h ? 'pointer' : '';
+      onHover(h && 'i' in h ? h.i : null);
+      onCover?.(h && 'cover' in h ? egg.item(h.cover) : null);
+    }
   });
   canvas.addEventListener('pointerleave', () => { hover = null; aim = { x: 0, y: 0 }; onHover(null); });
   canvas.addEventListener('pointerdown', e => {
@@ -167,7 +175,9 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   canvas.addEventListener('pointerup', e => {
     if (!down || trip || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return;
     const h = pick(e);
-    if (h && 'i' in h) onPick(h.i); else if (h?.deck) onDeck(); else if (h?.egg) egg.next();
+    if (h && 'i' in h) onPick(h.i); else if (h?.deck) onDeck();
+    else if (h?.egg) { const c = egg.next(); if (c) onCoverPick?.(c); }
+    else if (h && 'cover' in h) onCoverPick?.(egg.item(h.cover));
   });
 
   // ---- a batida mexe na cena
@@ -182,6 +192,7 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   });
 
   const off = new T.Color('#1c1d1f');
+  let walkState = '';
   let running = false, last = 0, began = 0, ratio = lite ? 0.5 : Math.min(devicePixelRatio, 1.75);
   const BEST = ratio, FLOOR = Math.min(BEST, 0.85); // nunca desce abaixo disto: abaixo a imagem fica borrada
   let win = { t: 0, n: 0 }; // janela de 2 s para medir a média, em vez de reagir a cada engasgo
@@ -209,7 +220,12 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
   function draw() { mirror.render(renderer, cam); lens.render(scene, cam, performance.now()); }
 
   function tick(now, dt, playing) {
-    if (shot === 'cliente' && !trip) { walker.update(dt, still()); walker.pose(pose); }
+    if (shot === 'cliente' && !trip) {
+      walker.aim(look.x, look.y);
+      walker.update(dt, still()); walker.pose(pose);
+      const w = walker.seated ? 'sentado' : walker.nearBench ? 'perto' : '';
+      if (w !== walkState) { walkState = w; onWalk?.(w); }
+    }
     if (trip) {
       const k = Math.min(1, (now - trip.t0) / trip.ms), e = ease(Math.max(0, k));
       pose.p.lerpVectors(trip.p0, trip.to.p, e); pose.l.lerpVectors(trip.l0, trip.to.l, e);
@@ -219,7 +235,15 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     look.x += ((trip ? 0 : aim.x) - look.x) * soft; look.y += ((trip ? 0 : aim.y) - look.y) * soft;
     const reach = Math.min(1, pose.p.distanceTo(pose.l) / 6) * free;
     cam.position.copy(pose.p).add(V(look.x * 0.75 * reach, -look.y * 0.3 * reach, 0));
-    cam.lookAt(pose.l.x + look.x * 0.5 * reach, pose.l.y - look.y * 0.22 * reach, pose.l.z);
+    // Nas câmeras fixas a cabeça também vira para onde o mouse está (até ~17° para os lados e ~9° para cima e baixo).
+    const turn = shot === 'livre' || shot === 'cliente' ? 0 : 1;
+    dir.copy(pose.l).sub(pose.p);
+    if (turn) {
+      dir.applyAxisAngle(UP, -look.x * 0.3);
+      side.crossVectors(dir, UP).normalize();
+      dir.applyAxisAngle(side, -look.y * 0.15);
+    }
+    cam.lookAt(pose.p.x + dir.x + look.x * 0.5 * reach, pose.p.y + dir.y - look.y * 0.22 * reach, pose.p.z + dir.z);
 
     boost *= Math.exp(-dt * 1.2);
     const spin = (playing ? dt * 3.49 : 0) + boost * dt; // 33⅓ rpm; boost = a jog acelerando ao entrar
@@ -278,10 +302,14 @@ export function createScene(canvas, { onPick, onHover, onDeck }) {
     pause() { running = false; },
     spinUp() { boost = 40; },
     shot: () => shot,
+    get follow() { return follow; },
+    setFollow(v) { follow = v; if (!v) aim = { x: 0, y: 0 }; },
+    seat() { walker.toggleSeat(); },
     setShot(name) {
       if (name === shot || !(SHOTS[name] || name === 'livre' || name === 'cliente')) return;
       shot = name;
       walker.enable(name === 'cliente');
+      if (walkState) { walkState = ''; onWalk?.(''); }
       if (name === 'cliente') walker.start(); // entra pela porta da frente
       if (name === 'livre') { trip = null; fromPose(); return; } // começa de onde a câmera está
       if (running) go(homePose(), 1300); else { const h = homePose(); pose.p.copy(h.p); pose.l.copy(h.l); }

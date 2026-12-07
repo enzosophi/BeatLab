@@ -1,6 +1,6 @@
 // A entrada do site: o café. Carrega o 3D, liga os botões, mergulha no disco ao entrar e volta quando pedirem.
 // O endereço com #estudio pula o café (recarregar a página no estúdio não passa por ele de novo).
-import { state, style, on, selectStyle } from '../state.js';
+import { state, style, on, emit, selectStyle } from '../state.js';
 import { STYLES } from '../data/styles/index.js';
 import { isPlaying, start, toggle } from '../audio/sequencer.js';
 import { loadThree } from './three.js';
@@ -9,7 +9,7 @@ import { audition } from '../audio/sequencer.js';
 
 const $ = id => document.getElementById(id);
 const box = $('cafe'), site = $('site'), msg = $('cafeMsg');
-let view = null, loading = null, opened = false;
+let view = null, loading = null, opened = false, follow = true;
 
 function label(i = state.si) {
   $('cafeName').textContent = STYLES[i].nome;
@@ -23,6 +23,20 @@ async function pick(i) {
   if (ok !== false && opened && !isPlaying()) start();
 }
 
+// Cartão da capa: título, referência, notas e "usar o andamento".
+function showCard(c) {
+  if (!c) return;
+  $('ccKind').textContent = c.tipo === 'poster' ? 'Pôster' : 'Disco';
+  $('ccTitle').textContent = c.tituloPreset;
+  $('ccRef').textContent = c.artistaReferencia || '';
+  $('ccNotes').textContent = c.notasDestaque || '';
+  const b = $('ccBpm');
+  b.hidden = !c.bpmPreset;
+  b.textContent = c.bpmPreset ? `Usar ${c.bpmPreset} BPM` : '';
+  b.onclick = () => { state.bpm = c.bpmPreset; emit('tempo'); b.textContent = `${c.bpmPreset} BPM ✓`; };
+  $('cafeCard').hidden = false;
+}
+
 async function load() {
   try {
     msg.textContent = 'Abrindo o café…';
@@ -32,7 +46,17 @@ async function load() {
       onPick: pick,
       onHover: i => label(i ?? state.si),
       onDeck: toggle,
+      // Capas: passar o mouse mostra o nome no lugar do disco; clicar abre o cartão.
+      onCover: c => { if (c) { $('cafeName').textContent = c.tituloPreset; $('cafeInfo').textContent = [c.artistaReferencia, c.bpmPreset && `${c.bpmPreset} BPM`].filter(Boolean).join(', '); } },
+      onCoverPick: showCard,
+      onWalk: w => {
+        // Perto do banco: botão Sentar; sentado: Levantar.
+        const b = $('cafeSit');
+        b.hidden = !w;
+        b.firstChild.textContent = w === 'sentado' ? 'Levantar ' : 'Sentar ';
+      },
     });
+    view.setFollow(follow);
     view.setRecord(state.si);
     await view.ready;
     msg.textContent = '';
@@ -93,6 +117,25 @@ export function initCafe() {
   document.addEventListener('keydown', e => {
     if (opened && (e.key === 'c' || e.key === 'C') && !e.target.closest?.('input,select,textarea')) { const k = shots.findIndex(b => b.dataset.shot === view?.shot()); aim(shots[(k + 1) % shots.length].dataset.shot); }
   });
+  // Câmera seguindo o mouse: botão "Mouse on/off" e tecla M (desligada, o ponteiro anda livre pela tela).
+  const followBtn = $('cafeFollow');
+  const setFollow = v => {
+    follow = v;
+    followBtn.setAttribute('aria-pressed', v);
+    followBtn.querySelector('b').textContent = v ? 'on' : 'off';
+    view?.setFollow(v);
+  };
+  followBtn.addEventListener('click', () => setFollow(!follow));
+  document.addEventListener('keydown', e => {
+    if (opened && !e.repeat && (e.key === 'm' || e.key === 'M') && !e.target.closest?.('input,select,textarea')) setFollow(!follow);
+  });
+  $('cafeSit').addEventListener('click', () => view?.seat());
+  $('ccClose').addEventListener('click', () => ($('cafeCard').hidden = true));
+  // (i): aviso de projeto artístico/educacional, sem fins lucrativos e sem afiliação.
+  const about = $('aboutDlg');
+  $('cafeAbout').addEventListener('click', () => about.showModal());
+  $('aboutClose').addEventListener('click', () => about.close());
+  about.addEventListener('click', e => { if (e.target === about || e.target.closest('[data-credits]')) about.close(); });
   $('cafeEnter').addEventListener('click', enter);
   $('toCafe').addEventListener('click', () => { history.replaceState(null, '', location.pathname); openCafe(); });
   on('style', () => label());

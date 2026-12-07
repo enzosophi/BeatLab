@@ -5,60 +5,21 @@ import { paint, tex } from './noise.js';
 
 const H = 6.95; // altura do vidro (o forro está em 7 m)
 
-// A rua vista de dentro, desenhada uma vez por fachada: calçada, asfalto com faixa de pedestres,
-// prédios com janelas e letreiros, um ônibus de vez em quando. Um pouco desfocada, como atrás de vidro.
-function street(seed, w = 2048, h = 768) {
-  const c = paint(w, h), g = c.getContext('2d'), rnd = random(seed), H0 = h * 0.8; // H0: onde a rua encontra os prédios
+// Lá fora, por enquanto, só a claridade do dia: céu estourado, uma faixa de verde bem fora de foco e a calçada.
+// (A rua desenhada saiu; o vidro mostra luz, como numa foto de interior.)
+function street(seed, w = 1024, h = 384) {
+  const c = paint(w, h), g = c.getContext('2d'), rnd = random(seed), H0 = h * 0.8;
   const sky = g.createLinearGradient(0, 0, 0, H0);
-  sky.addColorStop(0, '#c8d8e6'); sky.addColorStop(1, '#eef1f2');
+  sky.addColorStop(0, '#dfe5e9'); sky.addColorStop(1, '#f1f2f0');
   g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  // Prédios: altura, tom e grade de janelas variados.
-  for (let x = -20; x < w;) {
-    const bw = rnd(110, 260), top = rnd(h * 0.05, h * 0.45), k = rnd(165, 225) | 0, tint = rnd(-8, 8);
-    g.fillStyle = `rgb(${k + tint},${k},${k - tint})`; g.fillRect(x, top, bw, H0 - top);
-    g.fillStyle = `rgb(${k - 25},${k - 22},${k - 18})`; g.fillRect(x, top, 3, H0 - top);
-    const fw = rnd(14, 26), fh = rnd(16, 28), gx = rnd(6, 12), gy = rnd(10, 16);
-    for (let y = top + 14; y < H0 - 60; y += fh + gy) for (let wx = x + 10; wx < x + bw - fw - 6; wx += fw + gx) {
-      const lit = rnd() < 0.15;
-      const v = 95 + rnd(45) | 0; // vidro refletindo o céu, quase sem cor
-      g.fillStyle = lit ? 'rgba(255,236,190,.55)' : `rgba(${v},${v + 8},${v + 16},.5)`;
-      g.fillRect(wx, y, fw, fh);
-    }
-    if (rnd() < 0.5) { // letreiro vertical
-      g.fillStyle = ['#c9412b', '#1f4e8c', '#f2c230', '#2b2b2b'][rnd(4) | 0];
-      g.fillRect(x + bw - 26, top + rnd(30, 120), 16, rnd(60, 140));
-    }
-    // Térreo: loja com vitrine.
-    g.fillStyle = `rgb(${k - 60},${k - 58},${k - 52})`; g.fillRect(x + 4, H0 - 56, bw - 8, 52);
-    g.fillStyle = 'rgba(255,240,215,.35)'; g.fillRect(x + 10, H0 - 50, bw - 20, 36);
-    x += bw + rnd(0, 6);
+  g.filter = 'blur(14px)';
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = `hsla(${rnd(80, 110)},${rnd(6, 12)}%,${rnd(62, 74)}%,.55)`;
+    g.beginPath(); g.arc(rnd(w), H0 - rnd(10, 60), rnd(30, 70), 0, 7); g.fill();
   }
-  // Árvores de rua.
-  for (let i = 0; i < 9; i++) {
-    const x = rnd(w), y = H0 - rnd(10, 30), r = rnd(26, 46);
-    g.fillStyle = '#5a4a3c'; g.fillRect(x - 3, y, 6, 40);
-    g.fillStyle = `hsl(${rnd(95, 120)},${rnd(12, 22)}%,${rnd(30, 40)}%)`; g.beginPath(); g.arc(x, y - r * 0.4, r, 0, 7); g.fill();
-  }
-  // Rua: calçada do outro lado, asfalto com faixas e faixa de pedestres, calçada deste lado (perto, embaixo).
-  const lane = (y0, y1, col) => { g.fillStyle = col; g.fillRect(0, h * y0, w, h * (y1 - y0)); };
-  lane(0.8, 0.83, '#aaa8a2'); lane(0.83, 0.93, '#5d5f61'); lane(0.93, 1, '#a3a19b');
-  g.fillStyle = '#e9e9e4';
-  for (let x = 0; x < w; x += 90) g.fillRect(x, h * 0.877, 46, 3);
-  const cx = rnd(w * 0.2, w * 0.8);
-  for (let i = 0; i < 9; i++) g.fillRect(cx + i * 22, h * 0.835, 12, h * 0.09);
-  g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1;
-  for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, h * 0.93); g.lineTo(x, h); g.stroke(); }
-  if (rnd() < 0.7) { // ônibus verde-claro parado do outro lado
-    const bx = rnd(w * 0.1, w * 0.7);
-    g.fillStyle = '#a9c4ad'; g.fillRect(bx, h * 0.77, 300, h * 0.11);
-    g.fillStyle = '#2e3b40'; g.fillRect(bx + 10, h * 0.785, 280, h * 0.035);
-    g.fillStyle = '#222'; [40, 250].forEach(o => { g.beginPath(); g.arc(bx + o, h * 0.88, 13, 0, 7); g.fill(); });
-  }
-  // Desfoque leve: a rua fica fora de foco atrás do vidro.
-  const b = paint(w, h), q = b.getContext('2d');
-  q.filter = 'blur(2.2px) saturate(.75)';
-  q.drawImage(c, 0, 0);
-  return tex(b, { wrap: T.ClampToEdgeWrapping });
+  g.filter = 'none';
+  g.fillStyle = '#c9c8c2'; g.fillRect(0, H0, w, h - H0);
+  return tex(c, { wrap: T.ClampToEdgeWrapping });
 }
 
 // Uma fachada reta de `len` metros. O grupo fica no começo dela; o vidro passa em z = 0 do grupo,

@@ -8,7 +8,8 @@ function environment(renderer) {
     m.position.set(x, y, z); s.add(m);
   };
   s.background = new T.Color('#85878a');
-  for (let i = 0; i < 6; i++) put(0.2, 6, 1.8, -8, 3, -6 + i * 2.3, new T.Color(6, 6.2, 6.4)); // a fachada, em vãos
+  for (let i = 0; i < 3; i++) put(0.2, 6, 1.8, -8, 3, 2 + i * 2.3, new T.Color(4.2, 4.3, 4.4)); // o trecho de vidro da esquerda
+  put(0.2, 4.5, 9, -8, 2.3, -2.5, '#bdbab4'); // a parede de mármore
   put(14, 0.2, 10, 0, 6, 0, '#cfcfcd'); put(16, 0.2, 16, 0, -2, 0, '#4b4c4e'); put(3, 0.2, 1, 3, 5.5, 1, new T.Color(6, 5.4, 4.6));
   const p = new T.PMREMGenerator(renderer), t = p.fromScene(s, 0.02).texture;
   p.dispose();
@@ -19,9 +20,10 @@ export const SUN = [-13, 8.2, 8], SUN_TO = [-1, 0.4, -0.6];
 
 export function buildLight(scene, renderer) {
   scene.environment = environment(renderer);
-  scene.environmentIntensity = 0.5;
-  scene.add(new T.HemisphereLight('#eef3f8', '#6d6963', 0.55));
-  const sun = new T.DirectionalLight('#ffe9c9', 2.7), size = Math.min(4096, renderer.capabilities.maxTextureSize);
+  scene.environmentIntensity = 0.45;
+  // Luz menos saturada e com menos contraste: céu quase branco, sol só um pouco quente.
+  scene.add(new T.HemisphereLight('#e8ebee', '#77736d', 0.6));
+  const sun = new T.DirectionalLight('#fff3e3', 2.25), size = Math.min(4096, renderer.capabilities.maxTextureSize);
   sun.position.set(...SUN); sun.target.position.set(...SUN_TO);
   sun.castShadow = true;
   sun.shadow.mapSize.set(size, size);

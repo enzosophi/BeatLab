@@ -1,14 +1,21 @@
-/* A entrada: o café 3D ocupa a tela; embaixo ficam o nome do site, o disco escolhido e o botão de entrar. */
+/* A entrada: o café 3D ocupa a tela. Em cima, o nome do site e os créditos; embaixo, as câmeras (texto pequeno,
+   sem caixa, no clima de capa de lo-fi), o disco escolhido e o botão de entrar. */
 html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 #cafe{position:fixed;inset:0;z-index:10;background:#c9cccd;color:#17181a;overflow:hidden;transition:opacity .5s,background-color .4s}
 #cafe[hidden]{display:none}
 #cafeView{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1s;touch-action:none}
 #cafe.lit #cafeView{opacity:1}
-.cafe-ui{position:absolute;inset:auto 0 0;padding:72px max(4vw,16px) max(22px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 32px;pointer-events:none;
-  background:linear-gradient(#17181a00,#17181acc 70%);color:#fff;transition:opacity .3s}
-.cafe-ui > *{pointer-events:auto}
-.leaving .cafe-ui{opacity:0;pointer-events:none}
-.cafe-ui .word{font:900 clamp(34px,5vw,64px)/.86 var(--display);font-stretch:150%;letter-spacing:-.035em;white-space:nowrap;margin:0;pointer-events:none}
+.cafe-ui{position:absolute;inset:auto 0 0;padding:64px max(4vw,16px) max(20px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 28px;pointer-events:none;
+  background:linear-gradient(#17181a00,#17181aa6 72%);color:#fff;transition:opacity .3s}
+.cafe-ui > *,.cafe-top > *{pointer-events:auto}
+.leaving .cafe-ui,.leaving .cafe-top{opacity:0;pointer-events:none}
+.cafe-top{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:12px 24px;padding:max(18px,env(safe-area-inset-top)) max(4vw,16px) 48px;
+  background:linear-gradient(#17181a8c,#17181a00);color:#fff;pointer-events:none;transition:opacity .3s}
+.cafe-top .word{font:900 clamp(30px,4.4vw,56px)/.86 var(--display);font-stretch:150%;letter-spacing:-.035em;white-space:nowrap;margin:0;pointer-events:none}
+.cafe-corner{display:flex;align-items:center;gap:8px}
+.cafe-about{width:30px;height:30px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid #ffffff73;background:#0000004d;backdrop-filter:blur(6px);
+  color:#fff;font:italic 700 15px/1 Georgia,"Times New Roman",serif;cursor:pointer;opacity:.75;transition:opacity .2s,background-color .2s}
+.cafe-about:hover,.cafe-about:focus-visible{opacity:1;background:#ffffff26}
 .cafe-rec{display:flex;align-items:center;gap:10px}
 .cafe-rec p{margin:0;width:min(250px,44vw);font-size:14px;line-height:1.35}
 .cafe-rec b{display:block;font:800 20px/1.1 var(--display);font-stretch:115%;white-space:nowrap}
@@ -17,19 +24,48 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 .cafe-ui .turn{width:44px;padding:0;font-size:20px}
 .cafe-ui .go-in{background:var(--a);border-color:var(--a);color:var(--ink);padding-inline:30px;font-size:17px;font-weight:700}
 .cafe-ui .go-in:hover{background:color-mix(in oklab,var(--a),#fff 25%)}
-.cafe-act{display:flex;flex-wrap:wrap;gap:8px}
-.cafe-shot{display:flex}
-.cafe-shot .btn{border-radius:0;padding-inline:14px}
-.cafe-shot .btn:first-child{border-radius:4px 0 0 4px}
-.cafe-shot .btn:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
-.cafe-shot .btn[aria-pressed=true]{background:#fff;color:#17181a;border-color:#fff}
+.cafe-act{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+/* Câmeras: só texto, caixa alta espaçada e número na frente; a ativa ganha um traço embaixo. */
+.cafe-shot{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;font:500 11.5px/1 ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;letter-spacing:.16em;text-transform:uppercase}
+.cafe-shot button{appearance:none;background:none;border:0;border-bottom:1px solid transparent;border-radius:0;margin:0;padding:9px 0 6px;font:inherit;letter-spacing:inherit;text-transform:inherit;
+  color:#efe8dabb;cursor:pointer;transition:color .2s,border-color .2s}
+.cafe-shot button i{font-style:normal;font-size:.85em;opacity:.5;margin-right:7px}
+.cafe-shot button:hover{color:#fff}
+.cafe-shot button[aria-pressed=true]{color:#f6f0e2;border-bottom-color:currentColor}
+.cafe-shot button:focus-visible{outline:1px dashed #f6f0e2;outline-offset:4px}
+.cafe-shot .cafe-follow{border-bottom:0;padding-left:20px;border-left:1px solid #efe8da40;color:#efe8da99}
+.cafe-shot .cafe-follow b{font-weight:500;color:#f6f0e2}
+.cafe-shot .cafe-follow[aria-pressed=false] b{color:#efe8da80}
 #cafeMsg{position:absolute;left:0;right:0;top:40%;margin:0 auto;padding:0 20px;max-width:46ch;text-align:center;font-size:18px}
 #cafeMsg:empty{display:none}
 .head .btn{flex:none}
-@media(max-width:860px){.cafe-ui{justify-content:center}.cafe-ui .word{width:100%;text-align:center}.cafe-ui .go-in{padding-inline:24px}}
-@media(prefers-reduced-motion:reduce){#cafe,#cafeView,.cafe-ui{transition:none}}
-/* Modo cliente: dica de como andar, no topo; no toque, mostra onde fica o joystick. */
-.walk-hint{position:absolute;top:16px;left:50%;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:4px;background:#17181acc;color:#fff;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
+@media(max-width:860px){.cafe-ui{justify-content:center}.cafe-act{margin-left:0}.cafe-shot{justify-content:center;gap:2px 14px}.cafe-ui .go-in{padding-inline:24px}}
+@media(max-width:600px){.cafe-top{flex-direction:column;align-items:center}.cafe-shot .cafe-follow{display:none}}
+@media(pointer:coarse){.cafe-shot .cafe-follow{display:none}}
+@media(prefers-reduced-motion:reduce){#cafe,#cafeView,.cafe-ui,.cafe-top{transition:none}}
+/* Modo cliente: dica de como andar, logo acima dos controles; no toque, mostra onde fica o joystick.
+   Perto do banco aparece o botão de sentar (no teclado, E). */
+.walk-hint{position:absolute;bottom:clamp(118px,16vh,150px);left:50%;transform:translateX(-50%);margin:0;padding:7px 14px;border-radius:4px;background:#17181ab3;color:#efe8da;font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
+.cafe-sit{position:absolute;left:50%;bottom:clamp(160px,22vh,200px);transform:translateX(-50%);padding:9px 16px;border:1px solid #efe8da80;border-radius:999px;background:#17181acc;backdrop-filter:blur(6px);
+  color:#f6f0e2;font:500 12px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.cafe-sit kbd{margin-left:8px;border-color:#efe8da80;color:inherit}
+.cafe-sit[hidden]{display:none}
+/* Cartão da capa clicada (pôster ou vinil): título, referência, notas e o botão de usar o andamento. */
+.cafe-card{position:absolute;right:max(4vw,16px);bottom:clamp(130px,19vh,170px);width:min(300px,calc(100vw - 32px));display:grid;gap:5px;padding:14px 16px 14px;
+  border:1px solid #efe8da40;border-radius:6px;background:#17181ae0;backdrop-filter:blur(8px);color:#efe8da;font:500 13px/1.45 "Schibsted Grotesk",system-ui,sans-serif}
+.cafe-card[hidden]{display:none}
+.cafe-card .cc-k{margin:0;font:500 10.5px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#efe8da99}
+.cafe-card b{font:800 19px/1.1 var(--display);font-stretch:115%;color:#f6f0e2;padding-right:20px}
+.cafe-card span{color:#d9d1c1}
+.cafe-card p{margin:0}
+.cafe-card #ccNotes{color:#bfb7a8}
+.cafe-card .cc-x{position:absolute;top:6px;right:8px;width:26px;height:26px;padding:0;border:0;background:none;color:#efe8daaa;font-size:20px;line-height:1;cursor:pointer}
+.cafe-card .cc-x:hover{color:#fff}
+.cafe-card .cc-bpm{justify-self:start;margin-top:6px;padding:7px 12px;border:1px solid #efe8da80;border-radius:999px;background:none;color:#f6f0e2;
+  font:500 11px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.cafe-card .cc-bpm:hover{background:#efe8da1f}
+.leaving .cafe-card{display:none}
+.leaving .cafe-sit{display:none}
 .walk-hint kbd{border-color:#ffffff80;margin-right:2px}
 .walk-hint .touch{display:none}
 #cafe.walking .walk-hint{opacity:1}
