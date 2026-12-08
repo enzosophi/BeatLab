@@ -1,6 +1,6 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, MAX_STEPS, SOFT,
-  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setLen, heldLen, sizable, setIntro, INTRO_OPTIONS, songMode, synOf,
+  autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setLen, heldLen, sizable, setIntro, INTRO_OPTIONS, songMode, canSyn,
   tuneOf, stepTuneAt, setStepTune, hasStepTune, STEP_TUNE_MAX } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
@@ -10,10 +10,9 @@ import { panelHTML, isOpen, togglePanel } from './lane.js';
 import { isTuned, refHz } from './tune.js';
 import { armDrag } from './drag.js';
 import { sampleOf } from '../audio/sampler.js';
-import { presetOf } from '../data/synths.js';
+import { synEdited, synTitle } from './synth.js';
 import { iconOf } from './icons.js';
 import { inSel, selStart, markSpan } from './trecho.js';
-const synName = k => presetOf(synOf(k).preset)?.n || 'feito à mão';
 
 const seq = document.getElementById('seq');
 let cols = [], shown = -1;
@@ -75,11 +74,11 @@ const KEYS_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="
 function rowHTML(k) {
   const r = rowOf(k), p = pattern()[k], own = rateOf(k) !== 1 ? ' own' : ''; // own: anda no próprio BPM
   return `<div class="row${own}" data-k="${k}">
-    <div class="rowhead${r.smp || r.syn ? ' hassmp' : ''}">
+    <div class="rowhead${r.smp || canSyn(k) ? ' hassmp' : ''}">
       <button class="grip" data-grip="${k}" aria-label="Mover ${nameOf(r.k)} (setas para cima e para baixo)" title="Arraste para trocar a ordem"></button>
       <button class="lab" data-a="${k}" title="Ouvir ${nameOf(r.k)}">${iconOf(k)}<span>${nameOf(r.k)}</span></button>
       ${r.mel ? `<button class="mini keyb" data-keys-btn="${k}" aria-expanded="${isOpen(k, 'keys')}" aria-label="Teclado: escolher ${r.mel === 'nota' ? 'as notas' : 'os acordes'} de ${nameOf(r.k)}" title="Escolher ${r.mel === 'nota' ? 'as notas num teclado de piano' : 'os acordes'}">${KEYS_ICON}</button>` : ''}
-      ${r.syn ? `<button class="mini smpb synb${synOf(k).preset === 'custom' ? ' edited' : ''}" data-syn-btn="${k}" aria-expanded="${isOpen(k, 'syn')}" aria-label="Synth de ${nameOf(r.k)}: preset, ondas, unison, glide e filtro" title="Montar o som: ${synName(k)}">${KNOB_ICON}</button>` : ''}
+      ${canSyn(k) ? `<button class="mini smpb synb${synEdited(k) ? ' edited' : ''}" data-syn-btn="${k}" aria-expanded="${isOpen(k, 'syn')}" aria-label="Synth de ${nameOf(r.k)}: preset, ondas, unison, glide e filtro" title="${synTitle(k)}">${KNOB_ICON}</button>` : ''}
       ${r.smp ? `<button class="mini smpb${sampleOf(k) ? ' edited' : ''}" data-smp-btn="${k}" aria-expanded="${isOpen(k, 'smp')}" aria-label="Sample de ${nameOf(r.k)}: carregar e cortar o áudio" title="${sampleOf(k) ? `Sample: ${sampleOf(k).name}` : 'Carregar um arquivo de áudio'}">${WAVE_ICON}</button>` : ''}
       <button class="mini out" data-out="${k}" aria-label="Tirar ${nameOf(r.k)} da mesa" title="Tirar da mesa">×</button>
       <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${isOpen(k, 'low')}" title="Grave de cada passo">Grave</button>

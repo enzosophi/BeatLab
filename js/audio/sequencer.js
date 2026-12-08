@@ -2,10 +2,11 @@
 // (preciso), e avisa a interface qual passo está tocando com o evento 'step'.
 import { A, initAudio } from './context.js';
 import { VOICES, RELEASE, resetBass } from './voices.js';
+import { HAND_VOICES, HAND_RELEASE } from './mysynth.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo, velTo, duckFrom, chan } from './channels.js';
-import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, pitchCents, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, toneOf, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
+import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, pitchCents, usesSyn, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, toneOf, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
 import { ROWS, PACK_ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -78,8 +79,9 @@ function partEnd(i0) {
   return i0;
 }
 
-// Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza.
+// Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza. Montado à mão: o synth do painel.
 function voice(row, t, s, v, len) {
+  if (HAND_VOICES[row] && usesSyn(row)) return HAND_VOICES[row](t, s, v, len);
   if (!playSample(row, t, s, v, len)) VOICES[row](t, s, v, len);
 }
 
@@ -95,7 +97,7 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   duckFrom(row, t, isMel(row) ? velAt(row, step) : Math.min(1, v)); // sidechain dos canais que usam este como gatilho
   const keep = chan(row), hit = !(rowOf(row).roll && v > 1) && !rowOf(row).hold && drumLen(row, step, sd);
   if (hit) gate(row, t, hit);
-  const tn = !rowOf(row).syn && toneOf(row);
+  const tn = !usesSyn(row) && toneOf(row);
   if (tn?.on) shape(row, t, len ?? (hit || (step >= 0 ? lengthFrom(row, step) * sd - 0.008 : sd)), tn);
   try {
     if (rowOf(row).roll && v > 1) {
@@ -180,7 +182,7 @@ function noteLen(k, s, sd) {
 let held = {};
 const REST = 0.06; // sobra no fim, para emendar na nota seguinte sem buraco
 function drop(k, t) {
-  if (held[k]) RELEASE[k](t);
+  if (held[k]) { RELEASE[k]?.(t); HAND_RELEASE[k]?.(t); } // os dois: pode ter trocado de som no meio da nota
   delete held[k];
 }
 // Segura a nota acesa até a próxima. Confere a cada passo, então mexer na grade tocando já vale.
@@ -330,3 +332,4 @@ export function stop() {
 export const toggle = () => (playing ? stop() : start());
 
 on('style', () => (held = {})); // trocar de disco já solta as notas
+on('hand', k => { if (held[k] && A.ctx) drop(k, A.ctx.currentTime); }); // trocou de som no meio da nota: o próximo passo ataca o novo

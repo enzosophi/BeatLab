@@ -1,10 +1,10 @@
 // Estado global + um mini "event bus" para os módulos conversarem sem se importar entre si.
 import { STYLES } from './data/styles/index.js';
-import { ROWS, PACK_ROWS, isMel, rowOf } from './data/rows.js';
+import { ROWS, PACK_ROWS, isMel, rowOf, HAND_KEYS } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 import { SYN_PRESETS, SYN_DEFAULT, SYN_LIMITS, WAVES, presetOf } from './data/synths.js';
 
-export const state = { si: 0, a4: 440, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '', delay: false, hall: false, rvMix: 0.5, rvPre: 'short', dlNote: '8d', dlFb: 0.4, dlMix: 0.35, dlPing: true }, dj: { on: false, filter: 0, rep: '16', pads: [] }, smp: {}, syn: {} };
+export const state = { si: 0, a4: 440, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '', delay: false, hall: false, rvMix: 0.5, rvPre: 'short', dlNote: '8d', dlFb: 0.4, dlMix: 0.35, dlPing: true }, dj: { on: false, filter: 0, rep: '16', pads: [] }, smp: {}, syn: {}, hand: {} };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -310,7 +310,8 @@ export function setCrush(k, patch) {
 // ---- som de cada instrumento (cartão Som do Mixer, nos que não são synth): um passa-baixas com ressonância no canal
 // (cut em Hz, res de 0 a 20) e um envelope em cada nota: depois do ataque o volume cai até o Sustain (s, 0 a 1) em
 // cerca de d segundos e, quando a nota acaba, some em cerca de r segundos. Desligado (on: false), o som é o original.
-// Nos instrumentos de synth (House bass, Meu synth) o cartão mexe no próprio synth (synOf), não aqui.
+// Nos instrumentos de synth (House bass, Meu synth, e os que a pessoa montou à mão) o cartão mexe no próprio synth
+// (synOf), não aqui.
 export const TONE_LIM = { cut: [60, 20000], res: [0, 20], d: [0.005, 4], s: [0, 1], r: [0.01, 4] };
 const TONE_DEF = { on: false, cut: 20000, res: 0, d: 0.5, s: 1, r: 0.5 };
 export const toneOf = (k, so = song()) => ({ ...TONE_DEF, ...so.tone?.[k] });
@@ -640,8 +641,10 @@ export function setSmp(k, patch) {
 // ajuste o marca como 'custom' (feito à mão); `from` lembra de qual preset ele partiu.
 // Ajustes que vieram depois (desafinação do oscilador 2 e distorção): quem não tem, fica sem (0).
 const SYN_ZERO = { det2: 0, drive: 0, dmix: 0 };
+// Preset com que cada instrumento começa: os de synth têm o seu; os outros, um que combina com o papel deles.
+const synStart = k => SYN_DEFAULT[k] || (rowOf(k)?.role === 'baixo' ? (k === 'bass' ? 'sub' : 'gbass') : rowOf(k)?.mel === 'acorde' ? 'wide' : 'lead');
 export const synOf = k => {
-  const o = (state.syn[k] ||= { preset: SYN_DEFAULT[k] || SYN_PRESETS[0].id, ...SYN_ZERO, ...presetOf(SYN_DEFAULT[k] || SYN_PRESETS[0].id).p });
+  const o = (state.syn[k] ||= { preset: synStart(k), ...SYN_ZERO, ...presetOf(synStart(k)).p });
   for (const key in SYN_ZERO) if (!Number.isFinite(o[key])) o[key] = 0;
   return o;
 };
@@ -660,6 +663,17 @@ export function setSynPreset(k, id) {
   if (!p) return;
   setSyn(k, { ...SYN_ZERO, ...p.p }, true); // um preset sem distorção tira a do preset anterior
   synOf(k).preset = synOf(k).from = id;
+  emit('syn', k);
+}
+
+// Montar o som à mão nos outros instrumentos de nota (state.hand[k] = true): o som original sai e entra o synth do
+// painel. Vale para todos os estilos, como os ajustes do synth; desligar volta ao som original e guarda os ajustes.
+export const canSyn = k => !!rowOf(k)?.syn || HAND_KEYS.includes(k);
+export const usesSyn = k => !!rowOf(k)?.syn || (!!state.hand[k] && HAND_KEYS.includes(k));
+export function setHand(k, v) {
+  if (!HAND_KEYS.includes(k) || !!state.hand[k] === !!v) return;
+  if (v) state.hand[k] = true; else delete state.hand[k];
+  emit('hand', k);
   emit('syn', k);
 }
 

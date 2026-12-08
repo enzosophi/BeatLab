@@ -358,6 +358,8 @@
 .ygrid fieldset{margin:0;border:1px solid var(--edge);border-radius:6px;padding:6px 10px 10px;display:grid;align-content:start;gap:8px;min-width:0}
 .ygrid legend{padding:0 4px;font:800 13px var(--display);color:var(--a)}
 .ygrid fieldset.off .srow{opacity:.45}
+.ygrid.off{opacity:.5}.ygrid.off:hover,.ygrid.off:focus-within{opacity:.8}
+.yon[aria-pressed=true]{background:var(--a);color:var(--ink)}
 .sk{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--soft)}
 .sk output{min-width:58px;color:var(--paper);font-variant-numeric:tabular-nums}
 .sk input[type=range]{width:96px}

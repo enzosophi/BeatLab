@@ -4,7 +4,7 @@
 // (como WAV de 16 bits dentro do arquivo: um sample de 60 s estéreo deixa o projeto com ~14 MB).
 // Não vão: o loop gravado e o que estava tocando no microfone.
 import { state, selectStyle, selectBank, emit, ensureTrack, fitSteps, MAX_STEPS } from './state.js';
-import { rowOf, ROWS } from './data/rows.js';
+import { rowOf, ROWS, HAND_KEYS } from './data/rows.js';
 import { STYLES } from './data/styles/index.js';
 import { SMP_KEYS, sampleOf, setBuffer, clearSample } from './audio/sampler.js';
 import { encodeWav, decodeWav } from './audio/wav.js';
@@ -20,10 +20,10 @@ function fromB64(s) {
 }
 
 export async function projectBlob() {
-  const { a4, bpm, swing, vol, bank, songs, fx, dj, smp, syn } = state;
+  const { a4, bpm, swing, vol, bank, songs, fx, dj, smp, syn, hand } = state;
   const data = {
     app: APP, version: VERSION, saved: new Date().toISOString(), style: STYLES[state.si].id,
-    state: { a4, bpm, swing, vol, bank, songs, fx, dj: { filter: dj.filter, rep: dj.rep, pads: dj.pads }, smp, syn },
+    state: { a4, bpm, swing, vol, bank, songs, fx, dj: { filter: dj.filter, rep: dj.rep, pads: dj.pads }, smp, syn, hand },
     samples: {},
   };
   for (const k of SMP_KEYS) {
@@ -72,6 +72,7 @@ export async function openProject(text) {
   initAudio();
   state.songs = songs;
   state.syn = isObj(s.syn) ? s.syn : {};
+  state.hand = Object.fromEntries(HAND_KEYS.filter(k => isObj(s.hand) && s.hand[k] === true).map(k => [k, true])); // projeto de antes: nenhum
   const smp = isObj(s.smp) ? s.smp : {};
   if (isObj(s.fx)) Object.keys(state.fx).forEach(k => { if (typeof s.fx[k] === typeof state.fx[k]) state.fx[k] = s.fx[k]; });
   if (isObj(s.dj)) {
@@ -93,7 +94,8 @@ export async function openProject(text) {
   emit('fxp', 'load');
   ['filter', 'rep', 'pads'].forEach(k => emit('dj', k));
   SMP_KEYS.forEach(k => emit('smp', k));
-  ROWS.filter(r => r.syn).forEach(r => emit('syn', r.k));
+  HAND_KEYS.forEach(k => emit('hand', k));
+  ROWS.filter(r => r.syn).map(r => r.k).concat(HAND_KEYS).forEach(k => emit('syn', k));
   ['pattern', 'part', 'arr', 'panel'].forEach(e => emit(e));
   const n = Object.keys(bufs).length;
   const miss = lost ? ` ${lost === 1 ? '1 instrumento de pacote ficou de fora' : `${lost} instrumentos de pacote ficaram de fora`}: o pacote não está neste navegador.` : '';

@@ -9,9 +9,9 @@
 //   ajustes do painel de knob na mesa); nos outros, liga um filtro e um envelope por cima do som do instrumento.
 // Trocar o kit de um instrumento só deixa misturar kits (o bumbo do Jump 2000 com as palmas do Hardstyle, por exemplo).
 import { iconOf, iconSVG } from './icons.js';
-import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS, synOf, setSyn, toneOf, setTone, TONE_LIM } from '../state.js';
+import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS, synOf, setSyn, toneOf, setTone, TONE_LIM, usesSyn } from '../state.js';
 import { WAVES, SYN_LIMITS, presetOf } from '../data/synths.js';
-import { rowOf } from '../data/rows.js';
+import { rowOf, HAND_KEYS } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
 import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
@@ -167,7 +167,7 @@ const CONV_TIP = {
 // ---- etiquetas dos efeitos ligados (na lista de canais)
 function tagsOf(k) {
   const t = [], m = k === 'master', s = satOf(k);
-  if (!m && !rowOf(k)?.syn && toneOf(k).on) t.push('Som');
+  if (!m && !usesSyn(k) && toneOf(k).on) t.push('Som');
   if (!m && hasEq(k)) t.push('EQ');
   if (!m && compOf(k).on) t.push('Comp');
   if (!m && scOf(k).on) t.push(scOf(k).src === 'lfo' ? 'Sidechain LFO' : 'Sidechain');
@@ -211,7 +211,7 @@ function synCard(k) {
 // Os outros instrumentos: filtro e envelope por cima do som (a onda deles é fixa).
 const ENV_ART = svg('<path d="M4 40L14 4C40 20 60 22 90 22L150 22C165 30 178 38 196 40"/><path class="dim" d="M0 41H200"/>');
 const toneCard = k => card('tone', k, 'Som', toneOf(k).on, 'Liga o filtro e o envelope do som deste instrumento',
-  knobsOf('tone', k, toneOf(k).on) + '<small class="mnote">Formato de onda: só nos instrumentos de synth (House bass, Meu synth). Este som tem a onda fixa.</small>', ENV_ART);
+  knobsOf('tone', k, toneOf(k).on) + `<small class="mnote">${HAND_KEYS.includes(k) ? 'Para escolher a onda, monte o som à mão: botão de knob na linha do instrumento, na mesa.' : 'Formato de onda: só nos instrumentos de synth (House bass, Meu synth). Este som tem a onda fixa.'}</small>`, ENV_ART);
 
 // Um cartão de efeito: título, interruptor, desenho e os ajustes.
 const card = (kind, k, title, onNow, tip, body, art = '') => `<section class="fxcard${onNow ? ' on' : ''}" data-card="${kind}">
@@ -228,7 +228,7 @@ function cardsHTML(k) {
       chips(`Ajustes rápidos do bitcrusher de ${who}`, Object.keys(CRUSH_PRESETS).map(id => `<button class="chip smode" data-crushp="${id}" data-k="${k}" aria-pressed="${presetIs(b, id)}" title="${esc(CRUSH_TIP[id])}">${CRUSH_NAME[id]}</button>`).join('')) + knobsOf('crush', k, b.on), ART.crush)
     : card('crushna', k, 'Bitcrusher', false, '', '<small class="mnote">Indisponível: o navegador só libera em página segura (https).</small>', ART.crush);
   if (k === 'master') return satC + crushC;
-  const synC = rowOf(k)?.syn ? synCard(k) : toneCard(k);
+  const synC = usesSyn(k) ? synCard(k) : toneCard(k);
   const c = compOf(k), s = scOf(k), d = dlyOf(k), cv = convOf(k), srcs = song().mesa.filter(x => x !== k && x !== 'sidechain');
   if (s.src !== 'lfo' && !srcs.includes(s.src)) srcs.unshift(s.src);
   const kinds = (label, list) => `<span class="smlab">${label}</span>${list.map(x => `<button class="chip smode" data-convkind="${x}" data-k="${k}" aria-pressed="${x === cv.kind}" title="${esc(CONV_TIP[x])}">${CONV_NAME[x]}</button>`).join('')}`;
@@ -619,6 +619,7 @@ export function initMixer() {
   on('sat', showSat);
   on('space', showSpace);
   on('syn', showSyn);
+  on('hand', render); // trocou entre o som original e o feito à mão: o cartão Som muda de tipo
   on('tone', showTone); // mexeu aqui, no painel de knob da mesa ou abriu um projeto
   on('bankstatus', ({ id, status: s }) => {
     status[id] = s;
