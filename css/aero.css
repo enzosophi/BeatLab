@@ -182,3 +182,20 @@ html[data-bg=dentro] .machine .deck{background:rgb(4 6 10 / .86);-webkit-backdro
 .skinsl input{flex:1}
 .skinsl output{min-width:44px;text-align:right;color:var(--paper)}
 @media(max-width:600px){#skinDlg{margin:auto 8px 8px;width:auto;max-height:70dvh}}
+
+/* ---- Mixer: canal aberto em Dark Aero (capa de vidro com o neon, cartões de efeito espelhados, X cromado) */
+.machine .fcover{border:1px solid #ffffff24;background:var(--glass),radial-gradient(120% 90% at 30% 15%,color-mix(in oklab,var(--a) 45%,#0b0e15),#06080d 72%);
+  box-shadow:inset 0 1px 0 #ffffff38,inset 0 -18px 30px #0007,0 0 26px color-mix(in srgb,var(--a) 28%,transparent),0 6px 18px #000a}
+.machine .fcover .ico{filter:drop-shadow(0 0 7px var(--a))}
+.machine .fxcard{border-color:#2a3243;background:linear-gradient(180deg,#ffffff0d,#0000 32%),linear-gradient(180deg,#171c29,#0b0f16);box-shadow:inset 0 1px 0 #ffffff14,0 2px 10px #0009}
+.machine .fxcard.on{border-color:color-mix(in oklab,var(--a) 45%,#2a3243);box-shadow:inset 0 1px 0 #ffffff1c,0 0 18px color-mix(in srgb,var(--a) 16%,transparent),0 2px 10px #0009}
+.machine .fxart{background:linear-gradient(180deg,#000c,#0006),#05070b;box-shadow:inset 0 1px 4px #000,0 1px 0 #ffffff12}
+.machine .fxcard.on .fxart{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--a) 60%,transparent))}
+.machine .fx-x{border:1px solid #ffffff38;background:var(--glass),var(--metal);box-shadow:inset 0 1px 0 #ffffff30,0 3px 10px #000a}
+.machine .fx-x:hover{border-color:var(--a);color:var(--a);box-shadow:inset 0 1px 0 #ffffff30,var(--glow)}
+.machine .sw.dtog{border-color:#3a4356;background:linear-gradient(180deg,#000a,#0004),#0a0d14;box-shadow:inset 0 1px 3px #000}
+.machine .sw i{background:var(--glass),linear-gradient(180deg,#c9d0dc,#5d6679);box-shadow:0 1px 3px #000a}
+.machine .sw[aria-pressed=true]{border-color:var(--a);background:color-mix(in oklab,var(--a) 28%,#0a0d14);box-shadow:inset 0 1px 3px #0008,0 0 10px color-mix(in srgb,var(--a) 45%,transparent)}
+.machine .sw[aria-pressed=true] i{background:var(--glass),radial-gradient(circle at 40% 35%,#fff,var(--a) 70%)}
+.machine .ftags span{background:var(--glass),var(--a);box-shadow:0 0 8px color-mix(in srgb,var(--a) 45%,transparent)}
+.machine .rk .rkd::before{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--a) 70%,transparent))}

@@ -457,3 +457,60 @@
 #scr-mixer .mixer > summary{cursor:default}
 #scr-mixer .mixer > summary::before{display:none}
 @media(max-width:600px){.scrtab{justify-items:center;text-align:center;min-height:46px;padding:4px}.scrtab small{display:none}.screens{gap:4px;padding:4px}}
+/* ---- Mixer em duas vistas: a lista de canais (compacta) e o canal aberto, que ocupa a caixa inteira. */
+.strips.open1{display:block}
+.strip .ftags{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:22px}
+.ftags span{padding:2px 7px;border-radius:999px;background:var(--a);color:var(--ink);font:700 11px/1.3 "Schibsted Grotesk",system-ui,sans-serif}
+.ftags em{font:600 11.5px "Schibsted Grotesk",system-ui,sans-serif;font-style:normal;color:var(--soft)}
+.chip.sopen{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;font-size:13px;margin-top:auto}
+.strip.focus{position:relative;gap:12px;padding:16px}
+.ftop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:start}
+.fcover{width:150px;aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:12px;border-radius:12px;background:var(--deck);color:var(--a)}
+.fcover .ico{width:66px;height:66px;stroke-width:1.25}
+.fcover b{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 12px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--paper)}
+.fmain{display:grid;gap:10px;align-content:start;min-width:0}
+.fname{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fname h3{display:flex;align-items:center;gap:8px;margin:0 auto 0 0;font:800 26px/1.1 var(--display);font-stretch:110%}
+.fico{display:none;color:var(--a)}
+#scr-mixer .mixer{scroll-margin-top:96px}
+.fname .chip{min-height:30px;font-size:13px;padding:0 12px}
+.fkit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fkit .kitsel{max-width:260px}
+.fx-x{width:42px;height:42px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--edge);border-radius:50%;background:var(--deck);color:var(--paper);font:400 26px/1 system-ui,sans-serif;cursor:pointer}
+.fx-x:hover{border-color:var(--a);color:var(--a)}
+.fxhead{margin:4px 0 0;font:800 13px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--soft);display:flex;align-items:center;gap:12px}
+.fxhead::before,.fxhead::after{content:"";flex:1;height:1px;background:var(--edge)}
+.fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.fxcard{display:grid;align-content:start;gap:10px;padding:12px 12px 10px;border:1px solid var(--edge);border-radius:12px;background:var(--cell)}
+.fxcard header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fxcard h4{margin:0;font:700 15px "Schibsted Grotesk",system-ui,sans-serif;color:var(--paper)}
+.fxcard:not(.on) h4{color:var(--soft)}
+.fxart{display:block;width:100%;height:54px;border-radius:8px;background:var(--deck);color:var(--a);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:color .2s,opacity .2s}
+.fxart .dim{opacity:.3;stroke-dasharray:3 4}
+.fxart .fill{fill:currentColor}
+.fxcard:not(.on) .fxart{color:var(--soft);opacity:.45}
+.fxcard .eqc path{stroke-width:1.4}
+.fxk{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px 2px}
+.grrow{display:flex;align-items:center;gap:8px}
+.grrow output{min-width:52px;text-align:right;font:700 11.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.fxcard .dsrc select{max-width:none;flex:1}
+/* interruptor de cada efeito */
+.sw.dtog{position:relative;width:40px;height:22px;min-height:0;flex:none;padding:0;border:1px solid var(--edge);border-radius:999px;background:var(--deck);cursor:pointer}
+.sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--soft);transition:left .15s,background-color .15s}
+.sw[aria-pressed=true]{border-color:var(--a);background:color-mix(in oklab,var(--a) 30%,var(--deck))}
+.sw[aria-pressed=true] i{left:20px;background:var(--a)}
+.sw:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+/* botão giratório: o desenho por baixo, o controle de verdade invisível por cima (teclado e leitor de tela) */
+.dk.rk{position:relative;display:grid;grid-template-columns:1fr;justify-items:center;gap:1px;padding:2px 0;text-align:center;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.rk .rkd{position:relative;width:46px;height:46px;margin-bottom:3px;border-radius:50%}
+.rk .rkd::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -135deg,var(--a) 0 calc(var(--p,0) * 270deg),color-mix(in oklab,var(--soft) 30%,transparent) 0 270deg,transparent 0);
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px))}
+.rk .rkd::after{content:"";position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffffff45,#0000 50%),linear-gradient(160deg,#4a5366,#151a24);box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #000b}
+.rk .rkd i{position:absolute;inset:7px;z-index:1;border-radius:50%;transform:rotate(calc(var(--p,0) * 270deg - 135deg));background:linear-gradient(var(--paper),var(--paper)) 50% 4px/2px 10px no-repeat}
+.rk .rkn{font:600 11.5px/1.2 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.rk output{font:700 11.5px/1.2 "Schibsted Grotesk",system-ui,sans-serif;color:var(--paper);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dk.rk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.rk:focus-within .rkd{outline:2px solid var(--a);outline-offset:3px}
+.rk.turning .rkd::after{background:radial-gradient(circle at 35% 28%,#ffffff60,#0000 50%),linear-gradient(160deg,#59637a,#1b2130)}
+@media(max-width:760px){.ftop{grid-template-columns:minmax(0,1fr)}.fcover{display:none}.fico{display:inline-flex}.strip.focus{padding:12px}
+  .fx-x{position:absolute;top:10px;right:10px}.fname{padding-right:50px}.fname h3{font-size:21px}.fxgrid{grid-template-columns:minmax(0,1fr)}}
