@@ -20,10 +20,10 @@ function fromB64(s) {
 }
 
 export async function projectBlob() {
-  const { bpm, swing, vol, bank, songs, fx, dj, smp, syn } = state;
+  const { a4, bpm, swing, vol, bank, songs, fx, dj, smp, syn } = state;
   const data = {
     app: APP, version: VERSION, saved: new Date().toISOString(), style: STYLES[state.si].id,
-    state: { bpm, swing, vol, bank, songs, fx, dj: { filter: dj.filter, rep: dj.rep, pads: dj.pads }, smp, syn },
+    state: { a4, bpm, swing, vol, bank, songs, fx, dj: { filter: dj.filter, rep: dj.rep, pads: dj.pads }, smp, syn },
     samples: {},
   };
   for (const k of SMP_KEYS) {
@@ -88,7 +88,8 @@ export async function openProject(text) {
   state.bpm = Math.round(num(s.bpm, 60, 180, state.bpm));
   state.swing = Math.round(num(s.swing, 0, 75, state.swing));
   state.vol = num(s.vol, 0, 1, state.vol);
-  ['tempo', 'volume', 'fx'].forEach(e => emit(e));
+  state.a4 = Math.round(num(s.a4, 415, 466, 440)); // projeto de antes da afinação master: 440
+  ['tempo', 'volume', 'fx', 'a4'].forEach(e => emit(e));
   emit('fxp', 'load');
   ['filter', 'rep', 'pads'].forEach(k => emit('dj', k));
   SMP_KEYS.forEach(k => emit('smp', k));

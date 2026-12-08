@@ -36,6 +36,7 @@ export const SUGGEST = {
   jazzhop: ['ride', 'rim', 'vibes', 'flute', 'guitar', 'pad'],
   hardstyle: ['tekkbass', 'lead', 'laugh', 'bellshot', 'riser', 'whitenoise', 'vox', 'ch'],
   jumpstyle: ['tekkbass', 'laugh', 'boing', 'superjump', 'boingeco', 'oh', 'supersaw', 'synthpad', 'riser', 'whitenoise', 'sidechain'],
+  hardtekk: ['oh', 'crash', 'riser', 'whitenoise', 'supersaw', 'syn1', 'sidechain'],
   darksynth: ['clap', 'synthbass', 'lead', 'sologtr', 'oh', 'riser', 'whitenoise'],
 };
 

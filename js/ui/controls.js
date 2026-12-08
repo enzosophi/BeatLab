@@ -1,5 +1,5 @@
 // Painel: nome do gênero, Play, controles, restaurar/limpar e atalho de teclado.
-import { state, style, on, emit, resetPattern, clearPattern, setFx, speedRate, setFxParam, NOTE_BEATS, beatSec, setMacro, macroOn } from '../state.js';
+import { state, style, on, emit, setA4, resetPattern, clearPattern, setFx, speedRate, setFxParam, NOTE_BEATS, beatSec, setMacro, macroOn } from '../state.js';
 import { toggle } from '../audio/sequencer.js';
 import { dial } from './dials.js';
 
@@ -22,7 +22,10 @@ function syncKnobs() {
   $('swingO').textContent = `${state.swing}% · ${swingName(state.swing)}`;
   $('swing').setAttribute('aria-valuetext', $('swingO').textContent);
   $('nowName').textContent = style().nome;
-  dial($('bpm')); dial($('swing'));
+  $('a4').value = state.a4;
+  $('a4O').textContent = state.a4 + ' Hz';
+  $('a4').setAttribute('aria-valuetext', `A4 = ${state.a4} Hz`); // igual nas duas línguas
+  dial($('bpm')); dial($('swing')); dial($('a4'));
 }
 
 // ---- ajustes do reverb e do delay (a janelinha "Ajustes" do console de efeitos)
@@ -61,6 +64,9 @@ export function initControls() {
   $('bpm').addEventListener('input', e => { state.bpm = +e.target.value; emit('tempo'); }); // o delay segue o andamento
   $('swing').addEventListener('input', e => { state.swing = +e.target.value; syncKnobs(); });
   on('tempo', syncKnobs); // tap tempo
+  $('a4').addEventListener('input', e => setA4(e.target.value));
+  $('a4').addEventListener('dblclick', () => setA4(440));
+  on('a4', syncKnobs);
   $('vol').addEventListener('input', e => {
     state.vol = e.target.value / 100;
     $('volO').textContent = e.target.value + '%';

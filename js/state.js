@@ -4,7 +4,7 @@ import { ROWS, PACK_ROWS, isMel, rowOf } from './data/rows.js';
 import { BANKS } from './data/banks.js';
 import { SYN_PRESETS, SYN_DEFAULT, SYN_LIMITS, WAVES, presetOf } from './data/synths.js';
 
-export const state = { si: 0, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '', delay: false, hall: false, rvMix: 0.5, rvPre: 'short', dlNote: '8d', dlFb: 0.4, dlMix: 0.35, dlPing: true }, dj: { on: false, filter: 0, rep: '16', pads: [] }, smp: {}, syn: {} };
+export const state = { si: 0, a4: 440, bpm: 120, swing: 0, vol: 0.8, bank: 'auto', songs: {}, fx: { reverb: false, speed: '', delay: false, hall: false, rvMix: 0.5, rvPre: 'short', dlNote: '8d', dlFb: 0.4, dlMix: 0.35, dlPing: true }, dj: { on: false, filter: 0, rep: '16', pads: [] }, smp: {}, syn: {} };
 
 const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
@@ -31,6 +31,14 @@ export function dropKit(id) {
 export const SPEEDS = { nightcore: 1.3, speedup: 1.15, slowed: 0.82 };
 export const speedRate = () => SPEEDS[state.fx.speed] || 1;
 export const speedCents = () => 1200 * Math.log2(speedRate());
+// Afinação master: a frequência do Lá central (A4), 440 Hz por padrão. Mudar sobe ou desce todos os instrumentos
+// juntos (453 Hz = uns 50 cents acima). Vale para a música toda, em qualquer estilo.
+export const A4_LIM = [415, 466];
+export const pitchCents = () => speedCents() + 1200 * Math.log2((state.a4 || 440) / 440);
+export function setA4(hz) {
+  state.a4 = Math.round(Math.max(A4_LIM[0], Math.min(A4_LIM[1], +hz || 440)));
+  emit('a4');
+}
 export function setFx(k, on) {
   if (k !== 'delay' && state.fx.hall) { state.fx.hall = false; macroBefore = null; } // mexer à mão desfaz o macro
   if (k === 'reverb' || k === 'delay') state.fx[k] = on;
@@ -119,10 +127,23 @@ export function fitSteps(so) {
 export function parse(str, row) {
   return Array.from({ length: MAX_STEPS }, (_, i) => {
     const c = str?.[i % str.length] || '.';
-    if (c === '.') return isMel(row) ? null : 0;
+    if (c === '.' || c === '-') return isMel(row) ? null : 0; // '-' = continuação da nota de antes (veja tiesOf)
     if (isMel(row)) return c === 'x' ? 0 : c.charCodeAt(0) - 97;
     return c === 'x' ? 1 : c === 'o' ? SOFT : +c;
   });
+}
+
+// Duração das notas escritas com '-' no padrão do estilo ('x-' = a nota dura dois passos), repetida como o padrão.
+function tiesOf(str) {
+  const out = [];
+  for (let i = 0; i < MAX_STEPS; i++) {
+    const c = str[i % str.length];
+    if (c === '.' || c === '-') continue;
+    let n = 1;
+    while (n < str.length && str[(i + n) % str.length] === '-') n++;
+    if (n > 1) out[i] = n;
+  }
+  return out;
 }
 
 // A música de um estilo: p = passos de cada instrumento, mesa = instrumentos em uso (na ordem da tela),
@@ -135,6 +156,8 @@ function fresh(i) {
     mesa: ROWS.filter(r => (s.mesa ? s.mesa.includes(r.k) : /[^.]/.test(s.p[r.k] || ''))).map(r => r.k),
     low: {}, auto: { ...s.auto }, cut: {}, tune: {}, ptune: {}, art: {}, rate: {},
     vol: {}, mute: {}, kit: {}, pan: {}, solo: {}, eq: {}, intro: 0,
+    len: Object.fromEntries(ROWS.filter(r => s.p[r.k]?.includes('-')).map(r => [r.k, tiesOf(s.p[r.k])])),
+    sc: structuredClone(s.sc || {}),
     steps: s.steps || 24,
   };
 }

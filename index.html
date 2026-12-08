@@ -102,6 +102,7 @@
           <div class="knobs">
           <div class="knob"><label for="bpm">Andamento <output id="bpmO"></output></label><div class="krow"><input type="range" id="bpm" min="60" max="180"><button class="btn tapb" id="tap" aria-describedby="tapSay" title="Tap tempo: bata no ritmo da música (2 toques ou mais) e o andamento acompanha">Tap</button></div><span class="sr" id="tapSay" aria-live="polite"></span></div>
           <div class="knob"><label for="swing">Swing <output id="swingO"></output></label><input type="range" id="swing" min="0" max="75" title="Atrasa as semicolcheias do contratempo: 0% reto (eletrônico), perto de 33% balanço de tercina, 15–25% o balanço do boom bap e do lo-fi"></div>
+          <div class="knob"><label for="a4">Afinação <output id="a4O">440 Hz</output></label><input type="range" id="a4" min="415" max="466" step="1" value="440" title="Afinação master: a frequência do Lá (A4). 440 Hz é o padrão; 453 Hz sobe tudo uns 50 cents. Duplo clique volta a 440."></div>
           <div class="knob"><label for="vol">Volume <output id="volO">80%</output></label><input type="range" id="vol" min="0" max="100" value="80"></div>
           <div class="vu mvu" data-vu="master" aria-hidden="true" title="Volume geral (master) tocando: vermelho = estourando"><i></i><b></b></div>
           </div>

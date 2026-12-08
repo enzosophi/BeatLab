@@ -2,7 +2,7 @@
 // Cada estilo tem um timbre que combina com ele (`piano` no estilo); na tela do piano a pessoa pode trocar.
 // Um acorde corta o anterior, como o músico que troca de posição no teclado.
 import { A, initAudio } from './context.js';
-import { on, state, speedCents } from '../state.js';
+import { on, state, pitchCents } from '../state.js';
 import { chordsOf } from '../data/chords.js';
 import { sustain } from './synth.js';
 
@@ -103,7 +103,7 @@ export function keys(t, s, i, len) {
 export function playNote(s, midi) {
   initAudio();
   const P = PATCHES[patchOf(s)] || PATCHES.rhodes, t = A.ctx.currentTime + 0.01;
-  A.cents = speedCents(); // o teclado também segue o nightcore / slowed
+  A.cents = pitchCents(); // o teclado também segue a afinação master e o nightcore / slowed
   try {
     const { head, wob } = chain(P, t, P.dur, A.ch.keys.in);
     note(P, midi, t, head, 0, wob);
