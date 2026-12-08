@@ -283,6 +283,19 @@ export function setCrush(k, patch) {
   (song().crush ||= {})[k] = o;
   emit('sat', k); // mesma seção (Textura) e mesmo religamento da saturação
 }
+// ---- som de cada instrumento (cartão Som do Mixer, nos que não são synth): um passa-baixas com ressonância no canal
+// (cut em Hz, res de 0 a 20) e um envelope em cada nota: depois do ataque o volume cai até o Sustain (s, 0 a 1) em
+// cerca de d segundos e, quando a nota acaba, some em cerca de r segundos. Desligado (on: false), o som é o original.
+// Nos instrumentos de synth (House bass, Meu synth) o cartão mexe no próprio synth (synOf), não aqui.
+export const TONE_LIM = { cut: [60, 20000], res: [0, 20], d: [0.005, 4], s: [0, 1], r: [0.01, 4] };
+const TONE_DEF = { on: false, cut: 20000, res: 0, d: 0.5, s: 1, r: 0.5 };
+export const toneOf = (k, so = song()) => ({ ...TONE_DEF, ...so.tone?.[k] });
+export function setTone(k, patch) {
+  const o = tidy({ ...toneOf(k), ...patch }, TONE_LIM);
+  if (o.cut > TONE_LIM.cut[1] * 0.97) o.cut = TONE_LIM.cut[1]; // no fim do botão: aberto de vez (sem filtro)
+  (song().tone ||= {})[k] = o;
+  emit('tone', k);
+}
 // ---- espaço de cada canal: delay (eco) e convolução. Desligar guarda os ajustes, para religar como estava.
 // Delay: note = tempo do eco em notas, que segue o andamento (4, 8, 8d, 16, como o delay geral); fb = quanto cada
 // eco volta (repetições); mix = quanto do eco entra junto do som; ping = os ecos alternam esquerda e direita.

@@ -5,7 +5,7 @@ import { VOICES, RELEASE, resetBass } from './voices.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo, velTo, duckFrom, chan } from './channels.js';
-import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
+import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, speedCents, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, toneOf, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
 import { ROWS, PACK_ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -95,6 +95,8 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   duckFrom(row, t, isMel(row) ? velAt(row, step) : Math.min(1, v)); // sidechain dos canais que usam este como gatilho
   const keep = chan(row), hit = !(rowOf(row).roll && v > 1) && !rowOf(row).hold && drumLen(row, step, sd);
   if (hit) gate(row, t, hit);
+  const tn = !rowOf(row).syn && toneOf(row);
+  if (tn?.on) shape(row, t, len ?? (hit || (step >= 0 ? lengthFrom(row, step) * sd - 0.008 : sd)), tn);
   try {
     if (rowOf(row).roll && v > 1) {
       const d = sd / v;
@@ -128,6 +130,22 @@ function gate(k, t, len) {
   const gin = into(ch.in);
   A.ch[k] = { ...ch, in: gin, drive: ch.drive === ch.in ? gin : into(ch.drive) };
   A.hold = len;
+}
+
+// Cartão Som do Mixer (instrumentos que não são synth): cada nota passa por um ganho próprio que cai até o Sustain
+// em cerca de Decay segundos e, quando a nota acaba (`end` segundos depois de t), some em cerca de Release. Como cada
+// nota tem o seu, acordes e notas que se sobrepõem não se atrapalham.
+function shape(k, t, end, o) {
+  const ch = A.ch[k], into = dest => {
+    const g = A.ctx.createGain(), G = g.gain;
+    G.setValueAtTime(1, t);
+    if (o.s < 1) G.setTargetAtTime(o.s, t, o.d / 3); // ~95% do caminho em `d`
+    G.setTargetAtTime(0, t + Math.max(0.005, end), o.r / 3);
+    g.connect(dest);
+    return g;
+  };
+  const gin = into(ch.in);
+  A.ch[k] = { ...ch, in: gin, drive: ch.drive === ch.in ? gin : into(ch.drive) };
 }
 
 // Toca um som avulso (prateleira, nome da linha, clique num passo parado), com o grave do passo `s`.
