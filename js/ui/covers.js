@@ -189,7 +189,7 @@ const ART = {
     for (let j = 1; j <= n; j++) { const y = 60 + (H - 60) * (j / (n + 1)); o += rect(200 - half(y), y, half(y) * 2, 3, 'a'); }
     o += `<polygon points="200,${2 * H - 60} 75,${H} 325,${H}" fill="var(--a)" fill-opacity=".1"/>` + rect(0, H - 1, 400, 3, 'b');
     for (let i = 0; i < 16; i++) o += `<line x1="${200 + (i - 7.5) * 10}" y1="${H}" x2="${(i - 7.5) * 60 + 200}" y2="400" stroke="var(--b)" stroke-opacity=".35" stroke-width="2"/>`;
-    [...hits(p, 'synthbass'), ...hits(p, 'rollbass'), ...hits(p, 'housebass')].forEach(({ i, v }) => (o += rect(i * 25 + 5, 396 - 10 - v * 2.4, 15, 10 + v * 2.4, 'b')));
+    [...hits(p, 'synthbass'), ...hits(p, 'rollbass'), ...hits(p, 'housebass'), ...hits(p, 'tekkbass')].forEach(({ i, v }) => (o += rect(i * 25 + 5, 396 - 10 - v * 2.4, 15, 10 + v * 2.4, 'b')));
     hits(p, 'snare').forEach(({ i }) => (o += circ(i * 25 + 12, H - 40, 10, 'paper')));
     return o;
   },

@@ -2,7 +2,7 @@
 // corta a anterior e, com glide, começa na altura da anterior e escorrega até a dela.
 import { A } from './context.js';
 import { synOf, stepDur, on } from '../state.js';
-import { midiOf, ROWS } from '../data/rows.js';
+import { midiOf, ROWS, rowOf } from '../data/rows.js';
 import { osc, filter, gain, hz, mono, adsr } from './synth.js';
 
 export const SYN_KEYS = ROWS.filter(r => r.syn).map(r => r.k);
@@ -17,31 +17,55 @@ function voice(k) {
     last[k] = f0;
     const glide = o.glide > 0 && prev && prev !== f0 ? Math.min(o.glide, dur * 0.9) : 0;
     const g = gain(), lp = filter('lowpass', o.cut, o.res); // o filtro também nasce com a afinação do instrumento
-    lp.connect(g);
+    shapeInto(lp, g, o);
     const layers = [[o.w1, o.o1 * 12, 1]];
     if (o.w2 !== 'off') layers.push([o.w2, o.o2 * 12 + o.semi2, o.mix2]);
     const n = Math.round(o.uni);
-    layers.forEach(([wave, shift, lvl]) => {
+    layers.forEach(([wave, shift, lvl], li) => {
+      const pair = li && o.det2 > 0 ? [-0.5, 0.5] : [0]; // oscilador 2 desafinado: uma cópia acima e outra abaixo
       const bus = gain();
-      bus.gain.value = lvl / Math.sqrt(n); // mais vozes não deixam o som mais alto, só mais largo
+      bus.gain.value = lvl / Math.sqrt(n * pair.length); // mais vozes não deixam o som mais alto, só mais largo
       bus.connect(lp);
       const f = f0 * 2 ** (shift / 12);
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n; i++) for (const p2 of pair) {
         const spread = n > 1 ? (i / (n - 1)) * 2 - 1 : 0; // de −1 a +1
         let dest = bus;
         if (spread && o.wide) { dest = A.ctx.createStereoPanner(); dest.pan.value = spread * o.wide; dest.connect(bus); }
         const v = osc(wave, f, t, dur + o.r + 0.05, dest);
-        v.detune.value += spread * o.det; // += : a afinação do instrumento (Hz) já está no detune
+        v.detune.value += spread * o.det + p2 * o.det2; // += : a afinação do instrumento (Hz) já está no detune
         if (glide) {
           v.frequency.setValueAtTime(prev * 2 ** (shift / 12), t);
           v.frequency.exponentialRampToValueAtTime(f, t + glide);
         }
       }
     });
-    adsr(g.gain, t, 0, PEAK, o, dur);
+    adsr(g.gain, t, 0, PEAK * (rowOf(k).amp || 1), o, dur);
     if (o.fenv > 0) adsr(lp.frequency, t, o.cut, Math.min(20000, o.cut * 2 ** (o.fenv * FENV_OCT)), o, dur);
     one[k].next(t, g, A.ch[k].in);
   };
+}
+
+// Distorção depois do filtro (drive em dB, dmix de 0 a 1): o som empurrado numa curva suave (tanh) que vira quase
+// quadrada com muito drive. Em paralelo com o som limpo, para o subgrave não sumir. Sem drive, o filtro vai direto.
+const curves = {};
+function curveOf(drive) {
+  const d = Math.round(drive);
+  return (curves[d] ||= (() => {
+    const k = 10 ** (d / 20), a = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; a[i] = Math.tanh(k * x) / Math.tanh(k); }
+    return a;
+  })());
+}
+function shapeInto(src, dest, o) {
+  const mix = o.drive > 0 ? o.dmix || 0 : 0;
+  if (!mix) return src.connect(dest);
+  const dry = gain(), wet = gain(), sh = A.ctx.createWaveShaper();
+  dry.gain.value = 1 - mix;
+  wet.gain.value = mix * 0.8; // o distorcido é mais denso: um pouco abaixo, para o volume não pular
+  sh.curve = curveOf(o.drive);
+  sh.oversample = '2x';
+  src.connect(dry).connect(dest);
+  src.connect(sh).connect(wet).connect(dest);
 }
 
 export const SYN_VOICES = Object.fromEntries(SYN_KEYS.map(k => [k, voice(k)]));

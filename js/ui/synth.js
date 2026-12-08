@@ -15,10 +15,14 @@ const FMT = {
   uni: v => (v === 1 ? '1 voz' : v + ' vozes'), det: v => Math.round(v) + ' cents', wide: v => Math.round(v * 100) + '%',
   glide: v => (v ? Math.round(v * 1000) + ' ms' : 'sem'), cut: v => (v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + ' kHz' : Math.round(v) + ' Hz'),
   res: v => v.toFixed(1).replace('.', ','), fenv: v => Math.round(v * 100) + '%',
+  det2: v => Math.round(v) + ' cents', drive: v => (v ? '+' + Math.round(v) + ' dB' : 'sem'), dmix: v => Math.round(v * 100) + '%',
 };
-const STEP = { o1: 1, o2: 1, semi2: 1, mix2: 0.01, uni: 1, det: 1, wide: 0.01, glide: 0.005, res: 0.1, fenv: 0.01 };
-const LABEL = { o1: 'Oitava', o2: 'Oitava', semi2: 'Semitons', mix2: 'Volume', uni: 'Vozes', det: 'Desafinação', wide: 'Abertura', glide: 'Glide', cut: 'Corte', res: 'Ressonância', fenv: 'Envelope no filtro' };
+const STEP = { det2: 1, drive: 1, dmix: 0.01, o1: 1, o2: 1, semi2: 1, mix2: 0.01, uni: 1, det: 1, wide: 0.01, glide: 0.005, res: 0.1, fenv: 0.01 };
+const LABEL = { det2: 'Desafinação', drive: 'Drive', dmix: 'Mix', o1: 'Oitava', o2: 'Oitava', semi2: 'Semitons', mix2: 'Volume', uni: 'Vozes', det: 'Desafinação', wide: 'Abertura', glide: 'Glide', cut: 'Corte', res: 'Ressonância', fenv: 'Envelope no filtro' };
 const TIP = {
+  det2: 'Desafina o oscilador 2 em duas cópias, uma acima e outra abaixo da nota: o som fica mais grosso e “rasgado”.',
+  drive: 'Quanto o som é empurrado na distorção, depois do filtro. 0 = sem distorção.',
+  dmix: 'Quanto do som distorcido entra. O resto passa limpo e segura o subgrave.',
   uni: 'Quantas cópias da nota tocam juntas. Com mais vozes o som fica largo e cheio.',
   det: 'Quanto as vozes do unison se afastam da nota (em cents). Pouco = chorus suave; muito = supersaw.',
   wide: 'Quanto as vozes se abrem para a esquerda e a direita.',
@@ -65,9 +69,10 @@ export function synBody(k) {
     </div>
     <div class="ygrid">
       <fieldset><legend>Oscilador 1</legend>${waves(k, 'w1')}<div class="srow">${knob(k, 'o1')}</div></fieldset>
-      <fieldset class="${o.w2 === 'off' ? 'off' : ''}" data-yosc2><legend>Oscilador 2</legend>${waves(k, 'w2')}<div class="srow">${knob(k, 'o2')}${knob(k, 'semi2')}${knob(k, 'mix2')}</div></fieldset>
+      <fieldset class="${o.w2 === 'off' ? 'off' : ''}" data-yosc2><legend>Oscilador 2</legend>${waves(k, 'w2')}<div class="srow">${knob(k, 'o2')}${knob(k, 'semi2')}${knob(k, 'mix2')}${knob(k, 'det2')}</div></fieldset>
       <fieldset><legend>Unison</legend><div class="srow">${knob(k, 'uni')}${knob(k, 'det')}${knob(k, 'wide')}</div></fieldset>
       <fieldset><legend>Glide e filtro</legend><div class="srow">${knob(k, 'glide')}${knob(k, 'cut')}${knob(k, 'res')}${knob(k, 'fenv')}</div></fieldset>
+      <fieldset><legend>Distorção</legend><div class="srow">${knob(k, 'drive')}${knob(k, 'dmix')}</div></fieldset>
       ${adsrHTML('syn', k)}
     </div>
   </div>`;
@@ -122,7 +127,7 @@ export function initSynth() {
     const box = e.target.closest('[data-syn]'), key = e.target.dataset?.ys;
     if (!box || !key) return;
     const k = box.dataset.syn, p = presetOf(synOf(k).preset) || presetOf(synOf(k).from) || SYN_PRESETS[0];
-    setSyn(k, { [key]: p.p[key] });
+    setSyn(k, { [key]: p.p[key] ?? 0 }); // os presets sem desafinação nem distorção: 0
   });
   on('syn', sync);
 }

@@ -9,6 +9,7 @@
 // hz     frequência de referência que aparece na afinação (o bumbo usa a do estilo; notas e acordes, a da nota)
 // base   (notas) quantos semitons acima da raiz do estilo fica a nota 0
 // pump   abaixa junto com o Sidechain (os de g: 'mel' sempre abaixam)
+// amp    (synth) quanto mais alto que o Meu synth ele toca: os baixos de synth precisam de mais volume para ficar ao lado do 808
 // O chimbal fechado vem antes do aberto para o "choke" funcionar.
 
 export const ROWS = [
@@ -49,7 +50,10 @@ export const ROWS = [
   { k: 'hypnolead', n: 'Lead hipnótico', g: 'mel', low: 300, mel: 'nota', base: 36 },
   { k: 'rbass', n: 'Baixo reverso', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12 },
   // syn: o som é um Meu synth com o preset Baixo de órgão (dá para mexer no painel de knob e no Mixer)
-  { k: 'housebass', n: 'House bass', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12, hold: true, syn: true },
+  { k: 'housebass', n: 'House bass', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12, hold: true, syn: true, amp: 3 },
+  // Baixo hardtekk: Meu synth com o preset Hardtekk (sub limpo, serras uma oitava acima, filtro e distorção). base 0:
+  // a nota 0 é a tônica do estilo na primeira oitava (D1 num estilo em Ré).
+  { k: 'tekkbass', n: 'Baixo hardtekk', g: 'mel', role: 'baixo', low: 120, mel: 'nota', base: 0, hold: true, syn: true, amp: 4 },
 
   { k: 'scratch', n: 'Scratch', g: 'fx', low: 900, hz: 180 },
   { k: 'vox', n: 'Voz', g: 'fx', low: 700, hz: 196 },

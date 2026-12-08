@@ -614,7 +614,13 @@ export function setSmp(k, patch) {
 
 // ---- Meu synth: ajustes de cada um (valem para todos os estilos). `preset` = de qual preset veio; mexer num
 // ajuste o marca como 'custom' (feito à mão); `from` lembra de qual preset ele partiu.
-export const synOf = k => (state.syn[k] ||= { preset: SYN_DEFAULT[k] || SYN_PRESETS[0].id, ...presetOf(SYN_DEFAULT[k] || SYN_PRESETS[0].id).p });
+// Ajustes que vieram depois (desafinação do oscilador 2 e distorção): quem não tem, fica sem (0).
+const SYN_ZERO = { det2: 0, drive: 0, dmix: 0 };
+export const synOf = k => {
+  const o = (state.syn[k] ||= { preset: SYN_DEFAULT[k] || SYN_PRESETS[0].id, ...SYN_ZERO, ...presetOf(SYN_DEFAULT[k] || SYN_PRESETS[0].id).p });
+  for (const key in SYN_ZERO) if (!Number.isFinite(o[key])) o[key] = 0;
+  return o;
+};
 export function setSyn(k, patch, keepPreset = false) {
   const o = synOf(k);
   for (const [key, v] of Object.entries(patch)) {
@@ -628,7 +634,7 @@ export function setSyn(k, patch, keepPreset = false) {
 export function setSynPreset(k, id) {
   const p = presetOf(id);
   if (!p) return;
-  setSyn(k, p.p, true);
+  setSyn(k, { ...SYN_ZERO, ...p.p }, true); // um preset sem distorção tira a do preset anterior
   synOf(k).preset = synOf(k).from = id;
   emit('syn', k);
 }

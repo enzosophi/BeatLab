@@ -110,6 +110,8 @@ const DYN = {
     d: { n: 'Decay', lim: [0.005, SYN_LIMITS.d[1]], log: true, fmt: ms, tip: 'Quanto tempo a nota leva para cair do pico até o Sustain. Curto = estalado.' },
     s: { n: 'Sustain', lim: SYN_LIMITS.s, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'O volume que fica enquanto a nota dura. 0 = a nota some sozinha (pluck).' },
     r: { n: 'Release', lim: [0.01, SYN_LIMITS.r[1]], log: true, fmt: ms, tip: 'Quanto tempo o som leva para sumir depois que a nota acaba.' },
+    drive: { n: 'Drive', lim: SYN_LIMITS.drive, step: 1, fmt: v => (v ? '+' + Math.round(v) + ' dB' : 'sem'), tip: 'Quanto o som é empurrado na distorção, depois do filtro. 0 = sem distorção.' },
+    dmix: { n: 'Mix', lim: SYN_LIMITS.dmix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto do som distorcido entra. O resto passa limpo e segura o subgrave.' },
   },
   tone: {
     cut: { n: 'Low-pass', lim: TONE_LIM.cut, log: true, fmt: v => (v >= TONE_LIM.cut[1] ? 'aberto' : hzText(v)), tip: 'Filtro passa-baixas: acima desta frequência o som é abafado. No máximo, fica aberto (sem filtro).' },

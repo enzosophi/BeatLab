@@ -34,8 +34,8 @@ export const SUGGEST = {
   eletropop: ['snare', 'lead', 'supersaw', 'synthbass', 'riser', 'whitenoise'],
   lofi: ['rim', 'shaker', 'guitar', 'vibes', 'pad', 'flute'],
   jazzhop: ['ride', 'rim', 'vibes', 'flute', 'guitar', 'pad'],
-  hardstyle: ['lead', 'laugh', 'bellshot', 'riser', 'whitenoise', 'vox', 'ch'],
-  jumpstyle: ['laugh', 'boing', 'superjump', 'boingeco', 'oh', 'supersaw', 'synthpad', 'riser', 'whitenoise', 'sidechain'],
+  hardstyle: ['tekkbass', 'lead', 'laugh', 'bellshot', 'riser', 'whitenoise', 'vox', 'ch'],
+  jumpstyle: ['tekkbass', 'laugh', 'boing', 'superjump', 'boingeco', 'oh', 'supersaw', 'synthpad', 'riser', 'whitenoise', 'sidechain'],
   darksynth: ['clap', 'synthbass', 'lead', 'sologtr', 'oh', 'riser', 'whitenoise'],
 };
 
@@ -60,6 +60,7 @@ export const ALIAS = {
   bass: '808 baixo bass sub grave trap',
   upright: 'contrabaixo upright acustico jazz double bass',
   synthbass: 'synth bass baixo sintetizador synthwave',
+  tekkbass: 'hardtekk tekk tekno hard bass baixo pesado distorcido rasgado rawstyle',
   housebass: 'house bass baixo orgao organ bass 90 anos 90 piano house garage',
   rollbass: 'rolling bass baixo darksynth techno',
   rbass: 'reverse bass baixo reverso hardstyle kick',
