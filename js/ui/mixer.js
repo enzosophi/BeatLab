@@ -63,7 +63,7 @@ function paintKnobs(root = box) {
   root.querySelectorAll('.rk input').forEach(i => i.closest('.rk').style.setProperty('--p', frac(i).toFixed(3)));
 }
 const knob = (name, tip, input, out) =>
-  `<label class="dk rk" title="${tip}"><span class="rkd" aria-hidden="true"><i></i></span><span class="rkn">${name}</span>${out}${input}</label>`;
+  `<label class="dk rk" title="${esc(tip)}"><span class="rkd" aria-hidden="true"><i></i></span><span class="rkn">${name}</span>${out}${input}</label>`;
 const eqKnob = (k, key) => {
   const f = eqOf(k)[key];
   return knob(key.toUpperCase(),
@@ -85,7 +85,7 @@ const DYN = {
   },
   sc: {
     depth: { n: 'Quanto abaixa', lim: SC_LIM.depth, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto o canal abaixa a cada batida do gatilho.' },
-    rel: { n: 'Volta', lim: SC_LIM.rel, log: true, fmt: ms, tip: 'Quanto tempo leva para o volume voltar depois da batida: o "bombear".' },
+    rel: { n: 'Volta', lim: SC_LIM.rel, log: true, fmt: ms, tip: 'Quanto tempo leva para o volume voltar depois da batida: o “bombear”.' },
   },
   sat: {
     drive: { n: 'Drive', lim: SAT_LIM.drive, step: 0.5, fmt: v => sgn(v) + ' dB', tip: 'Quanto o som é empurrado para dentro da saturação. Mais = mais quente e mais sujo.' },
@@ -132,7 +132,7 @@ const CRUSH_TIP = { mpc: 'Sampler clássico: 12 bits a 40 kHz. Só um grão a ma
 const presetIs = (b, id) => b.bits === CRUSH_PRESETS[id].bits && b.rate === CRUSH_PRESETS[id].rate;
 const CAN_CRUSH = crusherSupported();
 const NOTE_NAME = { 4: '1/4', 8: '1/8', '8d': '1/8 pont.', 16: '1/16' };
-const NOTE_TIP = { 4: 'Um eco por tempo (semínima).', 8: 'Dois ecos por tempo (colcheia).', '8d': 'Três quartos de tempo: o eco "galopado" que cruza a batida.', 16: 'Quatro ecos por tempo (semicolcheia): quase um dobrado.' };
+const NOTE_TIP = { 4: 'Um eco por tempo (semínima).', 8: 'Dois ecos por tempo (colcheia).', '8d': 'Três quartos de tempo: o eco “galopado” que cruza a batida.', 16: 'Quatro ecos por tempo (semicolcheia): quase um dobrado.' };
 const CONV_NAME = { phone: 'Telefone', radio: 'Rádio', cab: 'Caixa de guitarra', room: 'Sala', plate: 'Placa', spring: 'Mola', hall: 'Catedral' };
 const CONV_TIP = {
   phone: 'O som sai de um telefone: só os médios, fino e apertado.',
@@ -172,31 +172,31 @@ const ART = {
 };
 // Um cartão de efeito: título, interruptor, desenho e os ajustes.
 const card = (kind, k, title, onNow, tip, body, art = '') => `<section class="fxcard${onNow ? ' on' : ''}" data-card="${kind}">
-    <header><h4>${title}</h4>${SET[kind] ? `<button class="sw dtog" data-dtog="${kind}" data-k="${k}" aria-pressed="${onNow}" aria-label="${title}: ligar ou desligar" title="${tip}"><i></i></button>` : ''}</header>
+    <header><h4>${title}</h4>${SET[kind] ? `<button class="sw dtog" data-dtog="${kind}" data-k="${k}" aria-pressed="${onNow}" aria-label="${title}: ligar ou desligar" title="${esc(tip)}"><i></i></button>` : ''}</header>
     ${art}${body}
   </section>`;
 const chips = (group, list) => `<div class="smodes" role="group" aria-label="${group}">${list}</div>`;
 function cardsHTML(k) {
   const sat = satOf(k), b = crushOf(k), who = masterName(k);
   const satC = card('sat', k, 'Saturação', sat.on, `Liga a saturação ${k === 'master' ? 'da música inteira' : 'deste instrumento'}`,
-    chips(`Tipo de saturação de ${who}`, SAT_KINDS.map(m => `<button class="chip smode" data-satmode="${m}" data-k="${k}" aria-pressed="${m === sat.mode}" title="${SAT_TIP[m]}">${SAT_NAME[m]}</button>`).join('')) + knobsOf('sat', k, sat.on), ART.sat);
+    chips(`Tipo de saturação de ${who}`, SAT_KINDS.map(m => `<button class="chip smode" data-satmode="${m}" data-k="${k}" aria-pressed="${m === sat.mode}" title="${esc(SAT_TIP[m])}">${SAT_NAME[m]}</button>`).join('')) + knobsOf('sat', k, sat.on), ART.sat);
   const crushC = CAN_CRUSH
     ? card('crush', k, 'Bitcrusher', b.on, 'Bitcrusher: menos bits e menos amostras por segundo, para a textura de sampler antigo, lo-fi ou videogame',
-      chips(`Ajustes rápidos do bitcrusher de ${who}`, Object.keys(CRUSH_PRESETS).map(id => `<button class="chip smode" data-crushp="${id}" data-k="${k}" aria-pressed="${presetIs(b, id)}" title="${CRUSH_TIP[id]}">${CRUSH_NAME[id]}</button>`).join('')) + knobsOf('crush', k, b.on), ART.crush)
+      chips(`Ajustes rápidos do bitcrusher de ${who}`, Object.keys(CRUSH_PRESETS).map(id => `<button class="chip smode" data-crushp="${id}" data-k="${k}" aria-pressed="${presetIs(b, id)}" title="${esc(CRUSH_TIP[id])}">${CRUSH_NAME[id]}</button>`).join('')) + knobsOf('crush', k, b.on), ART.crush)
     : card('crushna', k, 'Bitcrusher', false, '', '<small class="mnote">Indisponível: o navegador só libera em página segura (https).</small>', ART.crush);
   if (k === 'master') return satC + crushC;
   const c = compOf(k), s = scOf(k), d = dlyOf(k), cv = convOf(k), srcs = song().mesa.filter(x => x !== k && x !== 'sidechain');
   if (!srcs.includes(s.src)) srcs.unshift(s.src);
-  const kinds = (label, list) => `<span class="smlab">${label}</span>${list.map(x => `<button class="chip smode" data-convkind="${x}" data-k="${k}" aria-pressed="${x === cv.kind}" title="${CONV_TIP[x]}">${CONV_NAME[x]}</button>`).join('')}`;
+  const kinds = (label, list) => `<span class="smlab">${label}</span>${list.map(x => `<button class="chip smode" data-convkind="${x}" data-k="${k}" aria-pressed="${x === cv.kind}" title="${esc(CONV_TIP[x])}">${CONV_NAME[x]}</button>`).join('')}`;
   return card('eq', k, 'EQ', hasEq(k), '', `<div class="fxk">${eqKnob(k, 'hp')}${eqKnob(k, 'lp')}</div>`,
     `<svg class="eqc fxart" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"><path d="${curvePath(k)}"/></svg>`)
     + card('cp', k, 'Compressor', c.on, 'Compressor: deixa o volume mais parelho, abaixando o que passa do threshold',
       `<div class="grrow"><span class="gr" title="Quanto o compressor está abaixando agora (enquanto toca)"><i data-gr="${k}"></i></span><output data-gro="${k}">${c.on ? '0 dB' : ''}</output></div>` + knobsOf('cp', k, c.on), ART.cp)
-    + card('sc', k, 'Sidechain', s.on, 'Sidechain: este canal abaixa a cada batida do gatilho (o "bombear" do house e do trap)',
+    + card('sc', k, 'Sidechain', s.on, 'Sidechain: este canal abaixa a cada batida do gatilho (o “bombear” do house e do trap)',
       `<label class="dsrc">Gatilho <select data-scsrc="${k}" aria-label="Gatilho do sidechain de ${nameOf(k)}">${srcs.map(x => `<option value="${x}"${x === s.src ? ' selected' : ''}>${nameOf(x)}</option>`).join('')}</select></label>` + knobsOf('sc', k, s.on), ART.sc)
     + satC + crushC
     + card('dly', k, 'Delay', d.on, 'Delay: ecos no tempo da música (seguem o BPM)',
-      chips(`Tempo do delay de ${who}`, DLY_NOTES.map(n => `<button class="chip smode" data-dlynote="${n}" data-k="${k}" aria-pressed="${n === d.note}" title="${NOTE_TIP[n]}">${NOTE_NAME[n]}</button>`).join('')
+      chips(`Tempo do delay de ${who}`, DLY_NOTES.map(n => `<button class="chip smode" data-dlynote="${n}" data-k="${k}" aria-pressed="${n === d.note}" title="${esc(NOTE_TIP[n])}">${NOTE_NAME[n]}</button>`).join('')
         + `<button class="chip smode" data-dlyping data-k="${k}" aria-pressed="${d.ping}" title="Ping-pong: os ecos alternam entre a esquerda e a direita">Ping-pong</button>`) + knobsOf('dly', k, d.on), ART.dly)
     + card('conv', k, 'Convolução', cv.on, 'Convolução: o som passa pela resposta de um aparelho ou de um lugar',
       chips(`Tipo de convolução de ${who}`, kinds('Filtros', CONV_FILTERS) + kinds('Espaços', CONV_KINDS.filter(x => !CONV_FILTERS.includes(x)))) + knobsOf('conv', k, cv.on), ART.conv);

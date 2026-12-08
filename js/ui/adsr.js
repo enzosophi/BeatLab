@@ -11,7 +11,7 @@ const OWNER = { syn: { get: synOf, set: setSyn, lim: SYN_LIMITS }, smp: { get: s
 const KEYS = ['a', 'd', 's', 'r'];
 const LABEL = { a: 'Ataque', d: 'Decaimento', s: 'Sustentação', r: 'Soltura' };
 const TIP = {
-  a: 'Quanto tempo o som leva para chegar ao máximo. Curto = batida seca; longo = som que "entra" devagar.',
+  a: 'Quanto tempo o som leva para chegar ao máximo. Curto = batida seca; longo = som que “entra” devagar.',
   d: 'Quanto tempo leva para cair do máximo até o nível de sustentação.',
   s: 'O nível que fica enquanto a nota dura. 0 = o som some mesmo segurando (pluck).',
   r: 'Quanto tempo o som leva para sumir depois que a nota acaba.',

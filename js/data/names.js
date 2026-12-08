@@ -1,5 +1,6 @@
-// Nomes dos instrumentos em inglês, como aparecem em DAWs, kits e tutoriais. Um botão na prateleira troca os nomes
-// da tela inteira (prateleira, mesa, mixer e painéis); a escolha fica guardada neste navegador.
+// Nomes dos instrumentos em inglês, como aparecem em DAWs, kits e tutoriais. O botão de idioma (PT/EN) troca os nomes
+// da tela inteira (prateleira, mesa, mixer e painéis) e, por js/ui/lang.js, os outros textos do estúdio; a escolha
+// fica guardada neste navegador.
 import { emit } from '../state.js';
 import { ROWS, rowOf } from './rows.js';
 
@@ -30,4 +31,5 @@ export function setNamesLang(l) {
   lang = l === 'en' ? 'en' : 'pt';
   try { localStorage.setItem('beatlab.names', lang); } catch { /* ignora */ }
   emit('pattern'); // redesenha mesa, mixer, lista de sons e prateleira com os nomes novos
+  emit('lang'); // e troca os textos do estúdio (js/ui/lang.js)
 }

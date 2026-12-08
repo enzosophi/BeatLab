@@ -24,8 +24,8 @@ const TIP = {
   wide: 'Quanto as vozes se abrem para a esquerda e a direita.',
   glide: 'Tempo para a nota escorregar da anterior até ela (portamento). 0 = cada nota começa na altura certa.',
   cut: 'Acima desta frequência o som é abafado. Mais baixo = mais escuro.',
-  res: 'Reforça o som bem no corte do filtro: alto dá o "uiu" do acid.',
-  fenv: 'Quanto o envelope ADSR abre o filtro a cada nota: com ataque curto e sustentação baixa, dá o "tchiu" do pluck e do acid.',
+  res: 'Reforça o som bem no corte do filtro: alto dá o “uiu” do acid.',
+  fenv: 'Quanto o envelope ADSR abre o filtro a cada nota: com ataque curto e sustentação baixa, dá o “tchiu” do pluck e do acid.',
 };
 
 // O corte anda em escala logarítmica (de 60 Hz a 18 kHz em 0–1000), como o ouvido ouve.

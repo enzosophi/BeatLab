@@ -29,6 +29,7 @@ import { initKit } from './ui/kit.js';
 import { loadMine } from './audio/mine.js';
 import { initScreens } from './ui/screens.js';
 import { initSkin } from './ui/skin.js';
+import { initLang } from './ui/lang.js';
 
 initControls();
 initBanks();
@@ -63,4 +64,5 @@ initKit();
 selectStyle(0);
 initCafe();
 initDials();
+initLang(); // inglês: depois que tudo foi desenhado
 initScreens(); // abas Batida, Mixer, DJ e Guia (abre na última usada)
