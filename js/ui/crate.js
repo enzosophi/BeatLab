@@ -3,11 +3,13 @@ import { state, style, on, selectStyle } from '../state.js';
 import { STYLES } from '../data/styles/index.js';
 import { coverSVG, inks } from './covers.js';
 import { openSleeve } from './sleeve.js';
+import { skinInks } from './skin.js';
 
 const box = document.getElementById('styles');
 
 function paint() {
-  Object.entries(inks(style())).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
+  // A Aparência pode trocar o neon (--a e --b) por uma cor da pessoa.
+  Object.entries({ ...inks(style()), ...skinInks() }).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
   [...box.children].forEach((r, i) => r.setAttribute('aria-pressed', i === state.si));
 }
 
@@ -29,6 +31,7 @@ export function initCrate() {
     b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   on('style', () => { paint(); redraw(); });
+  on('skin', paint);
   on('pattern', redraw);
   on('edit', redraw);
 }

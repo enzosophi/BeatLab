@@ -88,6 +88,7 @@
             <button class="btn" id="reset">Restaurar padrão</button>
             <button class="btn" id="clear">Limpar</button>
             <button class="btn" id="expOpen" aria-haspopup="dialog" title="Baixar a música em WAV, ou salvar e abrir o projeto (.json)">Salvar / Exportar</button>
+            <button class="btn" id="skinOpen" aria-haspopup="dialog" title="Cor do neon, acabamento da carcaça e imagem de fundo">Aparência</button>
             <button class="btn" id="packOpen" aria-haspopup="dialog" title="Trazer um pacote de samples (.zip ou pasta): vira um kit e uma lista de sons">Importar sons</button>
           </div>
         </div>
@@ -269,6 +270,34 @@
   </div>
 </section>
 </main>
+
+<dialog id="skinDlg" aria-labelledby="skinTitle">
+  <div class="xwrap">
+    <div class="xhead"><h2 id="skinTitle">Aparência</h2><button class="btn" id="skinClose">Fechar</button></div>
+    <section class="xsec" aria-labelledby="skinNeonT">
+      <h3 id="skinNeonT">Cor do neon</h3>
+      <div class="xrow" role="group" aria-label="De onde vem a cor do neon"><button class="chip" data-neonmode="disco" aria-pressed="true">Seguir o disco</button><button class="chip" data-neonmode="minha" aria-pressed="false">Minha cor</button></div>
+      <div class="xrow skinsw" id="skinSw" role="group" aria-label="Cores prontas para o neon principal"></div>
+      <div class="xrow"><label class="skincol">Principal <input type="color" id="skinA"></label><label class="skincol">Secundária <input type="color" id="skinB"></label></div>
+      <p id="skinNote" role="status"></p>
+    </section>
+    <section class="xsec" aria-labelledby="skinFinT">
+      <h3 id="skinFinT">Acabamento</h3>
+      <div class="xrow" id="skinFin" role="group" aria-labelledby="skinFinT"></div>
+      <label class="xrow"><input type="checkbox" id="skinGloss"> Brilho de vidro nos botões e nas abas</label>
+    </section>
+    <section class="xsec" aria-labelledby="skinBgT">
+      <h3 id="skinBgT">Imagem de fundo</h3>
+      <p>Use uma imagem sua. Ela fica só neste navegador e não é enviada para lugar nenhum.</p>
+      <div class="xrow"><button class="btn" id="skinPick">Escolher imagem</button><button class="btn" id="skinDrop">Tirar imagem</button><input type="file" id="skinFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
+      <div class="xrow" role="group" aria-label="Onde a imagem aparece"><button class="chip" data-bgwhere="fora" aria-pressed="true">Atrás da mesa</button><button class="chip" data-bgwhere="dentro" aria-pressed="false">Dentro da mesa</button></div>
+      <label class="xrow skinsl">Escurecer <input type="range" id="skinDim" min="0" max="90"> <output id="skinDimO"></output></label>
+      <label class="xrow skinsl">Desfocar <input type="range" id="skinBlur" min="0" max="20"> <output id="skinBlurO"></output></label>
+      <p id="skinImgSay" role="status"></p>
+    </section>
+    <div class="xrow"><button class="btn" id="skinReset">Voltar ao padrão</button></div>
+  </div>
+</dialog>
 
 <dialog id="expDlg" aria-labelledby="expTitle">
   <div class="xwrap">

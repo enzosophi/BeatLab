@@ -1,0 +1,184 @@
+// Aparência da mesa: a pessoa escolhe a cor do neon (ou deixa seguir o disco), o acabamento da carcaça
+// (cromo, grafite, preto fosco, dourado, vidro neon), o brilho de vidro e uma imagem de fundo dela, atrás ou
+// dentro da mesa, com quanto escurecer e desfocar. Tudo fica só neste navegador (localStorage): a imagem não sai
+// do computador. O CSS está em css/aero.css (atributos data-finish, data-gloss e data-bg no <html>).
+import { emit } from '../state.js';
+
+const KEY = 'beatlab.skin', IMG = 'beatlab.skinImg';
+export const FINISHES = [
+  { id: 'cromo', n: 'Cromo' }, { id: 'grafite', n: 'Grafite' }, { id: 'fosco', n: 'Preto fosco' },
+  { id: 'ouro', n: 'Dourado' }, { id: 'neon', n: 'Vidro neon' },
+];
+export const SWATCHES = [
+  ['#3dff7a', 'Verde'], ['#2de2ff', 'Ciano'], ['#3d7bff', 'Azul'], ['#a46bff', 'Roxo'],
+  ['#ff3df2', 'Magenta'], ['#ff3b4d', 'Vermelho'], ['#ff8a1f', 'Laranja'], ['#ffe53b', 'Amarelo'],
+];
+const DEF = { neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
+const HEX = /^#[0-9a-f]{6}$/i;
+const clamp = (v, a, b, d) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d);
+
+// Só entram valores conhecidos: o que estiver estragado volta ao padrão.
+function clean(s) {
+  s = s && typeof s === 'object' ? s : {};
+  return {
+    neon: HEX.test(s.neon) ? s.neon.toLowerCase() : null,
+    neon2: HEX.test(s.neon2) ? s.neon2.toLowerCase() : null,
+    finish: FINISHES.some(f => f.id === s.finish) ? s.finish : DEF.finish,
+    gloss: s.gloss !== false,
+    bg: s.bg === 'dentro' ? 'dentro' : 'fora',
+    dim: clamp(s.dim, 0, 0.9, DEF.dim),
+    blur: Math.round(clamp(s.blur, 0, 20, DEF.blur)),
+  };
+}
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let skin = (() => { try { return clean(JSON.parse(read(KEY))); } catch { return clean(); } })();
+let img = read(IMG); // a imagem já reduzida (dataURL), sem desfoque
+export const skinNow = () => ({ ...skin, img: !!img });
+
+// ---- cor legível: os botões acesos têm texto escuro em cima do neon, então um neon escuro demais é clareado.
+const lum = hex => {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const mixWhite = (hex, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
+export function readable(hex) {
+  let t = 0, out = hex;
+  while (lum(out) < 0.2 && t < 1) out = mixWhite(hex, (t += 0.05));
+  return out;
+}
+// As tintas que a aparência troca (crate.js junta com as do disco).
+export function skinInks() {
+  const o = {};
+  if (skin.neon) o.a = readable(skin.neon);
+  if (skin.neon2) o.b = readable(skin.neon2);
+  return o;
+}
+
+// ---- imagem: reduzida para no máximo 1600 px de lado, em JPEG, para caber no navegador.
+const MAX = 1600;
+const loadEl = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+export async function setImage(file) {
+  if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return { ok: false, say: 'Escolha uma imagem PNG, JPEG, WebP ou GIF.' };
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { return { ok: false, say: 'Não deu para abrir essa imagem. Tente outra.' }; }
+  const k = Math.min(1, MAX / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k));
+  c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  img = c.toDataURL('image/jpeg', 0.85);
+  let saved = true;
+  try { localStorage.setItem(IMG, img); } catch { saved = false; }
+  await apply();
+  return { ok: true, saved, say: saved ? 'Imagem guardada neste navegador.' : 'A imagem é grande demais para guardar: vale até fechar a página.' };
+}
+export async function clearImage() {
+  img = null;
+  try { localStorage.removeItem(IMG); } catch { /* nada a apagar */ }
+  await apply();
+}
+
+// Desfoque feito uma vez, na própria imagem (funciona igual atrás e dentro da mesa).
+let blurred = { src: null, px: -1, url: null };
+async function shownImage() {
+  if (!img) return null;
+  if (!skin.blur) return img;
+  if (blurred.src === img && blurred.px === skin.blur) return blurred.url;
+  const el = await loadEl(img), c = document.createElement('canvas'), g = c.getContext('2d'), p = skin.blur * 2;
+  c.width = el.width;
+  c.height = el.height;
+  g.filter = `blur(${skin.blur}px)`;
+  g.drawImage(el, -p, -p, el.width + 2 * p, el.height + 2 * p); // um pouco maior: a borda não fica transparente
+  blurred = { src: img, px: skin.blur, url: c.toDataURL('image/jpeg', 0.85) };
+  return blurred.url;
+}
+
+// ---- aplica no <html> e avisa a caixa de discos para repintar as tintas.
+let applying = 0;
+async function apply() {
+  const html = document.documentElement, run = ++applying;
+  html.dataset.finish = skin.finish;
+  html.dataset.gloss = skin.gloss ? 'on' : 'off';
+  html.style.setProperty('--skin-dim', skin.dim);
+  const url = await shownImage().catch(() => img);
+  if (run !== applying) return; // outra mudança chegou enquanto desfocava
+  if (url) {
+    html.style.setProperty('--skin-img', `url("${url}")`);
+    html.dataset.bg = skin.bg;
+  } else {
+    html.style.removeProperty('--skin-img');
+    delete html.dataset.bg;
+  }
+  emit('skin');
+}
+
+export async function setSkin(patch) {
+  skin = clean({ ...skin, ...patch });
+  try { localStorage.setItem(KEY, JSON.stringify(skin)); } catch { /* sem guardar: vale até fechar a página */ }
+  await apply();
+}
+export async function resetSkin() {
+  await clearImage();
+  await setSkin({ ...DEF });
+}
+
+// ---- o painel
+const $ = id => document.getElementById(id);
+const pct = v => `${Math.round(v * 100)}%`;
+function sync() {
+  const s = skin, cs = getComputedStyle(document.documentElement);
+  const cur = k => (cs.getPropertyValue('--' + k).trim().match(/^#[0-9a-f]{6}$/i) || ['#ffffff'])[0];
+  document.querySelectorAll('[data-neonmode]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.neonmode === 'minha') === !!(s.neon || s.neon2)));
+  $('skinA').value = s.neon || cur('a');
+  $('skinB').value = s.neon2 || cur('b');
+  document.querySelectorAll('[data-swatch]').forEach(b => b.setAttribute('aria-pressed', b.dataset.swatch === s.neon));
+  document.querySelectorAll('[data-fin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fin === s.finish));
+  $('skinGloss').checked = s.gloss;
+  document.querySelectorAll('[data-bgwhere]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.bgwhere === s.bg); b.disabled = !img; });
+  $('skinDim').value = Math.round(s.dim * 100);
+  $('skinDimO').textContent = pct(s.dim);
+  $('skinBlur').value = s.blur;
+  $('skinBlurO').textContent = `${s.blur} px`;
+  ['skinDim', 'skinBlur', 'skinDrop'].forEach(id => ($(id).disabled = !img));
+  const fix = [s.neon, s.neon2].filter(Boolean).some(h => readable(h) !== h);
+  $('skinNote').textContent = fix ? 'Clareei um pouco a cor escolhida para o texto dos botões acesos continuar legível.' : '';
+}
+
+export function initSkin() {
+  apply();
+  const dlg = $('skinDlg');
+  $('skinSw').innerHTML = SWATCHES.map(([h, n]) => `<button class="swatch" data-swatch="${h}" style="--sw:${h}" aria-pressed="false" aria-label="${n}" title="${n}"></button>`).join('');
+  $('skinFin').innerHTML = FINISHES.map(f => `<button class="chip" data-fin="${f.id}" aria-pressed="false">${f.n}</button>`).join('');
+  $('skinOpen').addEventListener('click', () => { sync(); $('skinImgSay').textContent = ''; dlg.showModal(); });
+  $('skinClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', async e => {
+    if (e.target === dlg) return dlg.close(); // clique fora
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.neonmode === 'disco') await setSkin({ neon: null, neon2: null });
+    else if (t.dataset.neonmode === 'minha') await setSkin({ neon: $('skinA').value });
+    else if (t.dataset.swatch) await setSkin({ neon: t.dataset.swatch });
+    else if (t.dataset.fin) await setSkin({ finish: t.dataset.fin });
+    else if (t.dataset.bgwhere) await setSkin({ bg: t.dataset.bgwhere });
+    else if (t.id === 'skinPick') return $('skinFile').click();
+    else if (t.id === 'skinDrop') { await clearImage(); $('skinImgSay').textContent = 'Imagem tirada.'; }
+    else if (t.id === 'skinReset') { await resetSkin(); $('skinImgSay').textContent = 'Aparência de volta ao padrão.'; }
+    else return;
+    sync();
+  });
+  $('skinA').addEventListener('input', async e => { await setSkin({ neon: e.target.value }); sync(); });
+  $('skinB').addEventListener('input', async e => { await setSkin({ neon2: e.target.value }); sync(); });
+  $('skinGloss').addEventListener('change', async e => { await setSkin({ gloss: e.target.checked }); sync(); });
+  $('skinDim').addEventListener('input', async e => { await setSkin({ dim: e.target.value / 100 }); sync(); });
+  $('skinBlur').addEventListener('change', async e => { await setSkin({ blur: +e.target.value }); sync(); });
+  $('skinBlur').addEventListener('input', e => ($('skinBlurO').textContent = `${e.target.value} px`));
+  $('skinFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    $('skinImgSay').textContent = 'Carregando a imagem…';
+    const r = await setImage(f);
+    $('skinImgSay').textContent = r.say;
+    sync();
+  });
+}

@@ -28,6 +28,7 @@ import { initCafe } from './cafe/index.js';
 import { initKit } from './ui/kit.js';
 import { loadMine } from './audio/mine.js';
 import { initScreens } from './ui/screens.js';
+import { initSkin } from './ui/skin.js';
 
 initControls();
 initBanks();
@@ -56,6 +57,7 @@ initAdsr();
 const warm = () => { initAudio(); ['pointerdown', 'keydown'].forEach(t => removeEventListener(t, warm, true)); };
 ['pointerdown', 'keydown'].forEach(t => addEventListener(t, warm, true));
 initCrate();
+initSkin(); // Aparência: cor do neon, acabamento e imagem de fundo (depois da caixa de discos, que pinta as tintas)
 initSleeve();
 initKit();
 selectStyle(0);
