@@ -235,6 +235,7 @@ function step1() {
     const v = played(k, cur);
     if (isOn(k, v)) trigger(k, t, v, noteLen(k, cur, sd), undefined, cur);
   });
+  if (cur % 4 === 0) duckFrom('lfo', nextT); // sidechain "No tempo (LFO)": um pulso em cada tempo (passos 1, 5, 9, 13...)
   queue.push({ step: cur, t });
   queue.sort((a, b) => a.t - b.t);
   nextT += sd;

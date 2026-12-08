@@ -170,7 +170,8 @@ export const compReduction = k => (A.ch?.[k]?.comp && compOf(k).on ? A.ch[k].com
 
 // Sidechain: o sequenciador avisa cada batida (instrumento, hora, força). Os canais que usam aquele instrumento
 // como gatilho abaixam na hora exata da batida e voltam devagar. Como as batidas chegam em ordem de tempo, cada
-// uma só acrescenta eventos depois das anteriores.
+// uma só acrescenta eventos depois das anteriores. src = 'lfo' é o modo "No tempo": o sequenciador manda um pulso
+// em cada tempo (a cada 4 passos), sem depender de instrumento nenhum.
 export function duckFrom(src, t, v = 1) {
   if (!A.ch) return;
   const so = song();

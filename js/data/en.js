@@ -240,7 +240,7 @@ export const EXACT = {
   'carregando…': 'loading…', 'não carregou: toca o sintetizado': 'did not load: plays the synthesized sound',
   'Voltar aos canais (Esc)': 'Back to the channels (Esc)',
   'EQ': 'EQ', 'Compressor': 'Compressor', 'Sidechain': 'Sidechain', 'Saturação': 'Saturation', 'Bitcrusher': 'Bitcrusher', 'Delay': 'Delay',
-  'Convolução': 'Convolution', 'Gatilho': 'Trigger', 'Filtros': 'Filters', 'Espaços': 'Spaces',
+  'Convolução': 'Convolution', 'Gatilho': 'Trigger', 'No tempo (LFO)': 'On the beat (LFO)', 'Sidechain LFO': 'Sidechain LFO', 'Sem gatilho: abaixa em cada tempo da música (passos 1, 5, 9 e 13), seguindo o BPM': 'No trigger: ducks on every beat of the song (steps 1, 5, 9 and 13), following the BPM', 'Filtros': 'Filters', 'Espaços': 'Spaces',
   'Passa-altas: tira o grave abaixo desta frequência (limpa embolação). Duplo clique desliga.': 'High-pass: removes the lows below this frequency (cleans up mud). Double-click turns it off.',
   'Passa-baixas: tira o agudo acima desta frequência (abafa, joga para trás). Duplo clique desliga.': 'Low-pass: removes the highs above this frequency (muffles, pushes it back). Double-click turns it off.',
   'desl.': 'off', 'desligado': 'off', 'ligado': 'on',

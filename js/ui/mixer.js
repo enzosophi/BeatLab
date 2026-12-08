@@ -170,7 +170,7 @@ function tagsOf(k) {
   if (!m && !rowOf(k)?.syn && toneOf(k).on) t.push('Som');
   if (!m && hasEq(k)) t.push('EQ');
   if (!m && compOf(k).on) t.push('Comp');
-  if (!m && scOf(k).on) t.push('Sidechain');
+  if (!m && scOf(k).on) t.push(scOf(k).src === 'lfo' ? 'Sidechain LFO' : 'Sidechain');
   if (s.on) t.push(SAT_NAME[s.mode]);
   if (CAN_CRUSH && crushOf(k).on) t.push('Bitcrusher');
   if (!m && dlyOf(k).on) t.push('Delay ' + NOTE_NAME[dlyOf(k).note]);
@@ -230,14 +230,14 @@ function cardsHTML(k) {
   if (k === 'master') return satC + crushC;
   const synC = rowOf(k)?.syn ? synCard(k) : toneCard(k);
   const c = compOf(k), s = scOf(k), d = dlyOf(k), cv = convOf(k), srcs = song().mesa.filter(x => x !== k && x !== 'sidechain');
-  if (!srcs.includes(s.src)) srcs.unshift(s.src);
+  if (s.src !== 'lfo' && !srcs.includes(s.src)) srcs.unshift(s.src);
   const kinds = (label, list) => `<span class="smlab">${label}</span>${list.map(x => `<button class="chip smode" data-convkind="${x}" data-k="${k}" aria-pressed="${x === cv.kind}" title="${esc(CONV_TIP[x])}">${CONV_NAME[x]}</button>`).join('')}`;
   return synC + card('eq', k, 'EQ', hasEq(k), '', `<div class="fxk">${eqKnob(k, 'hp')}${eqKnob(k, 'lp')}</div>`,
     `<svg class="eqc fxart" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"><path d="${curvePath(k)}"/></svg>`)
     + card('cp', k, 'Compressor', c.on, 'Compressor: deixa o volume mais parelho, abaixando o que passa do threshold',
       `<div class="grrow"><span class="gr" title="Quanto o compressor está abaixando agora (enquanto toca)"><i data-gr="${k}"></i></span><output data-gro="${k}">${c.on ? '0 dB' : ''}</output></div>` + knobsOf('cp', k, c.on), ART.cp)
     + card('sc', k, 'Sidechain', s.on, 'Sidechain: este canal abaixa a cada batida do gatilho (o “bombear” do house e do trap)',
-      `<label class="dsrc">Gatilho <select data-scsrc="${k}" aria-label="Gatilho do sidechain de ${nameOf(k)}">${srcs.map(x => `<option value="${x}"${x === s.src ? ' selected' : ''}>${nameOf(x)}</option>`).join('')}</select></label>` + knobsOf('sc', k, s.on), ART.sc)
+      `<label class="dsrc">Gatilho <select data-scsrc="${k}" aria-label="Gatilho do sidechain de ${nameOf(k)}">${srcs.map(x => `<option value="${x}"${x === s.src ? ' selected' : ''}>${nameOf(x)}</option>`).join('')}<option value="lfo"${s.src === 'lfo' ? ' selected' : ''} title="Sem gatilho: abaixa em cada tempo da música (passos 1, 5, 9 e 13), seguindo o BPM">No tempo (LFO)</option></select></label>` + knobsOf('sc', k, s.on), ART.sc)
     + satC + crushC
     + card('dly', k, 'Delay', d.on, 'Delay: ecos no tempo da música (seguem o BPM)',
       chips(`Tempo do delay de ${who}`, DLY_NOTES.map(n => `<button class="chip smode" data-dlynote="${n}" data-k="${k}" aria-pressed="${n === d.note}" title="${esc(NOTE_TIP[n])}">${NOTE_NAME[n]}</button>`).join('')
@@ -610,7 +610,7 @@ export function initMixer() {
       if (kind === 'sat' || kind === 'crush') { showSat(k); return hearSoon(k); }
       if (kind === 'dly' || kind === 'conv') { showSpace(k); return hearSoon(k); }
       showDyn(k);
-      return hearSoon(kind === 'sc' ? scOf(k).src : k);
+      return hearSoon(kind === 'sc' && scOf(k).src !== 'lfo' ? scOf(k).src : k);
     }
     const k = b.dataset.mute;
     if (k) { setMute(k, !isMuted(k)); render(); }

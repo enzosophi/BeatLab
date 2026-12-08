@@ -262,7 +262,8 @@ export function setEq(k, patch) {
 }
 // ---- dinâmica de cada canal. Compressor: abaixa o que passa do threshold (dB) na proporção ratio, com ataque e
 // soltura (s) e ganho de compensação (dB). Sidechain: o canal abaixa a cada batida do gatilho (src, outro
-// instrumento da mesa; o bumbo por padrão) e volta em rel segundos; depth = quanto abaixa (0 a 1).
+// instrumento da mesa; o bumbo por padrão, ou 'lfo' para pulsar em cada tempo sem gatilho) e volta em rel
+// segundos; depth = quanto abaixa (0 a 1).
 // Desligar guarda os ajustes (on: false), para religar como estava.
 export const COMP_LIM = { th: [-60, 0], ratio: [1, 20], att: [0.001, 0.2], rel: [0.02, 1], gain: [0, 18] };
 export const SC_LIM = { depth: [0, 1], rel: [0.03, 0.8] };
