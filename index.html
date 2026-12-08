@@ -25,6 +25,11 @@
   <script>if (location.hash !== '#estudio') document.getElementById('cafe').hidden = false;</script>
   <canvas id="cafeView" aria-hidden="true"></canvas>
   <p id="cafeMsg" role="status"></p>
+  <div class="cafe-ask" id="cafeAsk" role="dialog" aria-labelledby="cafeAskT" aria-describedby="cafeAskP" hidden>
+    <b id="cafeAskT">Este aparelho está sem aceleração de vídeo</b>
+    <p id="cafeAskP">O café 3D pode demorar uns 20 segundos para abrir e travar de vez em quando. O estúdio, onde você faz a batida, funciona normalmente.</p>
+    <div><button class="btn go-in" id="cafeSkip">Entrar no estúdio</button><button class="btn" id="cafeAnyway">Ver o café mesmo assim</button></div>
+  </div>
   <header class="cafe-top">
     <p class="word">Beat Lab</p>
     <div class="cafe-corner">

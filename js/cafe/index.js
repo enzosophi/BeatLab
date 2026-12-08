@@ -37,9 +37,45 @@ function showCard(c) {
   $('cafeCard').hidden = false;
 }
 
+// A placa de vídeo, antes de baixar o 3D: 'ok'; 'lenta' quando o navegador desenha no processador (sem placa
+// ou com ela bloqueada), em que o café leva uns 20 s para abrir e trava; ou 'nenhuma', sem WebGL.
+// ?semplaca no endereço finge um computador sem placa (para testar o aviso).
+function gpu() {
+  if (new URLSearchParams(location.search).has('semplaca')) return 'lenta';
+  const ctx = o => { const c = document.createElement('canvas'); return c.getContext('webgl2', o) || c.getContext('webgl', o); };
+  const free = gl => gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  let gl = ctx({ failIfMajorPerformanceCaveat: true }); // só nasce com aceleração de verdade
+  if (!gl) { gl = ctx(); free(gl); return gl ? 'lenta' : 'nenhuma'; }
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  free(gl);
+  return /swiftshader|llvmpipe|basic render|software/i.test(name) ? 'lenta' : 'ok';
+}
+const CHOICE = 'beatlab.cafe3d'; // 'sim': a pessoa já quis ver o café mesmo sem placa
+const remembered = () => { try { return localStorage.getItem(CHOICE) === 'sim'; } catch { return false; } };
+
+// Pergunta se abre o café ou vai direto ao estúdio. Entrar pelo botão de baixo também conta como "estúdio".
+let answer = null;
+function ask() {
+  const card = $('cafeAsk');
+  card.hidden = false;
+  $('cafeSkip').focus({ preventScroll: true });
+  return new Promise(ok => {
+    answer = v => { answer = null; card.hidden = true; ok(v); };
+  });
+}
+
 async function load() {
+  const g = gpu();
+  if (g === 'nenhuma') {
+    msg.textContent = 'O café 3D não abre neste navegador. O estúdio funciona normalmente: clique em Entrar.';
+    return;
+  }
+  if (g === 'lenta' && !remembered()) {
+    if (!(await ask())) return void enter();
+    try { localStorage.setItem(CHOICE, 'sim'); } catch { /* pergunta de novo na próxima vez */ }
+  }
   try {
-    msg.textContent = 'Abrindo o café…';
+    msg.textContent = g === 'lenta' ? 'Abrindo o café… sem placa de vídeo, pode levar uns 20 segundos.' : 'Abrindo o café…';
     await loadThree();
     const { createScene } = await import('./scene.js');
     view = createScene($('cafeView'), {
@@ -87,6 +123,7 @@ export async function openCafe() {
 async function enter() {
   if (!opened || box.classList.contains('leaving')) return;
   opened = false;
+  answer?.(false); // o aviso da placa estava aberto: a escolha foi o estúdio
   box.classList.add('leaving');
   // A câmera desce sobre a jog, que acelera; um scratch marca a troca, e o disco cresce até virar o estúdio.
   if (view && box.classList.contains('lit')) { view.spinUp(); audition('scratch'); await view.dive(); }
@@ -137,6 +174,8 @@ export function initCafe() {
   $('aboutClose').addEventListener('click', () => about.close());
   about.addEventListener('click', e => { if (e.target === about || e.target.closest('[data-credits]')) about.close(); });
   $('cafeEnter').addEventListener('click', enter);
+  $('cafeSkip').addEventListener('click', () => answer?.(false));
+  $('cafeAnyway').addEventListener('click', () => answer?.(true));
   $('toCafe').addEventListener('click', () => { history.replaceState(null, '', location.pathname); openCafe(); });
   on('style', () => label());
   on('play', playing => ($('cafePlay').textContent = playing ? 'Parar' : 'Play'));

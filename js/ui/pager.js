@@ -9,20 +9,27 @@ const smooth = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'a
 
 // Onde começa a área dos passos (a coluna com os nomes fica presa à esquerda).
 const headRight = () => deck.querySelector('.steps')?.getBoundingClientRect().right ?? deck.getBoundingClientRect().left;
-const leds = () => [...deck.querySelectorAll('.led')];
-
+// Quais passos estão à vista: mede só as duas primeiras luzinhas e faz a conta (medir as 512 a cada rolagem
+// travava computadores fracos enquanto a música tocava).
 function update() {
   const max = deck.scrollWidth - deck.clientWidth;
   bar.hidden = max < 4;
   if (bar.hidden) return;
   range.max = max;
   range.value = deck.scrollLeft;
-  const left = headRight(), right = deck.getBoundingClientRect().right - 12, all = leds();
-  const seen = all.filter(l => { const r = l.getBoundingClientRect(); return r.right > left + 4 && r.left < right - 4; });
-  const a = +seen[0]?.dataset.s + 1 || 1, b = +seen.at(-1)?.dataset.s + 1 || steps();
-  say.textContent = `Passos ${a}–${b} de ${steps()}`;
+  const all = deck.querySelectorAll('.led'), n = all.length || steps();
+  let a = 1, b = n;
+  if (all.length) {
+    const left = headRight(), right = deck.getBoundingClientRect().right - 12, r0 = all[0].getBoundingClientRect();
+    const pitch = all.length > 1 ? all[1].getBoundingClientRect().left - r0.left : r0.width || 1;
+    a = Math.max(0, Math.floor((left + 4 - r0.right) / pitch) + 1) + 1;
+    b = Math.min(n - 1, Math.ceil((right - 4 - r0.left) / pitch) - 1) + 1;
+  }
+  say.textContent = `Passos ${a}–${Math.max(a, b)} de ${steps()}`;
   range.setAttribute('aria-valuetext', say.textContent);
 }
+let queued = 0;
+const later = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; update(); }); };
 
 // Uma "página" é a largura da área dos passos.
 const page = () => deck.getBoundingClientRect().right - headRight() - 24;
@@ -42,7 +49,7 @@ export function initPager() {
   range.addEventListener('input', () => { deck.scrollLeft = +range.value; });
   $('pageL').addEventListener('click', () => go(deck.scrollLeft - page()));
   $('pageN').addEventListener('click', () => go(deck.scrollLeft + page()));
-  deck.addEventListener('scroll', update, { passive: true });
+  deck.addEventListener('scroll', later, { passive: true });
   new ResizeObserver(update).observe(deck);
   ['pattern', 'style'].forEach(e => on(e, () => requestAnimationFrame(update)));
   on('step', chase);

@@ -38,6 +38,17 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 .cafe-shot .cafe-follow[aria-pressed=false] b{color:#efe8da80}
 #cafeMsg{position:absolute;left:0;right:0;top:40%;margin:0 auto;padding:0 20px;max-width:46ch;text-align:center;font-size:18px}
 #cafeMsg:empty{display:none}
+/* Aviso de computador sem placa de vídeo: entrar direto no estúdio ou ver o café mesmo assim. */
+.cafe-ask{position:absolute;left:50%;top:44%;z-index:3;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));display:grid;gap:10px;padding:20px 22px;
+  border:1px solid #efe8da40;border-radius:8px;background:#17181aeb;backdrop-filter:blur(8px);color:#efe8da;font:500 14.5px/1.5 "Schibsted Grotesk",system-ui,sans-serif;box-shadow:0 20px 60px #0005}
+.cafe-ask[hidden]{display:none}
+.cafe-ask b{font:800 21px/1.15 var(--display);font-stretch:115%;color:#f6f0e2}
+.cafe-ask p{margin:0}
+.cafe-ask div{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cafe-ask .btn{border-color:#ffffff73;color:#fff}
+.cafe-ask .btn:hover{background:#ffffff26}
+.cafe-ask .go-in{background:var(--a);border-color:var(--a);color:var(--ink);font-weight:700}
+.cafe-ask .go-in:hover{background:color-mix(in oklab,var(--a),#fff 25%)}
 .head .btn{flex:none}
 @media(max-width:860px){.cafe-ui{justify-content:center}.cafe-act{margin-left:0}.cafe-shot{justify-content:center;gap:2px 14px}.cafe-ui .go-in{padding-inline:24px}}
 @media(max-width:600px){.cafe-top{flex-direction:column;align-items:center}.cafe-shot .cafe-follow{display:none}}

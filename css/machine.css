@@ -257,15 +257,17 @@
 .st.auto{background:radial-gradient(circle,var(--gc) 0 8px,transparent 8.8px) var(--cell);color:var(--paper)}
 .st.mel.auto{background:color-mix(in oklab,var(--gc) 38%,var(--cell))}
 .st.cut{background:linear-gradient(var(--soft),var(--soft)) 50% 50%/12px 3px no-repeat var(--deck);box-shadow:inset 0 0 0 1px var(--edge)}
-.st.now{filter:brightness(1.45)}
-.st.on.now{filter:brightness(1.12);transform:translateY(1px)}
+/* O passo que toca clareia com uma sombra por dentro, e não com filter/transform: esses criam uma camada nova a cada
+   passo e, com 512 passos num computador fraco, o navegador engasgava e o som atrasava. */
+.st.now{box-shadow:inset 0 0 0 99px #ffffff2e,inset 0 -3px 0 color-mix(in oklab,var(--gc) 70%,#fff)}
+.st.on.now{box-shadow:inset 0 0 0 99px #ffffff24}
 .st.on.now:not(.soft){background:color-mix(in oklab,var(--gc),#fff 45%)}
 /* as duas tintas se alternam a cada tempo */
 .g1{--gc:var(--a)}.g2{--gc:var(--b)}
 
 @media(pointer:coarse){.seq{--cell-w:36px}.mini{min-height:24px}}
 @media(max-width:600px){.seq{--head:168px}.lab .ico{width:17px;height:17px}.autosel{width:62px}.knobs{grid-template-columns:minmax(0,1fr);flex-basis:100%}.now-rec{display:contents}.now-rec h2{flex:1;margin:0}.btns{flex-basis:100%;gap:6px}.btns .btn{padding:0 8px;font-size:14px}.panel{gap:12px}}
-@media(prefers-reduced-motion:reduce){.st.on.now{transform:none}.machine,.deck{transition:none}}
+@media(prefers-reduced-motion:reduce){.machine,.deck{transition:none}}
 
 /* barra para passar a mesa para o lado (muitos passos) */
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--deck)}
