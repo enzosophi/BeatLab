@@ -31,8 +31,10 @@ export const SYN_PRESETS = [
     p: { w1: 'triangle', o1: 0, w2: 'sawtooth', o2: 1, semi2: 0, mix2: 0.3, uni: 5, det: 18, wide: 1, glide: 0, cut: 2200, res: 1, a: 0.35, d: 0.8, s: 0.8, r: 0.9, fenv: 0.1 } },
   { id: 'fifth', n: 'Quinta', d: 'O segundo oscilador sete semitons acima: cada nota vira um "power chord" de synth.',
     p: { w1: 'sawtooth', o1: 0, w2: 'sawtooth', o2: 0, semi2: 7, mix2: 0.7, uni: 3, det: 12, wide: 0.6, glide: 0, cut: 4000, res: 2, a: 0.005, d: 0.3, s: 0.7, r: 0.15, fenv: 0.2 } },
+  { id: 'organ', n: 'Baixo de órgão', d: 'Senoide cheia com uma quadrada por cima e um estalo no ataque: o baixo de órgão do house dos anos 90.',
+    p: { w1: 'sine', o1: 0, w2: 'square', o2: 0, semi2: 0, mix2: 0.32, uni: 1, det: 0, wide: 0, glide: 0, cut: 1100, res: 3, a: 0.002, d: 0.22, s: 0.4, r: 0.08, fenv: 0.5 } },
   { id: 'pluck', n: 'Pluck', d: 'Ataque instantâneo que some logo (sustentação zero) e filtro que fecha junto: som de corda beliscada.',
     p: { w1: 'sawtooth', o1: 0, w2: 'triangle', o2: 1, semi2: 0, mix2: 0.4, uni: 2, det: 8, wide: 0.5, glide: 0, cut: 700, res: 3, a: 0.002, d: 0.25, s: 0, r: 0.18, fenv: 0.55 } },
 ];
-export const SYN_DEFAULT = { syn1: 'lead', syn2: 'gbass' };
+export const SYN_DEFAULT = { syn1: 'lead', syn2: 'gbass', housebass: 'organ' };
 export const presetOf = id => SYN_PRESETS.find(p => p.id === id);

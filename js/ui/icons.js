@@ -65,7 +65,7 @@ const BY = {
   cow: 'cow', shaker: 'shaker', conga: 'conga', clave: 'clave', pand: 'pand', agogo: 'agogo', cuica: 'cuica',
   bass: 'speaker', upright: 'upright', keys: 'piano', organ: 'organ', pad: 'strings', synthpad: 'pad', darkpad: 'darkpad',
   guitar: 'guitar', eguitar: 'eguitar', sologtr: 'solo', vibes: 'vibes', flute: 'flute', lead: 'square', supersaw: 'saw',
-  synthbass: 'sawbass', rollbass: 'roll', rbass: 'rev', hypnolead: 'spiral',
+  synthbass: 'sawbass', housebass: 'organ', rollbass: 'roll', rbass: 'rev', hypnolead: 'spiral',
   scratch: 'scratch', vox: 'mic', crackle: 'crackle', riser: 'riser', snareroll: 'sroll', whitenoise: 'noise', sidechain: 'duck',
   laugh: 'laugh', boing: 'spring', boingeco: 'springeco', superjump: 'jump', bellshot: 'bell',
 };
@@ -76,7 +76,7 @@ export function iconName(k) {
   const r = rowOf(k);
   if (!r) return 'wave';
   if (r.pack) return CAT[r.cat] || 'wave';
-  if (r.syn) return 'knob';
+  if (r.syn) return BY[k] || 'knob';
   if (r.smp) return 'wave';
   return BY[k] || 'wave';
 }

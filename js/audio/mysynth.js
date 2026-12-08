@@ -1,11 +1,11 @@
-// Som do "Meu synth 1 e 2" (os ajustes ficam em state.syn; os presets em data/synths.js). Uma nota por vez: a nova
+// Som do "Meu synth 1 e 2" e do House bass (os ajustes ficam em state.syn; os presets em data/synths.js). Uma nota por vez: a nova
 // corta a anterior e, com glide, começa na altura da anterior e escorrega até a dela.
 import { A } from './context.js';
 import { synOf, stepDur, on } from '../state.js';
-import { midiOf } from '../data/rows.js';
+import { midiOf, ROWS } from '../data/rows.js';
 import { osc, filter, gain, hz, mono, adsr } from './synth.js';
 
-export const SYN_KEYS = ['syn1', 'syn2'];
+export const SYN_KEYS = ROWS.filter(r => r.syn).map(r => r.k);
 const one = Object.fromEntries(SYN_KEYS.map(k => [k, mono(0.012)]));
 const last = {}; // k -> frequência da última nota (de onde o glide parte)
 const PEAK = 0.15, FENV_OCT = 5; // FENV_OCT: o envelope no máximo abre o filtro 5 oitavas acima do corte

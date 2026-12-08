@@ -8,7 +8,7 @@ export const EN = {
   kick: 'Kick', snare: 'Snare', clap: 'Clap', rim: 'Rimshot', ch: 'Closed hi-hat', oh: 'Open hi-hat',
   ride: 'Ride', crash: 'Crash', tom: 'Tom',
   cow: 'Cowbell', shaker: 'Shaker', conga: 'Conga', clave: 'Clave', pand: 'Tambourine', agogo: 'Agogo bell', cuica: 'Cuica',
-  bass: '808 bass', upright: 'Upright bass', synthbass: 'Synth bass', rollbass: 'Rolling bass', rbass: 'Reverse bass',
+  bass: '808 bass', upright: 'Upright bass', synthbass: 'Synth bass', housebass: 'House bass', rollbass: 'Rolling bass', rbass: 'Reverse bass',
   keys: 'Electric piano', organ: 'Organ', pad: 'Strings', synthpad: 'Synth pad', darkpad: 'Dark pad',
   guitar: 'Acoustic guitar', eguitar: 'Electric guitar', sologtr: 'Lead guitar', vibes: 'Vibraphone', flute: 'Flute',
   lead: 'Synth lead', supersaw: 'Supersaw', hypnolead: 'Hypnotic lead',

@@ -4,7 +4,7 @@
 // (como WAV de 16 bits dentro do arquivo: um sample de 60 s estéreo deixa o projeto com ~14 MB).
 // Não vão: o loop gravado e o que estava tocando no microfone.
 import { state, selectStyle, selectBank, emit, ensureTrack, fitSteps, MAX_STEPS } from './state.js';
-import { rowOf } from './data/rows.js';
+import { rowOf, ROWS } from './data/rows.js';
 import { STYLES } from './data/styles/index.js';
 import { SMP_KEYS, sampleOf, setBuffer, clearSample } from './audio/sampler.js';
 import { encodeWav, decodeWav } from './audio/wav.js';
@@ -92,7 +92,7 @@ export async function openProject(text) {
   emit('fxp', 'load');
   ['filter', 'rep', 'pads'].forEach(k => emit('dj', k));
   SMP_KEYS.forEach(k => emit('smp', k));
-  ['syn1', 'syn2'].forEach(k => emit('syn', k));
+  ROWS.filter(r => r.syn).forEach(r => emit('syn', r.k));
   ['pattern', 'part', 'arr', 'panel'].forEach(e => emit(e));
   const n = Object.keys(bufs).length;
   const miss = lost ? ` ${lost === 1 ? '1 instrumento de pacote ficou de fora' : `${lost} instrumentos de pacote ficaram de fora`}: o pacote não está neste navegador.` : '';

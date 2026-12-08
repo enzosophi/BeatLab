@@ -442,6 +442,14 @@ export const EXACT = {
   ', um projeto de': ', a project by', 'código no GitHub': 'code on GitHub', 'Créditos': 'Credits', 'Beat Lab · por': 'Beat Lab · by',
   'GitHub de enzosophi': 'enzosophi’s GitHub', 'Nomes': 'Language', 'Idioma dos nomes dos instrumentos': 'Language of the studio',
   'Nomes dos instrumentos em português ou em inglês': 'Studio in Portuguese or English',
+  // ---- House bass e o cartão Som do Mixer
+  'Baixo de órgão': 'Organ bass', 'Senoide cheia com uma quadrada por cima e um estalo no ataque: o baixo de órgão do house dos anos 90.': 'A full sine with a square on top and a click on the attack: the organ bass of 90s house.',
+  'Som': 'Sound',
+  'Filtro passa-baixas: acima desta frequência o som é abafado. Mais baixo = mais escuro e redondo.': 'Low-pass filter: above this frequency the sound is muffled. Lower = darker and rounder.',
+  'Reforça o som bem no corte do filtro. Alto = o “uiu” do acid.': 'Boosts the sound right at the filter cutoff. High = the acid “squelch”.',
+  'Quanto tempo a nota leva para cair do pico até o Sustain. Curto = estalado.': 'How long the note takes to fall from the peak to the Sustain. Short = snappy.',
+  'O volume que fica enquanto a nota dura. 0 = a nota some sozinha (pluck).': 'The level held while the note lasts. 0 = the note fades on its own (pluck).',
+  'Quanto tempo o som leva para sumir depois que a nota acaba.': 'How long the sound takes to fade after the note ends.',
   // ---- trecho marcado (Duplicar, Repetir até o fim)
   'Trecho marcado': 'Selected range', 'do passo': 'from step', 'ao': 'to', 'Primeiro passo do trecho': 'First step of the range', 'Último passo do trecho': 'Last step of the range',
   'Duplicar →': 'Duplicate →', 'Cola uma cópia logo depois do trecho e marca a cópia (aumenta os passos da parte, se precisar)': 'Pastes a copy right after the range and selects the copy (adds steps to the part if needed)',
@@ -541,7 +549,10 @@ export const RULES = [
   ['Tipo de saturação de {1}', '{1} saturation type'], ['Ajustes rápidos do bitcrusher de {1}', '{1} bitcrusher quick settings'],
   ['Tempo do delay de {1}', '{1} delay time'], ['Tipo de convolução de {1}', '{1} convolution type'],
   ['{1}: ligar ou desligar', '{1}: on or off'],
-  ['Threshold do compressor de {1}', '{1} compressor threshold'], ['Ratio do compressor de {1}', '{1} compressor ratio'],
+  ['Threshold do compressor de {1}', '{1} compressor threshold'],
+  ['Low-pass do som de {1}', '{1} low-pass'], ['Ressonância do som de {1}', '{1} resonance'], ['Decay do som de {1}', '{1} decay'],
+  ['Sustain do som de {1}', '{1} sustain'], ['Release do som de {1}', '{1} release'], ['Formato de onda de {1}', '{1} waveform'],
+  ['Formato de onda: {1}', 'Waveform: {1}'], ['Feito à mão, a partir de {1}', 'Handmade, from {1}'], ['Ratio do compressor de {1}', '{1} compressor ratio'],
   ['Ataque do compressor de {1}', '{1} compressor attack'], ['Soltura do compressor de {1}', '{1} compressor release'],
   ['Ganho do compressor de {1}', '{1} compressor gain'], ['Quanto abaixa do sidechain de {1}', '{1} sidechain depth'],
   ['Volta do sidechain de {1}', '{1} sidechain release'], ['Drive da saturação de {1}', '{1} saturation drive'],
@@ -602,5 +613,5 @@ export const RULES = [
 
 // Iguais nas duas línguas (não contam como "sem tradução" nos testes).
 export const SAME = ['Beat Lab', 'LinkedIn', 'enzosophi', 'in', 'Play', 'Repeat', 'Reverb', 'Slowed', 'Slowed + Reverb', 'Speed up', 'Nightcore',
-  'Swing', 'Tap', 'Tape stop', 'Tempo', 'Natural', 'Dry/Wet', 'Feedback', 'normal', 'Boom bap', 'Drift phonk', 'Hardstyle', 'House', 'Jazz hip-hop', 'Jumpstyle',
+  'Swing', 'Tap', 'Tape stop', 'Tempo', 'Natural', 'Dry/Wet', 'Feedback', 'Low-pass', 'Decay', 'Sustain', 'Release', 'House bass', 'normal', 'Boom bap', 'Drift phonk', 'Hardstyle', 'House', 'Jazz hip-hop', 'Jumpstyle',
   'Rawstyle', 'Reggaeton', 'Trap', 'Darksynth', 'Drill', 'Lo-fi', 'Casio RZ-1', 'House 909', 'Jump 2000', 'Synthwave 80', 'TR-808', 'LM-2', 'Jump', 'Synthwave'];

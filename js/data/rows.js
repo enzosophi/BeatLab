@@ -48,6 +48,8 @@ export const ROWS = [
   { k: 'rollbass', n: 'Baixo rolante', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12 },
   { k: 'hypnolead', n: 'Lead hipnótico', g: 'mel', low: 300, mel: 'nota', base: 36 },
   { k: 'rbass', n: 'Baixo reverso', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12 },
+  // syn: o som é um Meu synth com o preset Baixo de órgão (dá para mexer no painel de knob e no Mixer)
+  { k: 'housebass', n: 'House bass', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12, hold: true, syn: true },
 
   { k: 'scratch', n: 'Scratch', g: 'fx', low: 900, hz: 180 },
   { k: 'vox', n: 'Voz', g: 'fx', low: 700, hz: 196 },
@@ -66,6 +68,7 @@ export const ROWS = [
   { k: 'bellshot', n: 'Sino hardtekk', g: 'fx', low: 600, mine: 'sino-hardtekk.wav' },
 
   // Meu synth: a pessoa monta o som (ondas, unison, glide, filtro) no painel do botão de knob (audio/mysynth.js).
+// O House bass, acima, usa o mesmo motor.
   { k: 'syn1', n: 'Meu synth 1', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true, syn: true },
   { k: 'syn2', n: 'Meu synth 2', g: 'mel', low: 160, mel: 'nota', base: 24, hold: true, syn: true },
 

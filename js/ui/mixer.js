@@ -4,9 +4,12 @@
 //   o canal aberto (clique no nome ou em "Efeitos"): ocupa a caixa inteira, com a capa do instrumento, o kit, o
 //   volume e o pan, o EQ com a curva desenhada e um cartão por efeito (compressor, sidechain, saturação, bitcrusher,
 //   delay e convolução), cada um com o seu interruptor e botões giratórios. O X (ou Esc) volta para a lista.
+//   Nos instrumentos de synth (House bass, Meu synth 1 e 2) vem antes o cartão Som: a onda, o Low-pass com a
+//   ressonância e o Decay, o Sustain e o Release (os mesmos ajustes do painel de knob na mesa).
 // Trocar o kit de um instrumento só deixa misturar kits (o bumbo do Jump 2000 com as palmas do Hardstyle, por exemplo).
 import { iconOf, iconSVG } from './icons.js';
-import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS } from '../state.js';
+import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS, synOf, setSyn } from '../state.js';
+import { WAVES, SYN_LIMITS, presetOf } from '../data/synths.js';
 import { rowOf } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
 import { nameOf } from '../data/names.js';
@@ -100,6 +103,13 @@ const DYN = {
   conv: {
     mix: { n: 'Mix', lim: CONV_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Nos filtros, quanto do som sai pelo aparelho (100% = só ele). Nos espaços, quanto do ambiente soma ao som.' },
   },
+  syn: {
+    cut: { n: 'Low-pass', lim: SYN_LIMITS.cut, log: true, fmt: v => hzText(v), tip: 'Filtro passa-baixas: acima desta frequência o som é abafado. Mais baixo = mais escuro e redondo.' },
+    res: { n: 'Ressonância', lim: SYN_LIMITS.res, step: 0.1, fmt: v => v.toFixed(1).replace('.', ','), tip: 'Reforça o som bem no corte do filtro. Alto = o “uiu” do acid.' },
+    d: { n: 'Decay', lim: [0.005, SYN_LIMITS.d[1]], log: true, fmt: ms, tip: 'Quanto tempo a nota leva para cair do pico até o Sustain. Curto = estalado.' },
+    s: { n: 'Sustain', lim: SYN_LIMITS.s, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'O volume que fica enquanto a nota dura. 0 = a nota some sozinha (pluck).' },
+    r: { n: 'Release', lim: [0.01, SYN_LIMITS.r[1]], log: true, fmt: ms, tip: 'Quanto tempo o som leva para sumir depois que a nota acaba.' },
+  },
   crush: {
     bits: { n: 'Bits', lim: CRUSH_LIM.bits, step: 1, fmt: v => v + ' bits', tip: 'Quantos degraus de volume sobram. 16 = limpo; 12 = sampler antigo; 8 = lo-fi; 4 = videogame.' },
     rate: { n: 'Taxa', lim: CRUSH_LIM.rate, log: true, fmt: v => hzText(v), tip: 'Quantas vezes por segundo o som é amostrado. Mais baixo = mais abafado e metálico.' },
@@ -107,10 +117,10 @@ const DYN = {
   },
 };
 const SET = { cp: setComp, sc: setSc, sat: setSat, crush: setCrush, dly: setDly, conv: setConv };
-const WHO = { cp: 'do compressor', sc: 'do sidechain', sat: 'da saturação', crush: 'do bitcrusher', dly: 'do delay', conv: 'da convolução' };
+const WHO = { syn: 'do som', cp: 'do compressor', sc: 'do sidechain', sat: 'da saturação', crush: 'do bitcrusher', dly: 'do delay', conv: 'da convolução' };
 const dPos = (d, v) => (d.log ? Math.round((Math.log(v / d.lim[0]) / Math.log(d.lim[1] / d.lim[0])) * 1000) : v);
 const dVal = (d, p) => (d.log ? Math.round(d.lim[0] * (d.lim[1] / d.lim[0]) ** (p / 1000) * 1000) / 1000 : +p);
-const dynOf = (kind, k) => ({ cp: compOf, sc: scOf, sat: satOf, crush: crushOf, dly: dlyOf, conv: convOf })[kind](k);
+const dynOf = (kind, k) => ({ syn: synOf, cp: compOf, sc: scOf, sat: satOf, crush: crushOf, dly: dlyOf, conv: convOf })[kind](k);
 const masterName = k => (k === 'master' ? 'Master' : nameOf(k));
 function dynKnob(kind, key, k) {
   const d = DYN[kind][key], v = dynOf(kind, k)[key];
@@ -170,6 +180,23 @@ const ART = {
   dly: svg(Array.from({ length: 7 }, (_, i) => `<path d="M${4 + i * 28} 40Q${18 + i * 28} ${40 - 70 * 0.72 ** i} ${32 + i * 28} 40"/>`).join('')),
   conv: svg(Array.from({ length: 5 }, (_, r) => `<ellipse cx="100" cy="22" rx="${18 + r * 18}" ry="${5 + r * 4}"/>`).join('') + '<circle cx="100" cy="22" r="3" class="fill"/>'),
 };
+// Desenho da onda escolhida no cartão Som.
+const WAVE_ART = {
+  sine: P(100, i => [i * 2, 22 - 15 * Math.sin(i / 100 * Math.PI * 6)]),
+  square: Array.from({ length: 6 }, (_, i) => `${i ? 'L' : 'M'}${i * 33.3} ${i % 2 ? 37 : 7}L${(i + 1) * 33.3} ${i % 2 ? 37 : 7}`).join(''),
+  sawtooth: Array.from({ length: 3 }, (_, i) => `${i ? 'L' : 'M'}${i * 66.7} 37L${(i + 1) * 66.7} 7L${(i + 1) * 66.7} 37`).join(''),
+  triangle: Array.from({ length: 7 }, (_, i) => `${i ? 'L' : 'M'}${i * 33.3} ${i % 2 ? 7 : 37}`).join(''),
+};
+const waveArt = w => svg(`<path data-wart d="${WAVE_ART[w] || WAVE_ART.sine}"/>`);
+const presetText = o => (o.preset === 'custom' ? `Feito à mão${presetOf(o.from) ? `, a partir de ${presetOf(o.from).n}` : ''}` : presetOf(o.preset)?.n || '');
+function synCard(k) {
+  const o = synOf(k);
+  return card('syn', k, 'Som', true, '',
+    `<small class="mnote" data-synp="${k}">${presetText(o)}</small>`
+    + chips(`Formato de onda de ${nameOf(k)}`, `<span class="smlab">Onda</span>` + Object.entries(WAVES).map(([w, n]) => `<button class="chip smode" data-synwave="${w}" data-k="${k}" aria-pressed="${w === o.w1}" title="Formato de onda: ${n}">${n}</button>`).join(''))
+    + knobsOf('syn', k, true), waveArt(o.w1));
+}
+
 // Um cartão de efeito: título, interruptor, desenho e os ajustes.
 const card = (kind, k, title, onNow, tip, body, art = '') => `<section class="fxcard${onNow ? ' on' : ''}" data-card="${kind}">
     <header><h4>${title}</h4>${SET[kind] ? `<button class="sw dtog" data-dtog="${kind}" data-k="${k}" aria-pressed="${onNow}" aria-label="${title}: ligar ou desligar" title="${esc(tip)}"><i></i></button>` : ''}</header>
@@ -185,10 +212,11 @@ function cardsHTML(k) {
       chips(`Ajustes rápidos do bitcrusher de ${who}`, Object.keys(CRUSH_PRESETS).map(id => `<button class="chip smode" data-crushp="${id}" data-k="${k}" aria-pressed="${presetIs(b, id)}" title="${esc(CRUSH_TIP[id])}">${CRUSH_NAME[id]}</button>`).join('')) + knobsOf('crush', k, b.on), ART.crush)
     : card('crushna', k, 'Bitcrusher', false, '', '<small class="mnote">Indisponível: o navegador só libera em página segura (https).</small>', ART.crush);
   if (k === 'master') return satC + crushC;
+  const synC = rowOf(k)?.syn ? synCard(k) : '';
   const c = compOf(k), s = scOf(k), d = dlyOf(k), cv = convOf(k), srcs = song().mesa.filter(x => x !== k && x !== 'sidechain');
   if (!srcs.includes(s.src)) srcs.unshift(s.src);
   const kinds = (label, list) => `<span class="smlab">${label}</span>${list.map(x => `<button class="chip smode" data-convkind="${x}" data-k="${k}" aria-pressed="${x === cv.kind}" title="${esc(CONV_TIP[x])}">${CONV_NAME[x]}</button>`).join('')}`;
-  return card('eq', k, 'EQ', hasEq(k), '', `<div class="fxk">${eqKnob(k, 'hp')}${eqKnob(k, 'lp')}</div>`,
+  return synC + card('eq', k, 'EQ', hasEq(k), '', `<div class="fxk">${eqKnob(k, 'hp')}${eqKnob(k, 'lp')}</div>`,
     `<svg class="eqc fxart" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"><path d="${curvePath(k)}"/></svg>`)
     + card('cp', k, 'Compressor', c.on, 'Compressor: deixa o volume mais parelho, abaixando o que passa do threshold',
       `<div class="grrow"><span class="gr" title="Quanto o compressor está abaixando agora (enquanto toca)"><i data-gr="${k}"></i></span><output data-gro="${k}">${c.on ? '0 dB' : ''}</output></div>` + knobsOf('cp', k, c.on), ART.cp)
@@ -254,6 +282,16 @@ function showSpace(k) {
   syncCard(s, 'dly', d.on);
   syncCard(s, 'conv', c.on);
   ['dly', 'conv'].forEach(kind => syncKnobs(s, kind, k));
+  paintKnobs(s);
+}
+function showSyn(k) {
+  const s = opened(k);
+  if (!s || !s.querySelector('[data-card="syn"]')) return;
+  const o = synOf(k);
+  s.querySelectorAll('[data-synwave]').forEach(b => b.setAttribute('aria-pressed', b.dataset.synwave === o.w1));
+  s.querySelector('[data-wart]').setAttribute('d', WAVE_ART[o.w1] || WAVE_ART.sine);
+  s.querySelector(`[data-synp="${k}"]`).textContent = presetText(o);
+  syncKnobs(s, 'syn', k);
   paintKnobs(s);
 }
 function showEq(k) {
@@ -477,6 +515,7 @@ export function initMixer() {
     const { dkind: kind, dkey: key, k } = e.target.dataset;
     if (!kind) return;
     const v = dVal(DYN[kind][key], e.target.value);
+    if (kind === 'syn') { setSyn(k, { [key]: v }); return hearSoon(k); } // o painel e o cartão se acertam pelo evento 'syn'
     SET[kind](k, { [key]: v });
     if (kind === 'sat' || kind === 'crush') { showSat(k); hearSoon(k); } else if (kind === 'dly' || kind === 'conv') { showSpace(k); hearSoon(k); } else showDyn(k);
   });
@@ -517,6 +556,7 @@ export function initMixer() {
     if ('close' in b.dataset) return closeChannel();
     if (b.dataset.mixA) return audition(b.dataset.mixA);
     if (b.dataset.solo) { setSolo(b.dataset.solo, !isSolo(b.dataset.solo)); return render(); }
+    if (b.dataset.synwave) { setSyn(b.dataset.k, { w1: b.dataset.synwave }); return hearSoon(b.dataset.k); }
     if (b.dataset.satmode) {
       const k = b.dataset.k;
       setSat(k, { mode: b.dataset.satmode, on: true }); // escolher um tipo já liga
@@ -552,6 +592,7 @@ export function initMixer() {
   on('dyn', showDyn); // ajustes mudados por fora (outro estilo, projeto aberto)
   on('sat', showSat);
   on('space', showSpace);
+  on('syn', showSyn); // mexeu aqui, no painel de knob da mesa ou abriu um projeto
   on('bankstatus', ({ id, status: s }) => {
     status[id] = s;
     song().mesa.filter(k => kitOf(k) === id).forEach(k => { const n = box.querySelector(`[data-knote="${k}"]`); if (n) n.textContent = note(k); });
