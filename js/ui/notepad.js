@@ -1,10 +1,10 @@
 // Painel "Teclado" dos instrumentos de nota e de acorde: em vez de arrastar ou rolar o mouse em cima do passo,
-// escolhe-se o passo numa faixa e toca-se a tecla do piano (ou o acorde). A nota entra no passo e a seleção
+// escolhe-se o passo numa faixa e toca-se a tecla do piano (nos de acorde, a tecla da tônica, com o tipo escolhido). A nota entra no passo e a seleção
 // anda para o próximo, então dá para escrever uma melodia inteira só tocando. O painel em si (título, ×, fechar
 // ao clicar fora) fica em lane.js.
 import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on, artAt, setArt, ARTS, ART_MARK, forgetNote } from '../state.js';
 import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
-import { chordsOf } from '../data/chords.js';
+import { chordsOf, chordIndex, rqOf, ROOTS, QUALITY_NAMES, QUALITY_GROUPS, MAX_CHORDS } from '../data/chords.js';
 import { audition } from '../audio/sequencer.js';
 import { openPiano } from './piano.js';
 
@@ -14,6 +14,7 @@ const ROW_LOW = 'zsxdcvgbhnjm', ROW_HIGH = 'q2w3er5t6y7ui'; // como na tela do p
 const sel = {};      // passo escolhido em cada instrumento
 let walk = true;     // depois de tocar, a seleção anda para o próximo passo
 const brush = {};    // efeito (bend, slide, vibrato) que vai junto nas próximas notas tocadas
+const ctype = {};    // tipo dos próximos acordes (maior, m7...) de cada instrumento de acorde
 
 const firstOn = k => Math.max(0, Array.from({ length: steps() }, (_, s) => s).find(s => isOn(k, pattern()[k][s])) ?? 0);
 const selOf = k => Math.min((sel[k] ??= firstOn(k)), steps() - 1);
@@ -61,6 +62,25 @@ function artsHTML(k) {
   </div>`;
 }
 
+// Instrumentos de acorde: o tipo (vale para as próximas teclas e, se o passo já tem acorde, troca o dele) e duas
+// oitavas de teclas, uma por tônica. O piano roll usa o mesmo tipo.
+const chordOn = (k, v) => { const cs = chordsOf(style()); return isOn(k, v) ? rqOf(cs[v % cs.length]) : null; };
+export const chordType = k => (ctype[k] ??= chordOn(k, pattern()[k][selOf(k)])?.q ?? rqOf(chordsOf(style())[0]).q);
+export const setChordType = (k, q) => (ctype[k] = q);
+function rootsHTML(k) {
+  const on = chordOn(k, pattern()[k][selOf(k)]), q = chordType(k);
+  let h = '';
+  for (let i = 0; i < 24; i++) {
+    const r = i % 12, black = BLACK.includes(r);
+    h += `<button class="pk ${black ? 'black' : 'white'}${on?.r === r ? ' lit' : ''}" data-kr="${r}" aria-label="${ROOTS[r]}${q}">${black ? '' : `<span>${ROOTS[r]}</span>`}</button>`;
+  }
+  return `<div class="pkb kpad">
+    <div class="ktypes" role="group" aria-label="Tipo de acorde">${QUALITY_GROUPS.map(([g, qs]) => `<div class="karts"><b>${g}</b>${qs.map(x =>
+      `<button class="chip kart" data-kq="${x}" aria-pressed="${x === q}">${QUALITY_NAMES[x] || x}</button>`).join('')}</div>`).join('')}
+      <small class="ksay" data-o="kfull" aria-live="polite">Escolha o tipo e toque a tecla da tônica. Para trocar o tipo de um acorde já escrito, escolha o passo e clique no tipo.</small></div>
+    <div class="pkeys kkeys kroots">${h}</div></div>`;
+}
+
 function chordsHTML(k) {
   const cs = chordsOf(style()), cur = pattern()[k][selOf(k)];
   return `<div class="kchords">
@@ -70,7 +90,7 @@ function chordsHTML(k) {
   </div>`;
 }
 
-export const keysBody = (k, own) => stripHTML(k, own) + (rowOf(k).mel === 'nota' ? keyboardHTML(k) : chordsHTML(k));
+export const keysBody = (k, own) => stripHTML(k, own) + (rowOf(k).mel === 'nota' ? keyboardHTML(k) : rootsHTML(k) + chordsHTML(k));
 
 // ---- mexer no passo
 const box = () => seq.querySelector('.drawer.keys');
@@ -85,6 +105,11 @@ function sync(k) {
   seq.querySelectorAll(`.st[data-r="${k}"]`).forEach(b => b.classList.toggle('pick', +b.dataset.s === s0));
   d.querySelectorAll('[data-km]').forEach(b => b.classList.toggle('lit', isOn(k, v) && +b.dataset.km === v));
   d.querySelectorAll('[data-kc]').forEach(b => b.classList.toggle('on', isOn(k, v) && v % chordsOf(style()).length === +b.dataset.kc));
+  if (rowOf(k).mel === 'acorde') {
+    const on = chordOn(k, v), q = chordType(k);
+    d.querySelectorAll('[data-kr]').forEach(b => { b.classList.toggle('lit', on?.r === +b.dataset.kr); b.setAttribute('aria-label', ROOTS[+b.dataset.kr] + q); });
+    d.querySelectorAll('[data-kq]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kq === q)));
+  }
   d.querySelectorAll('[data-kart]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kart === (brush[k] || '')));
 }
 function pick(k, s) {
@@ -114,10 +139,27 @@ function strike(k, v) {
   put(k, v);
 }
 
+// Acorde de tônica r com o tipo escolhido (o da lista ou um novo). Lista cheia: avisa e não escreve.
+function chordOf(k, r, q = chordType(k)) {
+  const i = chordIndex(r, q);
+  if (i === null) { const o = box()?.querySelector('[data-o="kfull"]'); if (o) o.textContent = `A lista já tem ${MAX_CHORDS} acordes. Tire algum em Mudar os acordes para pôr outro.`; }
+  return i;
+}
+function strikeRoot(k, r) {
+  const i = chordOf(k, r);
+  if (i !== null) strike(k, i);
+}
+
 // Redesenhar troca os botões: devolve o foco ao equivalente.
 function refocus(sel) { box()?.querySelector(sel)?.focus({ preventScroll: true }); }
 
 seq.addEventListener('pointerdown', e => {
+  const root = e.target.closest('.kroots [data-kr]');
+  if (root && !e.button) {
+    e.preventDefault();
+    strikeRoot(box().dataset.drawer, +root.dataset.kr);
+    return refocus(`[data-kr="${root.dataset.kr}"]`);
+  }
   const key = e.target.closest('.kkeys [data-km]');
   if (!key || e.button) return;
   e.preventDefault(); // toca já no aperto, sem esperar o clique
@@ -130,7 +172,20 @@ seq.addEventListener('click', e => {
   if (!dr) return;
   const k = dr.dataset.drawer, t = e.target;
   const st = t.closest('[data-ks]'), kc = t.closest('[data-kc]'), mv = t.closest('[data-kmove]');
-  if (st) { pick(k, +st.dataset.ks); const v = pattern()[k][sel[k]]; if (isOn(k, v)) audition(k, v, sel[k]); return; }
+  if (st) {
+    pick(k, +st.dataset.ks);
+    const v = pattern()[k][sel[k]];
+    if (isOn(k, v) && rowOf(k).mel === 'acorde') { ctype[k] = chordOn(k, v).q; sync(k); } // o tipo acompanha o acorde do passo
+    if (isOn(k, v)) audition(k, v, sel[k]);
+    return;
+  }
+  const kq = t.closest('[data-kq]');
+  if (kq) {
+    ctype[k] = kq.dataset.kq;
+    const on = chordOn(k, pattern()[k][selOf(k)]), i = on && chordOf(k, on.r);
+    if (on && i !== null) put(k, i, false); else sync(k);
+    return refocus(`[data-kq="${kq.dataset.kq}"]`);
+  }
   if (kc) { strike(k, +kc.dataset.kc); return refocus(`[data-kc="${kc.dataset.kc}"]`); }
   if (mv) { pick(k, selOf(k) + +mv.dataset.kmove); return; }
   const ka = t.closest('[data-kart]');
@@ -145,6 +200,7 @@ seq.addEventListener('click', e => {
   }
   if (t.closest('[data-krest]')) { put(k, null); return refocus('[data-krest]'); }
   if (t.closest('[data-kpiano]')) openPiano();
+  if (t.closest('.kroots [data-kr]') && e.detail === 0) { strikeRoot(k, +t.closest('[data-kr]').dataset.kr); return refocus(`[data-kr="${t.closest('[data-kr]').dataset.kr}"]`); } // Enter/espaço
   if (t.closest('.kkeys [data-km]') && e.detail === 0) { strike(k, +t.closest('[data-km]').dataset.km); refocus(`[data-km="${t.closest('[data-km]').dataset.km}"]`); } // Enter/espaço numa tecla
 });
 seq.addEventListener('change', e => { if ('kwalk' in e.target.dataset) walk = e.target.checked; });
@@ -161,12 +217,13 @@ addEventListener('keydown', e => {
     return dr.querySelector(`[data-ks="${sel[k]}"]`)?.focus({ preventScroll: true });
   }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return put(k, null); }
+  const lo = ROW_LOW.indexOf(key), up = ROW_HIGH.indexOf(key);
   if (rowOf(k).mel !== 'nota') {
-    const n = '12345678'.indexOf(key); // acordes: 1 a 8
+    const n = '123456789'.indexOf(key); // acordes da lista: 1 a 9; as letras tocam a tônica (Z = dó) com o tipo escolhido
     if (n >= 0 && n < chordsOf(style()).length) { e.preventDefault(); put(k, n); }
+    else if (lo >= 0 || up >= 0) { e.preventDefault(); const i = chordOf(k, (lo >= 0 ? lo : up) % 12); if (i !== null) put(k, i); }
     return;
   }
-  const lo = ROW_LOW.indexOf(key), up = ROW_HIGH.indexOf(key);
   if (lo < 0 && up < 0) return;
   e.preventDefault();
   const v = lo >= 0 ? lo : 12 + up;

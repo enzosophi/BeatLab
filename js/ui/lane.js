@@ -104,7 +104,8 @@ const HINT = {
   roll: 'Cada linha é uma nota e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr a nota (arrastando para a direita já escolhe a duração), clique na nota para apagar e arraste para mudar a altura ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada nota.',
   smp: 'Carregue um arquivo de áudio (ou solte aqui). Arraste as bordas na onda para escolher o trecho; One-shot toca o trecho uma vez, Loop repete enquanto a nota durar. As notas da linha mudam a altura do sample.',
   syn: 'Comece por um preset e mexa à vontade: as ondas dos dois osciladores, o unison (vozes desafinadas e abertas, som largo), o glide (a nota escorrega da anterior) e o filtro. Duplo clique num controle volta ao valor do preset.',
-  acorde: 'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Para apagar, clique no acorde aceso ou aperte Delete.',
+  acorde: 'Escolha o passo na faixa, o tipo do acorde e toque a tecla da tônica (no teclado do computador, Z S X D C… a partir do dó): o acorde entra no passo e a seleção anda para o próximo. Os acordes já usados ficam embaixo (1, 2, 3…). Para apagar, clique na tecla acesa ou aperte Delete.',
+  rollc: 'Cada linha é uma tônica e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr um acorde do tipo escolhido (arrastando para a direita já escolhe a duração), clique no acorde para apagar e arraste para mudar a tônica ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada acorde.',
 };
 export function panelHTML(k, own) {
   if (!open || open.k !== k) return '';
@@ -112,9 +113,9 @@ export function panelHTML(k, own) {
   return `<section class="drawer ${kind}" data-drawer="${k}" aria-label="${NAME[kind]} de ${nameOf(k)}">
     <div class="dhead">
       <b>${NAME[kind]} · ${nameOf(k)}</b>
-      ${r.mel === 'nota' && group(kind) === 'keys' ? `<div class="kmode" role="group" aria-label="Modo de escrever as notas">
+      ${r.mel && group(kind) === 'keys' ? `<div class="kmode" role="group" aria-label="Modo de escrever as notas">
         <button class="chip" data-kmode="keys" aria-pressed="${kind === 'keys'}">Teclado</button><button class="chip" data-kmode="roll" aria-pressed="${kind === 'roll'}">Piano roll</button></div>` : ''}
-      <span>${HINT[kind === 'keys' ? r.mel : kind]}</span>
+      <span>${HINT[kind === 'keys' ? r.mel : kind === 'roll' && r.mel === 'acorde' ? 'rollc' : kind]}</span>
       <button class="dclose" data-close aria-label="Fechar o painel ${NAME[kind]} de ${nameOf(k)}" title="Fechar (Esc)">×</button>
     </div>
     ${kind === 'keys' ? keysBody(k, own) : kind === 'roll' ? rollBody(k, own) : kind === 'smp' ? smpBody(k) : kind === 'syn' ? synBody(k) : barsHTML(k, kind, own)}

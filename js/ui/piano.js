@@ -1,14 +1,14 @@
 // Tela do piano: escolher o timbre, tocar no teclado (mouse, dedo ou teclado do computador) e montar os acordes
 // do estilo. A linha "Piano el." da mesa toca estes acordes; cada clique num passo passa para o próximo.
 import { style, song, on, emit } from '../state.js';
-import { chordsOf, build, parse, ROOTS, QUALITIES, QUALITY_NAMES } from '../data/chords.js';
+import { chordsOf, build, parse, ROOTS, QUALITIES, QUALITY_NAMES, myChords, MAX_CHORDS } from '../data/chords.js';
 import { PATCHES, PATCH_IDS, patchOf, playNote, keys } from '../audio/keys.js';
 import { initAudio, A } from '../audio/context.js';
 import { lcdText, lcdFlag } from './lcd.js';
 
 const $ = id => document.getElementById(id);
 const box = $('piano'), kb = $('pkeys'), list = $('pchords'), edit = $('pedit'), lcd = $('patchLcd');
-const LOW = 36, HIGH = 72, MAX = 8, BLACK = [1, 3, 6, 8, 10];
+const LOW = 36, HIGH = 72, MAX = MAX_CHORDS, BLACK = [1, 3, 6, 8, 10];
 const NAMES = ['dó', 'dó♯', 'ré', 'ré♯', 'mi', 'fá', 'fá♯', 'sol', 'sol♯', 'lá', 'lá♯', 'si'];
 const ROW_LOW = 'zsxdcvgbhnjm', ROW_HIGH = 'q2w3er5t6y7ui';
 let pick = 0, base = 48; // acorde selecionado; nota da tecla Z (as letras do teclado começam aqui)
@@ -53,7 +53,7 @@ function stepPatch(d) {
 }
 
 // ---- acordes
-const mine = () => (song().chords ||= chordsOf(style()).map(c => ({ ...c, m: [...c.m] })));
+const mine = myChords;
 function playChord(i) {
   initAudio();
   keys(A.ctx.currentTime + 0.02, style(), i);

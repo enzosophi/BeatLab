@@ -128,8 +128,20 @@ export const EXACT = {
     'Load an audio file (or drop it here). Drag the edges on the wave to pick the slice; One-shot plays the slice once, Loop repeats it while the note lasts. The row’s notes change the sample’s pitch.',
   'Comece por um preset e mexa à vontade: as ondas dos dois osciladores, o unison (vozes desafinadas e abertas, som largo), o glide (a nota escorrega da anterior) e o filtro. Duplo clique num controle volta ao valor do preset.':
     'Start from a preset and tweak freely: the waves of both oscillators, the unison (detuned, spread voices, a wide sound), the glide (the note slides from the previous one) and the filter. Double-click a control to return to the preset value.',
-  'Escolha o passo na faixa e clique num acorde (ou aperte 1, 2, 3…): ele entra no passo e a seleção anda para o próximo. Para apagar, clique no acorde aceso ou aperte Delete.':
-    'Pick the step on the strip and click a chord (or press 1, 2, 3…): it goes into the step and the selection moves to the next one. To delete, click the lit chord or press Delete.',
+  'Escolha o passo na faixa, o tipo do acorde e toque a tecla da tônica (no teclado do computador, Z S X D C… a partir do dó): o acorde entra no passo e a seleção anda para o próximo. Os acordes já usados ficam embaixo (1, 2, 3…). Para apagar, clique na tecla acesa ou aperte Delete.':
+    'Pick the step on the strip, the chord type, and play the root key (on the computer keyboard, Z S X D C… from C): the chord goes into the step and the selection moves to the next one. Chords already used are below (1, 2, 3…). To delete, click the lit key or press Delete.',
+  'Cada linha é uma tônica e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr um acorde do tipo escolhido (arrastando para a direita já escolhe a duração), clique no acorde para apagar e arraste para mudar a tônica ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada acorde.':
+    'Each row is a root and each column a step, lined up with the board. Click an empty spot to place a chord of the chosen type (dragging right also sets its length), click the chord to delete it and drag to change the root or the step. The light rows are the scale’s notes; below, each chord’s velocity.',
+  'Escolha o tipo e toque a tecla da tônica. Para trocar o tipo de um acorde já escrito, escolha o passo e clique no tipo.':
+    'Pick the type and play the root key. To change the type of a chord already written, pick the step and click the type.',
+  'Tríades': 'Triads', 'Sextas e sétimas': 'Sixths and sevenths', 'Extensões': 'Extensions', 'Alterados': 'Altered',
+  'aum': 'aug', '5 (quinta)': '5 (power)', 'Tipo de acorde': 'Chord type', 'Tipo dos acordes novos': 'Type of new chords', 'dos acordes novos': 'of new chords',
+  'Clique apaga; arraste muda a nota e o passo; puxe a borda direita para a duração. Setas: altura (Shift: oitava); Shift+◀▶ duração; Delete apaga':
+    'Click deletes; drag changes the note and the step; pull the right edge for the length. Arrows: pitch (Shift: octave); Shift+◀▶ length; Delete deletes',
+  'Clique apaga; arraste muda a nota e o passo. Setas: altura (Shift: oitava); Delete apaga': 'Click deletes; drag changes the note and the step. Arrows: pitch (Shift: octave); Delete deletes',
+  'Clique apaga; arraste muda a tônica e o passo; puxe a borda direita para a duração. Setas: tônica; Shift+◀▶ duração; Delete apaga':
+    'Click deletes; drag changes the root and the step; pull the right edge for the length. Arrows: root; Shift+◀▶ length; Delete deletes',
+  'Clique apaga; arraste muda a tônica e o passo. Setas: tônica; Delete apaga': 'Click deletes; drag changes the root and the step. Arrows: root; Delete deletes',
   'Faixa toda': 'Whole strip', 'Zerar grave': 'Reset low end', 'Zerar notas': 'Clear notes',
   'Afinação do instrumento': 'Instrument tuning', 'BPM deste instrumento': 'This instrument’s BPM',
   'Meio tom abaixo': 'Half step down', 'Meio tom acima': 'Half step up', 'Voltar ao original': 'Back to original', 'Original': 'Original',
@@ -149,6 +161,7 @@ export const EXACT = {
   'No passo aceso, as setas ↑ e ↓ mudam a nota.': 'On a lit step, the ↑ and ↓ arrows change the note.',
   'Este som tem duração natural, como uma corda.': 'This sound has a natural length, like a string.',
   'No Contínuo cada nota segura até a próxima (troque para Normal para escolher a duração).': 'In Continuous each note holds until the next one (switch to Normal to choose the length).',
+  'Escala': 'Scale', 'detectada': 'detected', 'Ver': 'View', 'Força': 'Velocity',
   'Mover tudo': 'Move all', 'Só notas da escala': 'Scale notes only', 'Tipo de escala': 'Scale type', 'Tônica da escala': 'Scale root',
   'Todas as notas uma oitava abaixo': 'All notes an octave down', 'Todas as notas uma oitava acima': 'All notes an octave up',
   'Ver uma oitava abaixo': 'View an octave down', 'Ver uma oitava acima': 'View an octave up',
@@ -493,7 +506,8 @@ export const RULES = [
   [/^dura (\d+) passos?$/, 'lasts {1} steps'], [/^força (\d+)%$/, 'velocity {1}%'], [/^original (.+ k?Hz)$/, 'original {1}'], [/^geral (.+)$/, 'main {1}'],
   ['{1} o BPM geral', '{1} the main BPM'], ['{1} = {2} ms a {3} BPM', '{1} = {2} ms at {3} BPM'],
   ['{1} pontuado = {2} ms a {3} BPM', '{1} dotted = {2} ms at {3} BPM'],
-  ['{1} tom do estilo', '{1} style key'], ['tom do estilo', 'style key'], ['{1} no passo {2}', '{1} on step {2}'],
+  ['{1} tom do estilo', '{1} style key'], ['tom do estilo', 'style key'], ['{1} no passo {2}', '{1} on step {2}'], ['A lista já tem {1} acordes. Tire algum em Mudar os acordes para pôr outro.', 'The list already has {1} chords. Remove one in Change the chords to add another.'],
+  ['A lista já tem {1} acordes. Tire algum na tela do piano para pôr outro.', 'The list already has {1} chords. Remove one on the piano screen to add another.'],
   [/^A cada (\d+)$/, 'Every {1}'], [/^Acorde (\S+)$/, 'Chord {1}'], [/^Parte ([A-H])$/, 'Part {1}'],
   [/^Oscilador (\d)$/, 'Oscillator {1}'], [/^Onda do oscilador (\d)$/, 'Oscillator {1} wave'],
   ['Parte "{1}" apagada.', 'Part “{1}” deleted.'],

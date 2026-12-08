@@ -2,11 +2,15 @@
 // com a mesa. Clique num lugar vazio põe a nota (e, arrastando para a direita, já escolhe a duração); clique numa
 // nota apaga; arrastar a nota muda a altura e o passo; puxar a borda direita muda a duração. Embaixo, a força
 // (velocity) de cada nota. As linhas da escala da música ficam destacadas. O painel em si fica em lane.js.
+// Nos instrumentos de acorde, cada linha é uma tônica (dó a si) e cada bloco um acorde do tipo escolhido (o mesmo
+// do Teclado): o passo guarda a posição do acorde na lista da música, então mudar a linha troca a tônica.
 import { steps, pattern, style, song, isOn, emit, autoOf, setCut, lengthFrom, lenAt, setLen, velAt, setVel,
   forgetNote, artAt, setArt, scaleChoice, setScale, VEL_MIN } from '../state.js';
 import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
 import { SCALES, PT_NOTES, detectScale, scaleName, inScale, snapTo } from '../data/scales.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
+import { chordsOf, chordIndex, rqOf, ROOTS, QUALITIES, QUALITY_NAMES, MAX_CHORDS } from '../data/chords.js';
+import { chordType, setChordType } from './notepad.js';
 
 const seq = document.getElementById('seq');
 const SPAN = 24;        // duas oitavas à vista (25 linhas)
@@ -19,8 +23,18 @@ let drag = null;
 export const scaleNow = () => scaleChoice() || detectScale(style(), song());
 const notesOf = k => Array.from({ length: steps() }, (_, s) => s).filter(s => isOn(k, pattern()[k][s]));
 const sized = k => !!rowOf(k).hold && autoOf(k) !== 'hold'; // a duração só vale para sons que seguram a nota
+// Acordes: a linha (y) é a tônica, de 0 (dó) a 11 (si); nas notas, y são os próprios semitons do passo.
+const isChord = k => rowOf(k).mel === 'acorde';
+const spanOf = k => (isChord(k) ? 11 : SPAN);
+const chordAt = v => { const cs = chordsOf(style()); return cs[v % cs.length]; };
+const yOf = (k, v) => (isChord(k) ? rqOf(chordAt(v)).r : v);
+const midiAt = (k, y) => (isChord(k) ? 60 + y : midiOf(k, style(), y));
+const nameOf = (k, v) => (isChord(k) ? chordAt(v).n : noteName(midiOf(k, style(), v)));
+// Valor do passo para a linha y: a nota, ou o acorde dessa tônica (tipo q; o escolhido, se não vier). null = lista cheia.
+const valueAt = (k, y, q) => (isChord(k) ? chordIndex(y, q ?? chordType(k)) : y);
 
 function loOf(k) {
+  if (isChord(k)) return 0;
   if (view[k] == null) { const vs = notesOf(k).map(s => pattern()[k][s]); view[k] = vs.length ? Math.min(...vs) - 2 : -5; }
   return (view[k] = Math.max(NOTE_MIN, Math.min(NOTE_MAX - SPAN, view[k])));
 }
@@ -34,22 +48,23 @@ function widthOf(k, s) {
 }
 
 function gridHTML(k) {
-  const st = style(), lo = loOf(k), sc = scaleNow(), n = steps(), p = pattern()[k];
+  const lo = loOf(k), sc = scaleNow(), n = steps(), p = pattern()[k], SP = spanOf(k), ch = isChord(k);
   let h = '';
-  for (let i = 0; i <= SPAN; i++) {
-    const v = lo + SPAN - i, m = midiOf(k, st, v), pc = m % 12, inn = inScale(sc, m) ? ' in' : '', root = pc === sc.r ? ' root' : '';
-    h += `<div class="rkey${BLACK.includes(pc) ? ' black' : ''}${inn}${root}" style="grid-row:${i + 1}" data-rk="${v}" aria-hidden="true">${noteName(m)}</div>`;
+  for (let i = 0; i <= SP; i++) {
+    const v = lo + SP - i, m = midiAt(k, v), pc = m % 12, inn = inScale(sc, m) ? ' in' : '', root = pc === sc.r ? ' root' : '';
+    h += `<div class="rkey${BLACK.includes(pc) ? ' black' : ''}${inn}${root}" style="grid-row:${i + 1}" data-rk="${v}" aria-hidden="true">${ch ? ROOTS[v] : noteName(m)}</div>`;
     h += `<div class="rrow${inn}${root}${pc === 0 ? ' oct' : ''}" style="grid-row:${i + 1}" aria-hidden="true"></div>`;
   }
   for (let s = 0; s < n; s++) h += `<div class="rcol g${(s >> 2) % 2 + 1}" style="grid-column:${s + 2}" data-rc="${s}" data-s="${s}" aria-hidden="true"></div>`;
   for (const s of notesOf(k)) {
-    const v = p[s];
-    if (v < lo || v > lo + SPAN) continue;
-    const m = midiOf(k, st, v), L = widthOf(k, s), w = Math.max(1, Math.min(L, n - s)), vel = velAt(k, s);
+    const v = yOf(k, p[s]);
+    if (v < lo || v > lo + SP) continue;
+    const m = midiAt(k, v), L = widthOf(k, s), w = Math.max(1, Math.min(L, n - s)), vel = velAt(k, s), nm = nameOf(k, p[s]);
     h += `<button class="rnote g${(s >> 2) % 2 + 1}${inScale(sc, m) ? '' : ' out'}${sized(k) ? ' rs' : ''}" data-rs="${s}"
-      style="grid-row:${lo + SPAN - v + 1};grid-column:${s + 2} / span ${w};--vel:${vel}"
-      aria-label="${noteName(m)}, passo ${s + 1}${L > 1 ? `, ${L} passos` : ''}, força ${Math.round(vel * 100)}%${inScale(sc, m) ? '' : ', fora da escala'}"
-      title="Clique apaga; arraste muda a nota e o passo${sized(k) ? '; puxe a borda direita para a duração' : ''}. Setas: altura (Shift: oitava)${sized(k) ? '; Shift+◀▶ duração' : ''}; Delete apaga">${noteName(m)}</button>`;
+      style="grid-row:${lo + SP - v + 1};grid-column:${s + 2} / span ${w};--vel:${vel}"
+      aria-label="${nm}, passo ${s + 1}${L > 1 ? `, ${L} passos` : ''}, força ${Math.round(vel * 100)}%${inScale(sc, m) ? '' : ', fora da escala'}"
+      title="${ch ? `Clique apaga; arraste muda a tônica e o passo${sized(k) ? '; puxe a borda direita para a duração' : ''}. Setas: tônica${sized(k) ? '; Shift+◀▶ duração' : ''}; Delete apaga`
+        : `Clique apaga; arraste muda a nota e o passo${sized(k) ? '; puxe a borda direita para a duração' : ''}. Setas: altura (Shift: oitava)${sized(k) ? '; Shift+◀▶ duração' : ''}; Delete apaga`}">${nm}</button>`;
   }
   return h;
 }
@@ -64,7 +79,7 @@ function velHTML(k) {
 }
 
 function headHTML(k) {
-  const sc = scaleNow(), mine = scaleChoice(), lo = loOf(k), vs = notesOf(k).map(s => pattern()[k][s]);
+  const sc = scaleNow(), mine = scaleChoice(), lo = loOf(k), vs = notesOf(k).map(s => pattern()[k][s]), q = isChord(k) && chordType(k);
   const above = vs.filter(v => v > lo + SPAN).length, below = vs.filter(v => v < lo).length;
   const how = autoOf(k) === 'hold' ? 'No Contínuo cada nota segura até a próxima (troque para Normal para escolher a duração).'
     : sized(k) ? 'Duração: puxe a borda direita da nota (ou Shift + setas).' : 'Este som tem duração natural, como uma corda.';
@@ -76,7 +91,12 @@ function headHTML(k) {
       ${mine ? '<button class="mini lz" data-rauto title="Volta a detectar a escala pelos acordes e notas da música">Detectar</button>' : '<small>detectada</small>'}
       <label class="kwalk"><input type="checkbox" data-rsnap${snap ? ' checked' : ''}> Só notas da escala</label>
     </div>
-    <div class="rset" role="group" aria-label="Oitavas">
+    ${isChord(k) ? `<div class="rset" role="group" aria-label="Tipo de acorde">
+      <b>Tipo</b>
+      <select data-rq aria-label="Tipo dos acordes novos">${Object.keys(QUALITIES).map(x => `<option value="${x}"${x === q ? ' selected' : ''}>${QUALITY_NAMES[x] || x}</option>`).join('')}</select>
+      <small>dos acordes novos</small>
+      <span class="rsay" data-o="rsay" aria-live="polite"></span>
+    </div>` : `<div class="rset" role="group" aria-label="Oitavas">
       <b>Ver</b>
       <button class="mini lz" data-rview="12"${lo >= NOTE_MAX - SPAN ? ' disabled' : ''} aria-label="Ver uma oitava acima">▲${above ? ` ${above}` : ''}</button>
       <button class="mini lz" data-rview="-12"${lo <= NOTE_MIN ? ' disabled' : ''} aria-label="Ver uma oitava abaixo">▼${below ? ` ${below}` : ''}</button>
@@ -84,14 +104,14 @@ function headHTML(k) {
       <button class="mini lz" data-rtrans="-12" title="Todas as notas uma oitava abaixo">−8ª</button>
       <button class="mini lz" data-rtrans="12" title="Todas as notas uma oitava acima">+8ª</button>
       <span class="rsay" data-o="rsay" aria-live="polite"></span>
-    </div>
+    </div>`}
     <small class="rhow">${how}</small>
   </div>`;
 }
 
 export const rollBody = (k, own) => `<div class="roll${own}" data-roll="${k}">
     ${headHTML(k)}
-    <div class="rgrid" data-rgrid="${k}" role="group" aria-label="Notas de ${scaleName(scaleNow())}">${gridHTML(k)}</div>
+    <div class="rgrid" data-rgrid="${k}"${isChord(k) ? ' style="--rows:12;row-gap:3px"' : ''} role="group" aria-label="Notas de ${scaleName(scaleNow())}">${gridHTML(k)}</div>
     <div class="rvel" data-rvel="${k}">${velHTML(k)}</div>
   </div>`;
 
@@ -116,6 +136,7 @@ function cellAt(k, e) {
 }
 const fit = (k, v) => {
   if (!snap) return v;
+  if (isChord(k)) return ((snapTo(scaleNow(), 60 + v) - 60) % 12 + 12) % 12;
   const st = style(), base = midiOf(k, st, 0);
   return Math.max(NOTE_MIN, Math.min(NOTE_MAX, snapTo(scaleNow(), base + v) - base));
 };
@@ -126,12 +147,16 @@ function erase(k, s) {
   setCut(k, s, !!mode && (mode === 'hold' || s % mode === 0));
   forgetNote(k, s);
 }
-function place(k, s, v) {
+function place(k, s, y) {
+  const v = valueAt(k, y);
+  if (v === null) return false;
   pattern()[k][s] = v;
   setCut(k, s, false);
   if (sized(k)) setLen(k, s, lastLen[k] || 0);
   if (!isPlaying()) audition(k, v, s);
+  return true;
 }
+const full = k => say(k, `A lista já tem ${MAX_CHORDS} acordes. Tire algum na tela do piano para pôr outro.`);
 // Leva a nota (com duração, força e efeito) para outro passo.
 function relocate(k, from, to) {
   const p = pattern()[k], v = p[from], L = lenAt(k, from), vel = velAt(k, from), art = artAt(k, from);
@@ -156,9 +181,9 @@ seq.addEventListener('pointerdown', e => {
     return;
   }
   const { s, v } = cellAt(k, e), w = fit(k, v);
-  place(k, s, w);
+  if (!place(k, s, w)) return full(k);
   paint(k);
-  say(k, `${noteName(midiOf(k, style(), w))} no passo ${s + 1}`);
+  say(k, `${nameOf(k, pattern()[k][s])} no passo ${s + 1}`);
   drag = sized(k) ? { mode: 'len', k, s, fresh: true } : { mode: 'none', k };
 });
 addEventListener('pointermove', e => {
@@ -175,7 +200,8 @@ addEventListener('pointermove', e => {
   }
   // mover: muda a altura e o passo conforme a célula debaixo do ponteiro
   if (at.s === drag.at.s && at.v === drag.at.v) return;
-  const p = pattern()[k], v = fit(k, at.v);
+  const p = pattern()[k], y = fit(k, at.v), v = isChord(k) ? valueAt(k, y, rqOf(chordAt(p[drag.s])).q) : y;
+  if (v === null) return full(k);
   if (at.s !== drag.s) { relocate(k, drag.s, at.s); drag.s = at.s; }
   if (p[drag.s] !== v) { p[drag.s] = v; if (!isPlaying()) audition(k, v, drag.s); }
   drag.at = at;
@@ -199,13 +225,17 @@ seq.addEventListener('keydown', e => {
   if (!note) return;
   const k = note.closest('.rgrid').dataset.rgrid, s = +note.dataset.rs, p = pattern()[k];
   const up = { ArrowUp: 1, ArrowDown: -1 }[e.key], side = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (up) p[s] = Math.max(NOTE_MIN, Math.min(NOTE_MAX, p[s] + up * (e.shiftKey ? 12 : 1)));
+  if (up && isChord(k)) {
+    const c = rqOf(chordAt(p[s])), v = valueAt(k, (c.r + up + 12) % 12, c.q);
+    if (v === null) return full(k);
+    p[s] = v;
+  } else if (up) p[s] = Math.max(NOTE_MIN, Math.min(NOTE_MAX, p[s] + up * (e.shiftKey ? 12 : 1)));
   else if (side && e.shiftKey && sized(k)) setLen(k, s, Math.max(1, (lenAt(k, s) || 1) + side));
   else if (e.key === 'Delete' || e.key === 'Backspace') erase(k, s);
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return audition(k, p[s], s); }
   else return;
   e.preventDefault();
-  if (up) { const lo = loOf(k); if (p[s] < lo || p[s] > lo + SPAN) view[k] = p[s] - (up > 0 ? SPAN - 2 : 2); if (!isPlaying()) audition(k, p[s], s); }
+  if (up) { const lo = loOf(k); if (!isChord(k) && (p[s] < lo || p[s] > lo + SPAN)) view[k] = p[s] - (up > 0 ? SPAN - 2 : 2); if (!isPlaying()) audition(k, p[s], s); }
   emit('pattern');
   emit('edit');
   seq.querySelector(`[data-rgrid="${k}"] [data-rs="${s}"]`)?.focus({ preventScroll: true });
@@ -268,6 +298,7 @@ seq.addEventListener('change', e => {
   if (!roll) return;
   const d = e.target.dataset, sc = scaleNow();
   if ('rsnap' in d) { snap = e.target.checked; return; }
+  if ('rq' in d) { setChordType(roll.dataset.roll, e.target.value); return; }
   if ('rroot' in d) setScale({ r: +e.target.value, t: sc.t });
   if ('rtype' in d) setScale({ r: sc.r, t: e.target.value });
   roll.parentElement && seq.querySelector(`[data-roll="${roll.dataset.roll}"] [data-${'rroot' in d ? 'rroot' : 'rtype'}]`)?.focus();

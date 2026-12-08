@@ -1,18 +1,29 @@
 // Acordes do piano. Cada estilo pode trazer os seus em `chords`; os outros usam CHORDS. Na tela do piano a pessoa
 // troca, acrescenta e tira acordes; a versão dela fica na música do estilo (state.songs[id].chords).
 // n = nome mostrado na grade; m = notas em MIDI, da mais grave para a mais aguda (60 = dó central).
-import { state } from '../state.js';
+import { state, song, style } from '../state.js';
 
 export const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 // Tipos de acorde: intervalos em semitons a partir da tônica.
 export const QUALITIES = {
-  '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10],
-  '9': [0, 4, 10, 14], maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], m11: [0, 3, 10, 14, 17],
-  '13': [0, 4, 10, 14, 21], '6/9': [0, 4, 9, 14], add9: [0, 4, 7, 14], sus2: [0, 2, 7], sus4: [0, 5, 7],
-  m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9],
+  '': [0, 4, 7], m: [0, 3, 7], dim: [0, 3, 6], aug: [0, 4, 8], sus2: [0, 2, 7], sus4: [0, 5, 7], '5': [0, 7],
+  '6': [0, 4, 7, 9], m6: [0, 3, 7, 9], '7': [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], mMaj7: [0, 3, 7, 11],
+  m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9], '7sus4': [0, 5, 7, 10],
+  '9': [0, 4, 10, 14], maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], add9: [0, 4, 7, 14], madd9: [0, 3, 7, 14],
+  '6/9': [0, 4, 9, 14], '9sus4': [0, 5, 10, 14], '11': [0, 7, 10, 14, 17], m11: [0, 3, 10, 14, 17],
+  '13': [0, 4, 10, 14, 21], maj13: [0, 4, 11, 14, 21], m13: [0, 3, 10, 14, 21],
+  '7b9': [0, 4, 10, 13], '7#9': [0, 4, 10, 15], '7b5': [0, 4, 6, 10], '7#5': [0, 4, 8, 10], 'maj7#11': [0, 4, 11, 14, 18],
 };
-export const QUALITY_NAMES = { '': 'maior', m: 'menor' }; // os outros aparecem como estão escritos
+export const QUALITY_NAMES = { '': 'maior', m: 'menor', aug: 'aum', '5': '5 (quinta)' }; // os outros aparecem como estão escritos
+// Os tipos em grupos, do mais simples ao mais colorido (botões do Teclado dos instrumentos de acorde).
+export const QUALITY_GROUPS = [
+  ['Tríades', ['', 'm', 'dim', 'aug', 'sus2', 'sus4', '5']],
+  ['Sextas e sétimas', ['6', 'm6', '7', 'maj7', 'm7', 'mMaj7', 'm7b5', 'dim7', '7sus4']],
+  ['Extensões', ['add9', 'madd9', '6/9', '9', 'maj9', 'm9', '9sus4', '11', 'm11', '13', 'maj13', 'm13']],
+  ['Alterados', ['7b9', '7#9', '7b5', '7#5', 'maj7#11']],
+];
+export const chordName = (r, q) => ROOTS[r] + q;
 
 // Monta o acorde como um pianista de jazz: a tônica sozinha no grave (E2 a D#3) e as outras notas juntas
 // em volta do dó central (F3 a E4), sem repetir.
@@ -41,3 +52,19 @@ export const CHORDS = [
   { n: 'Cmaj9', m: [48, 52, 55, 59, 62] },
 ];
 export const chordsOf = s => state.songs[s.id]?.chords || s.chords || CHORDS;
+
+// Tônica e tipo de um acorde da lista (os que vêm prontos nos estilos só têm o nome).
+export const rqOf = c => (c.q !== undefined && c.r !== undefined ? { r: c.r, q: c.q } : parse(c.n));
+// A lista da música, que a pessoa pode mudar (copia a do estilo na primeira mudança).
+export const MAX_CHORDS = 24;
+export const myChords = () => (song().chords ||= chordsOf(style()).map(c => ({ ...c, m: [...c.m] })));
+// Os passos dos instrumentos de acorde guardam a posição do acorde na lista. Escolher no teclado uma tônica e um
+// tipo usa o acorde que já está na lista ou acrescenta um no fim; null = a lista está cheia.
+export function chordIndex(r, q) {
+  const i = chordsOf(style()).findIndex(c => { const x = rqOf(c); return x.r === r && x.q === q; });
+  if (i >= 0) return i;
+  const mine = myChords();
+  if (mine.length >= MAX_CHORDS) return null;
+  mine.push(build(r, q));
+  return mine.length - 1;
+}

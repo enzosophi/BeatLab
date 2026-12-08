@@ -133,6 +133,7 @@
 .karts b{font-weight:700;font-size:13px;color:var(--soft);margin-right:2px}
 .karts small{flex-basis:100%;font-size:12px;color:var(--soft)}
 .kart{min-height:36px;font-size:13.5px}
+.ktypes{margin-bottom:10px}.ktypes .karts{margin-bottom:4px}.ktypes .karts b{min-width:120px}.ktypes small{display:block;font-size:12px;color:var(--soft)}
 .kart i{font-style:normal;font-weight:800;color:var(--a)}
 .kart[aria-pressed=true] i{color:var(--ink)}
 .bv{grid-row:2;font:700 10.5px/16px "Schibsted Grotesk",system-ui,sans-serif;font-stretch:80%;text-align:center;color:var(--soft);white-space:nowrap;overflow:hidden}
@@ -149,7 +150,7 @@
 .rset small,.rhow{font-size:12px;color:var(--soft)}
 .rhow{flex-basis:100%}
 .rsay{font-size:12.5px;color:var(--a);min-width:8ch}
-.rgrid{display:grid;grid-template-columns:var(--cols);grid-template-rows:repeat(25,15px);column-gap:4px;row-gap:1px;position:relative;touch-action:none;user-select:none;cursor:crosshair}
+.rgrid{display:grid;grid-template-columns:var(--cols);grid-template-rows:repeat(var(--rows,25),15px);column-gap:4px;row-gap:1px;position:relative;touch-action:none;user-select:none;cursor:crosshair}
 .rkey{grid-column:1;position:sticky;left:-12px;z-index:3;margin-left:-12px;padding:0 8px 0 12px;display:flex;align-items:center;justify-content:flex-end;font:600 10.5px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft);background:color-mix(in oklab,var(--body) 70%,var(--deck))}
 .rkey.in{color:var(--paper)}
 .rkey.root{color:var(--a);font-weight:800}
