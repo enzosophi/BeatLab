@@ -22,6 +22,7 @@ import { initPacks } from './ui/packs.js';
 import { initSynth } from './ui/synth.js';
 import { initAdsr } from './ui/adsr.js';
 import { initGrid } from './ui/grid.js';
+import { initTrecho } from './ui/trecho.js';
 import { initCrate } from './ui/crate.js';
 import { initSleeve } from './ui/sleeve.js';
 import { initCafe } from './cafe/index.js';
@@ -40,6 +41,7 @@ initLooper();
 initPalette();
 loadMine(); // seus sons de sons/meus/, se estiverem no computador
 initGrid();
+initTrecho();
 initMixer();
 initDj();
 initExport();

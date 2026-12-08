@@ -450,6 +450,35 @@ export function setLow(row, db, from = 0, to = MAX_STEPS - 1) {
   emit('low', row);
 }
 
+// ---- trecho: copiar os passos a..b de uma linha para mais adiante (Duplicar, Repetir até o fim), levando tudo o que
+// o passo tem: o valor, o silêncio marcado, o grave, o Hz, o efeito, a duração e a força. O destino é sobrescrito.
+const SPAN_FULL = ['low', 'ptune'], SPAN_SPARSE = ['cut', 'art', 'len', 'vel'];
+export function copySpan(k, a, b, from, to) {
+  const so = song(), L = b - a + 1, p = so.p[k];
+  for (let d = from; d <= to; d++) {
+    const s = a + ((d - from) % L);
+    p[d] = p[s];
+    SPAN_FULL.forEach(m => { const x = so[m]?.[k]; if (x) x[d] = x[s] || 0; }); // a linha sem nada mudado não tem a lista
+    SPAN_SPARSE.forEach(m => { const x = so[m]?.[k]; if (x?.[s]) x[d] = x[s]; else if (x) delete x[d]; });
+  }
+}
+// Retrato das linhas antes de copiar, para o Desfazer (só vale na mesma música e na mesma parte).
+export function spanSnap(keys) {
+  const so = song(), m = [...SPAN_FULL, ...SPAN_SPARSE];
+  return { so, part: so.cur, steps: so.steps, rows: Object.fromEntries(keys.map(k => [k, {
+    p: so.p[k].slice(), ...Object.fromEntries(m.map(x => [x, so[x]?.[k] ? so[x][k].slice() : undefined])) }])) };
+}
+export function spanRestore(snap) {
+  const so = song();
+  if (snap.so !== so || snap.part !== so.cur) return false;
+  Object.entries(snap.rows).forEach(([k, r]) => {
+    r.p.forEach((v, i) => { so.p[k][i] = v; }); // na mesma lista: quem guardou a linha vê a volta
+    [...SPAN_FULL, ...SPAN_SPARSE].forEach(x => { if (r[x]) (so[x] ||= {})[k] = r[x]; else if (so[x]) delete so[x][k]; });
+  });
+  so.steps = snap.steps;
+  return true;
+}
+
 // ---- partes e arranjo (Playlist). Cada estilo pode ter até 8 partes (A–H): Principal, Drop, Build-up... Cada parte
 // guarda os seus passos, grave, Hz por passo, efeitos, duração/força das notas e quantos passos tem. O resto (mesa,
 // kit, volume, afinação, BPM próprio, som contínuo) vale para a música toda. A parte aberta fica "espelhada" na

@@ -442,6 +442,16 @@ export const EXACT = {
   ', um projeto de': ', a project by', 'código no GitHub': 'code on GitHub', 'Créditos': 'Credits', 'Beat Lab · por': 'Beat Lab · by',
   'GitHub de enzosophi': 'enzosophi’s GitHub', 'Nomes': 'Language', 'Idioma dos nomes dos instrumentos': 'Language of the studio',
   'Nomes dos instrumentos em português ou em inglês': 'Studio in Portuguese or English',
+  // ---- trecho marcado (Duplicar, Repetir até o fim)
+  'Trecho marcado': 'Selected range', 'do passo': 'from step', 'ao': 'to', 'Primeiro passo do trecho': 'First step of the range', 'Último passo do trecho': 'Last step of the range',
+  'Duplicar →': 'Duplicate →', 'Cola uma cópia logo depois do trecho e marca a cópia (aumenta os passos da parte, se precisar)': 'Pastes a copy right after the range and selects the copy (adds steps to the part if needed)',
+  'Repetir até o fim': 'Repeat to the end', 'O trecho já vai até o último passo: aumente os Passos primeiro': 'The range already reaches the last step: raise Steps first',
+  'Volta como estava antes da última cópia': 'Goes back to how it was before the last copy', 'Desmarcar o trecho': 'Clear the range', 'Desmarcar (Esc)': 'Clear (Esc)',
+  'Shift + arrastar pelos passos marca outro trecho.': 'Shift + drag across the steps selects another range.', 'Só coube um pedaço do trecho.': 'Only part of the range fit.',
+  'Desfeito: voltou como estava.': 'Undone: back to how it was.', 'Não deu para desfazer: a parte aberta mudou.': 'Couldn’t undo: the open part changed.',
+  'Forte': 'Strong', 'Fraco': 'Soft', 'Cromo': 'Chrome', 'Grafite': 'Graphite', 'Dourado': 'Gold', 'Efeito': 'Effect', 'Desligado': 'Off',
+  '×2, ×3 e ×4': '×2, ×3 and ×4', '1 a 4': '1 to 4', 'Trecho': 'Range', 'Marcar daqui': 'Select from here', 'Até aqui': 'To here', 'Começa a marcar um trecho neste passo': 'Starts selecting a range at this step',
+  'Marque o começo do trecho aqui e o fim com o botão direito (ou segurando) no último passo.': 'Mark the start of the range here and the end with a right-click (or long press) on the last step.',
   'Idioma': 'Language', 'Origem': 'Origin', 'Tipo': 'Type', 'sem': 'none', 'vazio': 'empty', 'Idioma do estúdio': 'Language of the studio', 'Estúdio em português ou em inglês': 'Studio in Portuguese or English', 'Estúdio em português ou em inglês (o Guia e as Dicas ainda só em português)': 'Studio in Portuguese or English (the Guide and Tips are still Portuguese only)',
 };
 
@@ -570,7 +580,14 @@ export const RULES = [
   ['{1} agora é o {2} do kit "{3}".', '{1} is now the {2} of the “{3}” kit.'], ['{1} foi para o {2}, na mesa.', '{1} went to {2}, on the deck.'],
   ['{1} sons · {2} no kit', '{1} sounds · {2} in the kit'], ['{1} no kit', '{1} in the kit'], ['Kit de {1}', '{1} kit'], ['Pacote {1}', '{1} pack'],
   ['Usar {1} em', 'Use {1} in'], ['Tirar {1} do kit', 'Remove {1} from the kit'], ['mostrando {1}, use a busca', 'showing {1}, use search'],
-  ['Timbre: {1}', 'Sound: {1}'], ['{1}, o do estilo', '{1}, the style’s'],
+  ['Timbre: {1}', 'Sound: {1}'],
+  ['Copia o trecho em seguida, de novo e de novo, até o passo {1}', 'Copies the range right after it, again and again, up to step {1}'],
+  ['Marca do passo {1} até este, para duplicar ou repetir', 'Selects from step {1} to this one, to duplicate or repeat'],
+  [/^Cópia colada nos passos (\d+) a (\d+)\.$/, 'Copy pasted on steps {1} to {2}.'], [/^Cortada: o máximo é (\d+) passos\.$/, 'Cut short: the maximum is {1} steps.'],
+  [/^A parte agora tem (\d+) passos\.$/, 'The part now has {1} steps.'], [/^Trecho repetido até o passo (\d+)\.$/, 'Range repeated up to step {1}.'],
+  [/^1 cópia inteira\.$/, '1 full copy.'], [/^1 cópia inteira e uma cortada no fim\.$/, '1 full copy and one cut short at the end.'],
+  [/^(\d+) cópias inteiras\.$/, '{1} full copies.'], [/^(\d+) cópias inteiras e uma cortada no fim\.$/, '{1} full copies and one cut short at the end.'],
+  [/^(\d+) linhas$/, '{1} rows'],['{1}, o do estilo', '{1}, the style’s'],
 
   // ---- contagens (no fim: os moldes mais longos, acima, vêm primeiro)
   [/^([\d.,]+) passos$/, '{1} steps'], [/^1 passo$/, '1 step'], [/^([\d.,]+) compassos$/, '{1} bars'], [/^1 compasso$/, '1 bar'],
@@ -585,5 +602,5 @@ export const RULES = [
 
 // Iguais nas duas línguas (não contam como "sem tradução" nos testes).
 export const SAME = ['Beat Lab', 'LinkedIn', 'enzosophi', 'in', 'Play', 'Repeat', 'Reverb', 'Slowed', 'Slowed + Reverb', 'Speed up', 'Nightcore',
-  'Swing', 'Tap', 'Tape stop', 'Tempo', 'Natural', 'normal', 'Boom bap', 'Drift phonk', 'Hardstyle', 'House', 'Jazz hip-hop', 'Jumpstyle',
+  'Swing', 'Tap', 'Tape stop', 'Tempo', 'Natural', 'Dry/Wet', 'Feedback', 'normal', 'Boom bap', 'Drift phonk', 'Hardstyle', 'House', 'Jazz hip-hop', 'Jumpstyle',
   'Rawstyle', 'Reggaeton', 'Trap', 'Darksynth', 'Drill', 'Lo-fi', 'Casio RZ-1', 'House 909', 'Jump 2000', 'Synthwave 80', 'TR-808', 'LM-2', 'Jump', 'Synthwave'];

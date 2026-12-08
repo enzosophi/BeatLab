@@ -12,6 +12,7 @@ import { armDrag } from './drag.js';
 import { sampleOf } from '../audio/sampler.js';
 import { presetOf } from '../data/synths.js';
 import { iconOf } from './icons.js';
+import { inSel, selStart, markSpan } from './trecho.js';
 const synName = k => presetOf(synOf(k).preset)?.n || 'feito à mão';
 
 const seq = document.getElementById('seq');
@@ -54,7 +55,7 @@ function cellHTML(r, s, v) {
   const say = `${nameOf(r.k)}, passo ${s + 1}${soft ? ', fraco' : ''}${label ? ', ' + label.replace(ART_MARK[art], '') : ''}${art ? ', ' + ARTS[art] : ''}${L ? `, dura ${L} ${L === 1 ? 'passo' : 'passos'}` : ''}${GHOST_SAY[ghost] || ''}`;
   const tip = r.mel ? (lit ? 'Clique para apagar. Para trocar, use o Teclado (ícone de piano)' : `Clique para pôr ${r.mel === 'nota' ? 'uma nota' : 'um acorde'}`)
     : sizable(r.k) ? `Clique: liga, fraco, desliga. Puxe a borda direita do passo aceso para o som durar mais (ou menos). Botão direito (ou segure): ${r.roll ? '×2, ×3, ×4, ' : ''}${canNote(r) ? 'a nota, ' : ''}a duração` : '';
-  return `<button class="st g${(s >> 2) % 2 + 1}${lit ? ' on' : ''}${soft ? ' soft' : ''}${sz ? ' sz' : ''}${L ? ' long' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}${!r.mel && label.length > 2 ? ' nt' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}"${tip ? ` title="${tip}"` : ''}>${label}</button>`;
+  return `<button class="st g${(s >> 2) % 2 + 1}${inSel(r.k, s) ? ' sel' : ''}${lit ? ' on' : ''}${soft ? ' soft' : ''}${sz ? ' sz' : ''}${L ? ' long' : ''} ${ghost}${r.mel ? ' mel ' + r.mel : ''}${!r.mel && label.length > 2 ? ' nt' : ''}" data-r="${r.k}" data-s="${s}" aria-pressed="${lit}" aria-label="${say}"${tip ? ` title="${tip}"` : ''}>${label}</button>`;
 }
 
 const OPT = (val, text, now) => `<option value="${val}"${String(now) === String(val) ? ' selected' : ''}>${text}</option>`;
@@ -260,12 +261,36 @@ menu.setAttribute('role', 'dialog');
 document.body.append(menu);
 let menuAt = null, skipClick = false, press = null;
 
+// ---- trecho com o mouse: Shift + arrastar de um passo a outro (pode descer por várias linhas). Shift + clique sem
+// arrastar continua sendo o ×2, ×3, ×4. A barra do trecho fica em trecho.js.
+let span = null; // { k, s, moved }
+const stepAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.st[data-r]');
+seq.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.st[data-r]');
+  if (!b || !e.shiftKey || e.button || size || e.pointerType === 'touch') return;
+  e.preventDefault(); // sem selecionar texto
+  span = { k: b.dataset.r, s: +b.dataset.s, moved: false };
+});
+addEventListener('pointermove', e => {
+  if (!span) return;
+  const b = stepAt(e);
+  if (!b || (!span.moved && b.dataset.r === span.k && +b.dataset.s === span.s)) return;
+  span.moved = true;
+  markSpan(span.k, span.s, b.dataset.r, +b.dataset.s);
+});
+addEventListener('pointerup', () => {
+  if (!span) return;
+  if (span.moved) { skipClick = true; setTimeout(() => { skipClick = false; }, 60); } // o clique depois do arraste não liga o passo
+  span = null;
+});
+
 function menuHTML(k, s) {
   const r = rowOf(k), v = pattern()[k][s], lit = isOn(k, v);
   const opts = [[1, 'Forte'], [SOFT, 'Fraco'], ...(r.roll ? [[2, '×2'], [3, '×3'], [4, '×4']] : [])];
+  const anchor = selStart(), ends = anchor && !(anchor.k === k && anchor.s === s); // o trecho já começou: pode terminar aqui
   return `<p class="smhead">${nameOf(k)} · passo ${s + 1}</p>
-    <div class="smrow" role="group" aria-label="Batida">${opts.map(([x, t]) => `<button class="chip" data-sv="${x}" aria-pressed="${v === x}">${t}</button>`).join('')}
-      <button class="chip smoff" data-sv="0"${lit ? '' : ' disabled'}>Apagar</button></div>
+    ${r.mel ? '' : `<div class="smrow" role="group" aria-label="Batida">${opts.map(([x, t]) => `<button class="chip" data-sv="${x}" aria-pressed="${v === x}">${t}</button>`).join('')}
+      <button class="chip smoff" data-sv="0"${lit ? '' : ' disabled'}>Apagar</button></div>`}
     ${canNote(r) ? `<div class="smrow smnote" role="group" aria-label="Nota do passo"><span>Nota</span>
       <button class="chip" data-nt="-1" aria-label="Meio tom abaixo">−</button><output aria-live="polite">${stepNote(k, s)}</output>
       <button class="chip" data-nt="1" aria-label="Meio tom acima">+</button>
@@ -274,7 +299,10 @@ function menuHTML(k, s) {
       <button class="chip" data-ln="-1" aria-label="Um passo a menos"${lenAt(k, s) > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${lenWord(k, s)}</output>
       <button class="chip" data-ln="1" aria-label="Um passo a mais"${heldLen(k, s) < maxLen(k, s) || !lenAt(k, s) ? '' : ' disabled'}>+</button>
       <button class="chip" data-ln="0"${lenAt(k, s) ? '' : ' disabled'}>Natural</button></div>` : ''}
-    <p class="smhint">${r.roll ? 'Atalho: Shift+clique passa por ×2, ×3 e ×4; no teclado, 1 a 4. ' : ''}${canNote(r) ? 'No passo aceso, as setas ↑ e ↓ mudam a nota. ' : ''}${sizable(k) ? 'Duração: puxe a borda direita do passo, ou Shift + ← →.' : ''}</p>`;
+    <div class="smrow smnote" role="group" aria-label="Trecho"><span>Trecho</span>
+      <button class="chip" data-tm="from" title="Começa a marcar um trecho neste passo">Marcar daqui</button>
+      ${ends ? `<button class="chip" data-tm="to" title="Marca do passo ${anchor.s + 1} até este, para duplicar ou repetir">Até aqui</button>` : ''}</div>
+    <p class="smhint">${r.mel ? 'Marque o começo do trecho aqui e o fim com o botão direito (ou segurando) no último passo. ' : ''}${r.roll ?'Atalho: Shift+clique passa por ×2, ×3 e ×4; no teclado, 1 a 4. ' : ''}${canNote(r) ? 'No passo aceso, as setas ↑ e ↓ mudam a nota. ' : ''}${sizable(k) ? 'Duração: puxe a borda direita do passo, ou Shift + ← →.' : ''}</p>`;
 }
 function openMenu(b, x, y) {
   const k = b.dataset.r, s = +b.dataset.s;
@@ -294,7 +322,7 @@ function closeMenu(back) {
   if (back && menuAt) cellAt(menuAt.k, menuAt.s)?.focus({ preventScroll: true });
   menuAt = null;
 }
-const menuRow = b => b && !rowOf(b.dataset.r).mel && (rowOf(b.dataset.r).roll || canNote(rowOf(b.dataset.r)) || sizable(b.dataset.r));
+const menuRow = b => !!b; // todo passo tem pelo menos o Trecho
 
 seq.addEventListener('contextmenu', e => {
   const b = e.target.closest?.('.st[data-r]');
@@ -317,6 +345,12 @@ menu.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || !menuAt) return;
   const { k, s } = menuAt;
+  if (b.dataset.tm) { // trecho: o começo marca um passo só; "Até aqui" estica do começo até este
+    const a = selStart();
+    if (b.dataset.tm === 'from' || !a) markSpan(k, s); else markSpan(a.k, a.s, k, s);
+    closeMenu(false);
+    return document.querySelector('.trbar [data-tr="dup"]:not([disabled]), .trbar .trn')?.focus({ preventScroll: true });
+  }
   if (b.dataset.sv !== undefined) {
     setStep(rowOf(k), s, +b.dataset.sv);
     return closeMenu(true);

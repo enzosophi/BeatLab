@@ -46,7 +46,9 @@ const upper = () => Object.fromEntries(Object.entries(EXACT).filter(([pt]) => pt
 // O que já é igual nas duas línguas: nomes em inglês dos instrumentos, notas e acordes (C4, Dm7, F#, add9), siglas,
 // números com unidade (120 Hz, −3 dB) e listas só disso.
 const KEEP = new Set([...Object.values(EN), ...SAME]);
-const one = t => !LETTERS.test(t) || KEEP.has(t) || /^[A-G][#b♯♭]?[\w#♯♭/+°ø()-]*$/.test(t) || /^(add|dim|maj|sus|m)\d*$/.test(t)
+// Nome de nota ou acorde: C4, F#, Dm7, Cmaj7, Gsus4, Cadd9, B°, G/B (e não palavras como "Forte").
+const CHORD = /^[A-G][#b♯♭]?-?\d?(maj|min|dim|aug|sus|add|m|M|°|ø)?\d*((sus|add|maj)\d+|[#b♯♭+]\d+|\(\w+\))*(\/[A-G][#b♯♭]?)?$/;
+const one = t => !LETTERS.test(t) || KEEP.has(t) || CHORD.test(t) || /^(add|dim|maj|sus|m)\d*$/.test(t)
   || /^[A-Z0-9 .&/+!-]+$/.test(t) || /^[-−+]?[\d.,]+( → [\d.,]+)?\s?(Hz|kHz|dB|ms|s|bits|st|cents|MB|BPM|px|%)$/.test(t);
 const same = t => one(t) || t.split(/, | · /).every(one);
 // Número com vírgula vira número com ponto ("0,5 s" → "0.5 s").

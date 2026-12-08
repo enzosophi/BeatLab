@@ -514,3 +514,16 @@
 .rk.turning .rkd::after{background:radial-gradient(circle at 35% 28%,#ffffff60,#0000 50%),linear-gradient(160deg,#59637a,#1b2130)}
 @media(max-width:760px){.ftop{grid-template-columns:minmax(0,1fr)}.fcover{display:none}.fico{display:inline-flex}.strip.focus{padding:12px}
   .fx-x{position:absolute;top:10px;right:10px}.fname{padding-right:50px}.fname h3{font-size:21px}.fxgrid{grid-template-columns:minmax(0,1fr)}}
+/* trecho marcado (trecho.js): os passos ganham uma moldura; a barra fica presa no alto da tela enquanto a mesa rola */
+.st.sel{outline:2px dashed var(--paper);outline-offset:-2px}
+.trbar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px;padding:10px 12px;
+  border:1px solid var(--edge);border-radius:8px;background:var(--deck);box-shadow:0 12px 34px #000a;font:600 14px "Schibsted Grotesk",system-ui,sans-serif}
+.trbar[hidden]{display:none}
+.trbar label{display:flex;align-items:center;gap:6px;color:var(--soft)}
+.trwho{font-weight:800}
+.trn{width:5.2em;min-height:40px;padding:0 8px;border:1px solid var(--edge);border-radius:4px;background:var(--cell);color:var(--paper);font:700 15px var(--display)}
+.trlen{color:var(--soft);margin-right:auto}
+.trbar .chip{min-height:40px}
+.trbar .chip[disabled]{opacity:.45;cursor:default}
+.trx{min-width:44px;font-size:20px!important}
+.trmsg{flex:1 0 100%;margin:0;font-size:13px;font-weight:500;color:var(--soft)}

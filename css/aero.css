@@ -199,3 +199,10 @@ html[data-bg=dentro] .machine .deck{background:rgb(4 6 10 / .86);-webkit-backdro
 .machine .sw[aria-pressed=true] i{background:var(--glass),radial-gradient(circle at 40% 35%,#fff,var(--a) 70%)}
 .machine .ftags span{background:var(--glass),var(--a);box-shadow:0 0 8px color-mix(in srgb,var(--a) 45%,transparent)}
 .machine .rk .rkd::before{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--a) 70%,transparent))}
+/* trecho marcado */
+.machine .st.sel{outline:2px solid color-mix(in oklab,var(--a),#fff 35%);outline-offset:-2px;box-shadow:0 0 12px color-mix(in srgb,var(--a) 55%,transparent)}
+.machine .trbar{border-radius:16px;border-color:#262d3c;background:linear-gradient(180deg,#1a2030f2,#0b0e15f2);
+  box-shadow:inset 0 1px 0 #ffffff17,0 0 0 1px #000a,0 14px 40px #000c,0 0 18px color-mix(in srgb,var(--a) 22%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.machine .trwho{color:color-mix(in oklab,var(--a) 75%,#fff);text-shadow:0 0 8px color-mix(in srgb,var(--a) 55%,transparent)}
+.machine .trn{border-radius:999px;border-color:#4a5468;background:#0a0d14;text-align:center;box-shadow:inset 0 1px 3px #0008}
+.machine .trn:focus{outline:2px solid var(--a);outline-offset:1px}
