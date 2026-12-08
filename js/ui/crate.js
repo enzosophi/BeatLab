@@ -19,7 +19,7 @@ function redraw() {
 
 export function initCrate() {
   box.innerHTML = STYLES.map((s, i) =>
-    `<button class="rec" id="st-${s.id}" data-i="${i}">${coverSVG(i, s)}<span>${s.nome}</span></button>`).join('');
+    `<button class="rec" id="st-${s.id}" data-i="${i}"><span class="case">${coverSVG(i, s)}</span><span class="nm">${s.nome}</span></button>`).join('');
   // Clicar numa capa troca o gênero; clicar na que já está escolhida abre o card dela.
   box.addEventListener('click', e => {
     const b = e.target.closest('.rec');

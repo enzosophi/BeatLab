@@ -2,17 +2,19 @@
    vidro brilhando no topo de cada peça, pads retroiluminados e neon só onde há estado (passo aceso, Play, aba aberta,
    medidores). O neon é a tinta do disco escolhido (--a e --b), então cada estilo acende a máquina de um jeito.
    Fica por cima das outras folhas: só pinta, não muda o lugar de nada. */
+:root{
+  /* cromo: faixas claras e escuras, como metal polido refletindo o teto */
+  --chrome:linear-gradient(135deg,#f4f7fb 0%,#8b94a7 16%,#262c38 36%,#b9c2d0 58%,#353c4b 78%,#e6ebf3 100%);
+  /* vidro: metade de cima clara, corte seco no meio (o brilho de botão da época) */
+  --glass:linear-gradient(180deg,#ffffff38 0%,#ffffff0c 48%,#0000 50%);
+  --metal:linear-gradient(180deg,#323a4c 0%,#1a1f2b 50%,#10141c 51%,#1c2230 100%);
+}
 .machine{
   --body:color-mix(in oklab,var(--deep) 14%,#090c13);
   --deck:color-mix(in oklab,var(--deep) 12%,#05070c);
   --cell:color-mix(in oklab,var(--deep) 20%,#1a2030);
   --edge:color-mix(in oklab,var(--deep) 16%,#3a4457);
   --soft:color-mix(in oklab,var(--paper) 70%,#7b86a0);
-  /* cromo: faixas claras e escuras, como metal polido refletindo o teto */
-  --chrome:linear-gradient(135deg,#f4f7fb 0%,#8b94a7 16%,#262c38 36%,#b9c2d0 58%,#353c4b 78%,#e6ebf3 100%);
-  /* vidro: metade de cima clara, corte seco no meio (o brilho de botão da época) */
-  --glass:linear-gradient(180deg,#ffffff38 0%,#ffffff0c 48%,#0000 50%);
-  --metal:linear-gradient(180deg,#323a4c 0%,#1a1f2b 50%,#10141c 51%,#1c2230 100%);
   --neon:var(--a);
   --glow:0 0 14px color-mix(in srgb,var(--neon) 55%,transparent),0 0 2px color-mix(in srgb,var(--neon) 80%,transparent);
   position:relative;isolation:isolate;border:3px solid transparent;border-radius:30px;
@@ -27,6 +29,33 @@ body:has(.machine){background:radial-gradient(120% 70% at 50% 0%,color-mix(in ok
 /* reflexo no "chão": um brilho achatado na cor do disco embaixo do tocador */
 .machine::after{content:"";position:absolute;z-index:-1;left:8%;right:8%;bottom:-34px;height:40px;border-radius:50%;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 34%,transparent),transparent);filter:blur(10px);pointer-events:none}
+
+/* ---- topo: o nome em cromo com o neon do disco por trás, e a caixa de discos vira uma prateleira de vidro
+   com estojos de CD (borda de cromo, reflexo em diagonal). O disco escolhido acende e sobe. */
+.top{position:relative;padding-bottom:6px}
+.top h1{width:max-content;background:linear-gradient(180deg,#ffffff 0%,#dfe5ee 30%,#7f889b 50%,#2b313d 52%,#9aa3b4 74%,#f2f5fa 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 #000) drop-shadow(0 0 18px color-mix(in srgb,var(--a) 45%,transparent))}
+.top .lead{color:color-mix(in oklab,var(--paper) 70%,#7b86a0)}
+.top .link{color:var(--a);text-shadow:0 0 10px color-mix(in srgb,var(--a) 45%,transparent)}
+.top .link:hover{color:color-mix(in oklab,var(--a),#fff 40%)}
+.top .crate{grid-auto-columns:minmax(86px,1fr);gap:12px;margin-top:18px;padding:18px 16px 16px;border-radius:24px;border:2px solid transparent;
+  background:linear-gradient(180deg,#0e121a,#05070b) padding-box,var(--chrome) border-box;
+  box-shadow:inset 0 2px 12px #000,0 0 0 1px #000,0 20px 40px -24px color-mix(in srgb,var(--a) 50%,transparent)}
+.top .rec .case{position:relative;display:block;border-radius:12px;padding:3px;background:var(--chrome);
+  box-shadow:0 0 0 1px #000,0 8px 16px -6px #000;transition:transform .2s,box-shadow .2s}
+.top .rec svg{border-radius:9px;transition:none}
+.top .rec .case::after{content:"";position:absolute;inset:3px;border-radius:9px;pointer-events:none;
+  background:linear-gradient(155deg,#ffffff4d 0%,#ffffff12 32%,#0000 33%)}
+.top .rec .nm{display:block;margin-top:10px}
+.top .rec:hover svg,.top .rec[aria-pressed=true] svg{transform:none;outline:0}
+.top .rec:hover .case{transform:translateY(-4px);box-shadow:0 0 0 1px #000,0 0 16px color-mix(in srgb,var(--a) 40%,transparent)}
+.top .rec[aria-pressed=true] .case{transform:translateY(-8px);background:linear-gradient(135deg,color-mix(in oklab,var(--a),#fff 45%),var(--a) 45%,color-mix(in oklab,var(--a),#000 35%));
+  box-shadow:0 0 0 1px #000,0 0 22px color-mix(in srgb,var(--a) 70%,transparent),0 18px 20px -10px color-mix(in srgb,var(--a) 60%,transparent)}
+.top .rec[aria-pressed=true] .nm{color:var(--a);text-shadow:0 0 10px color-mix(in srgb,var(--a) 50%,transparent)}
+.top .rec:focus-visible{outline:0}
+.top .rec:focus-visible .case{outline:3px solid var(--a);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.top .rec .case{transition:none}}
 
 /* ---- Play: cromo em volta, vidro aceso no meio */
 .machine .play{position:relative;width:84px;height:84px;border:4px solid transparent;color:var(--ink);
