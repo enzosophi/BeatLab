@@ -2,7 +2,7 @@
    (z-index 10), então some quando o café está na frente. */
 .tipsfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:8;
   display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 8px;border:0;border-radius:999px;
-  background:var(--a);color:var(--ink);font:800 15px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px #0009}
+  background:var(--a);color:var(--ink);font:800 15px var(--ui);cursor:pointer;box-shadow:0 8px 24px #0009}
 .tipsfab i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--a);font:900 17px var(--display);font-style:normal}
 .tipsfab:hover{filter:brightness(1.08)}
 .tipsfab[aria-expanded=true]{background:var(--paper)}
@@ -28,8 +28,8 @@
 .tipsbody ul{list-style:none;margin:0;padding:0}
 .tipsbody li{display:grid;gap:2px;padding:10px 0;border-bottom:1px solid color-mix(in oklab,var(--edge),transparent 55%)}
 .tipsbody li:last-child{border-bottom:0}
-.tipsbody b{font:700 15px "Schibsted Grotesk",system-ui,sans-serif;color:var(--paper)}
-.tipsbody span{font:500 14px/1.5 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+.tipsbody b{font:700 15px var(--ui);color:var(--paper)}
+.tipsbody span{font:500 14px/1.5 var(--ui);color:var(--soft)}
 .tipsbody a{color:var(--a);text-underline-offset:3px}
 .tipsbody a:hover{color:var(--paper)}
 .tipsbody kbd{font-size:12.5px;padding:0 5px;color:var(--paper)}
@@ -45,7 +45,7 @@
 /* Nomes PT/EN: fora da mesa, num botão que acompanha a tela, em cima do Dicas */
 .langfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 56px);z-index:8;
   display:flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:color-mix(in oklab,var(--deck),transparent 10%);
-  backdrop-filter:blur(6px);border:1px solid color-mix(in oklab,var(--edge),transparent 30%);box-shadow:0 6px 18px #0007;font:600 12px "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft)}
+  backdrop-filter:blur(6px);border:1px solid color-mix(in oklab,var(--edge),transparent 30%);box-shadow:0 6px 18px #0007;font:600 12px var(--ui);color:var(--soft)}
 .langfab .chip{min-height:30px;padding:0 9px;font-size:12.5px;border-radius:999px}
 body:has(#tips:not([hidden])) .langfab{visibility:hidden}
 @media(max-width:600px){.langfab{right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 54px)}.langfab > span{display:none}.langfab{padding-left:4px}}

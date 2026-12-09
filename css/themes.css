@@ -80,6 +80,78 @@ html[data-theme=carbono]{
   --t-room:radial-gradient(120% 70% at 50% 0%,#2b0c0c,#060404 70%);
 }
 
+/* ---- Frutiger Aero: céu azul, vidro brilhante, bolhas e um gramado verde embaixo. As placas ficam num azul
+   médio, para o texto claro continuar legível em cima do vidro. */
+html[data-theme=frutiger]{
+  --glass:linear-gradient(180deg,#ffffffc0 0%,#ffffff40 44%,#0000 50%);
+  --t-glow:radial-gradient(9% 7% at 12% 9%,#ffffff70,#ffffff20 60%,#0000 72%),radial-gradient(5% 4% at 88% 16%,#ffffff60,#ffffff18 60%,#0000 72%),
+    radial-gradient(3.5% 2.6% at 80% 30%,#ffffff50,#0000 72%),linear-gradient(180deg,#ffffff38,#ffffff0a 22%,#0000 40%);
+  --t-body:linear-gradient(180deg,#3aa6ecf2 0%,#1f7ccaf2 45%,#155fa6f5 100%);
+  --t-plate:linear-gradient(180deg,#ffffff2e,#ffffff08 46%,#0000 50%),#0d5394d9;
+  --t-edge:#a8dcff90;
+  --t-bar:linear-gradient(180deg,#ffffff50,#ffffff10 48%,#0000 50%),linear-gradient(180deg,#3fb0f0,#1a6fbf);
+  --t-deck:linear-gradient(180deg,#073a6b,#04254a);--t-deck-flat:#04254a;
+  --t-btn:linear-gradient(180deg,#ffffff 0%,#dcf2ff 48%,#a7dbff 52%,#e8f8ff 100%);--t-btn-edge:#7cc2ef;--t-btn-ink:#08345a;--t-btn-shadow:0 1px 0 #ffffffc0;
+  --t-pad:linear-gradient(180deg,#ffffff30,#0000 50%),linear-gradient(180deg,#2378c2,#134f8c);
+  --t-lcd:linear-gradient(165deg,#ffffff80 0 34%,#0000 34.5%),linear-gradient(180deg,#e9f9ff,#b4e6fb);
+  --t-lcd-ink:#0a3b66;--t-lcd-glow:none;
+  --t-room:radial-gradient(7% 5% at 8% 30%,#ffffff60,#ffffff10 70%,#0000 72%),radial-gradient(4% 3% at 93% 44%,#ffffff55,#0000 72%),
+    radial-gradient(60% 30% at 50% 0%,#ffffff70,#0000 70%),linear-gradient(180deg,#59c3ff 0%,#a9e2ff 38%,#d8f4ff 55%,#8fd86a 78%,#3f9d3a 100%);
+}
+html[data-theme=frutiger] .top .lead{color:#08345a}
+html[data-theme=frutiger] .top .link{color:#0b5fb0;text-shadow:none}
+html[data-theme=frutiger] .st{border-radius:10px}
+html[data-theme=frutiger] .machine :is(.btn,.chip,.lcdbtn){box-shadow:inset 0 1px 0 #fff,0 1px 0 #0005,0 3px 8px #0a3b6655}
+
+/* ---- Neo Aero: o Aero de agora, vidro fosco (glassmorphism) flutuando numa aurora roxa, rosa e verde-água */
+html[data-theme=neoaero]{
+  --glass:linear-gradient(180deg,#ffffff2a 0%,#ffffff08 50%,#0000 51%);
+  --t-glow:radial-gradient(60% 40% at 15% 0%,#8b7bff30,#0000 70%),radial-gradient(50% 40% at 90% 10%,#2ee6d026,#0000 70%);
+  --t-body:linear-gradient(180deg,#ffffff14,#ffffff06),#14142ab8;
+  --t-plate:linear-gradient(180deg,#ffffff16,#ffffff06),#10102499;
+  --t-edge:#ffffff2e;
+  --t-bar:linear-gradient(180deg,#ffffff1c,#ffffff08),#15153099;
+  --t-deck:#0a0a1ccc;--t-deck-flat:#0a0a1c;
+  --t-btn:linear-gradient(180deg,#ffffff22,#ffffff0c);--t-btn-edge:#ffffff38;--t-btn-ink:#fff;--t-btn-shadow:none;
+  --t-pad:linear-gradient(180deg,#ffffff14,#ffffff05);
+  --t-lcd:linear-gradient(165deg,#ffffff1a 0 34%,#0000 34.5%),#0b0c20d9;
+  --t-lcd-ink:var(--a);--t-lcd-glow:0 0 10px var(--a);
+  --t-room:radial-gradient(50% 45% at 15% 12%,#7b5cffa0,#0000 70%),radial-gradient(45% 40% at 88% 22%,#00d8c090,#0000 70%),
+    radial-gradient(55% 45% at 50% 100%,#ff5ca880,#0000 70%),#0b0b1e;
+}
+html[data-theme=neoaero] .machine,html[data-theme=neoaero]:not([data-bg=dentro]) .machine :is(.console,.palette,.pads,.pager,.parts,.mixer,.screens){-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+html[data-theme=neoaero] .machine :is(.console,.palette,.pads,.pager,.parts,.mixer){border-radius:22px}
+html[data-theme=neoaero] .st{border-radius:9px;border:1px solid #ffffff14}
+
+/* ---- Frutiger Deep: o Aero no fundo do mar. Azul profundo, raios de luz entrando na água, bolhas subindo e
+   o brilho de água-viva nos visores. */
+html[data-theme=deep]{
+  --glass:linear-gradient(180deg,#ffffff9a 0%,#ffffff26 44%,#0000 50%);
+  --t-glow:radial-gradient(4% 3% at 10% 20%,#bff8ff50,#0000 72%),radial-gradient(2.5% 2% at 14% 12%,#bff8ff40,#0000 72%),radial-gradient(3% 2.4% at 90% 26%,#bff8ff40,#0000 72%),
+    repeating-linear-gradient(100deg,#9feaff0c 0 26px,#0000 26px 80px),linear-gradient(180deg,#5fd8ff24,#0000 30%);
+  --t-body:linear-gradient(180deg,#0f6390eb 0%,#08405ff2 45%,#04253bf7 100%);
+  --t-plate:linear-gradient(180deg,#ffffff1a,#ffffff05 46%,#0000 50%),#053552d9;
+  --t-edge:#3fb6d980;
+  --t-bar:linear-gradient(180deg,#ffffff38,#ffffff08 48%,#0000 50%),linear-gradient(180deg,#1584b3,#0a4a70);
+  --t-deck:linear-gradient(180deg,#03243a,#011422);--t-deck-flat:#011422;
+  --t-btn:linear-gradient(180deg,#a6f1ff 0%,#3bc0e2 48%,#1593bb 52%,#5ad4f0 100%);--t-btn-edge:#7fdcf2;--t-btn-ink:#02253a;--t-btn-shadow:0 1px 0 #ffffff80;
+  --t-pad:linear-gradient(180deg,#ffffff1c,#0000 50%),linear-gradient(180deg,#0b5a80,#063a56);
+  --t-lcd:linear-gradient(165deg,#ffffff14 0 34%,#0000 34.5%),radial-gradient(120% 140% at 30% 0%,#05344f,#010b14 78%);
+  --t-lcd-ink:#5ff5ff;--t-lcd-glow:0 0 10px #2ee6ff;
+  --t-room:radial-gradient(3% 2% at 6% 40%,#bff8ff40,#0000 72%),radial-gradient(2% 1.5% at 95% 60%,#bff8ff38,#0000 72%),
+    repeating-linear-gradient(100deg,#9feaff0a 0 40px,#0000 40px 120px),linear-gradient(180deg,#0b5a85 0%,#063452 32%,#031a2c 66%,#010811 100%);
+}
+html[data-theme=deep] .st{border-radius:10px}
+
+/* ---- ícones dos instrumentos (Aparência): o mesmo desenho, em traço grosso, preenchido, neon, bolha ou nada */
+html[data-icons=grosso] .ico{stroke-width:2.6}
+html[data-icons=cheio] .ico{fill:currentColor;fill-opacity:.3}
+html[data-icons=neon] :is(.lab,.block) .ico{color:var(--a);filter:drop-shadow(0 0 4px var(--a)) drop-shadow(0 0 1px var(--a))}
+html[data-icons=bolha] :is(.lab,.block) .ico{box-sizing:border-box;width:26px;height:26px;padding:4px;border-radius:50%;color:#fff;stroke-width:2.2;
+  background:linear-gradient(180deg,#ffffffd0 0%,#ffffff38 46%,#0000 50%),radial-gradient(circle at 50% 80%,color-mix(in oklab,var(--a),#fff 35%),color-mix(in oklab,var(--a),#000 40%) 85%);
+  box-shadow:0 1px 3px #0009,inset 0 -2px 3px #0005}
+html[data-icons=sem] :is(.lab,.block) .ico{display:none}
+
 /* ---- os cartões de tema no painel Aparência: uma faixa com a cara de cada um */
 .thms{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .thm{display:grid;gap:4px;align-content:start;text-align:left;padding:8px;border-radius:12px;border:1px solid var(--edge);background:#0a0d13;color:var(--paper);cursor:pointer;font:inherit}
@@ -93,4 +165,8 @@ html[data-theme=carbono]{
 .thm[data-themepick=plastico] i{background:radial-gradient(40% 60% at 20% 20%,#ffffff70,#0000 70%),linear-gradient(90deg,#21c7c7cc 0 55%,#ff8a3dcc 55%)}
 .thm[data-themepick=aqua] i{background:linear-gradient(180deg,#ffffffb8 0%,#ffffff38 44%,#0000 50%),linear-gradient(90deg,#3a9bff 0 55%,#dcefff 55%)}
 .thm[data-themepick=carbono] i{background:repeating-linear-gradient(45deg,#ffffff14 0 2px,#0000 2px 4px),linear-gradient(90deg,#16171a 0 55%,#ff2a2a 55% 78%,#ffb020 78%)}
+.thm[data-themepick=frutiger] i{background:radial-gradient(14% 40% at 18% 35%,#ffffffd0,#ffffff30 60%,#0000 70%),linear-gradient(180deg,#ffffffa0 0%,#ffffff20 45%,#0000 50%),linear-gradient(180deg,#59c3ff 0 60%,#7ed35a 60%)}
+.thm[data-themepick=neoaero] i{background:radial-gradient(60% 120% at 15% 20%,#7b5cff,#0000 70%),radial-gradient(50% 120% at 85% 30%,#00d8c0,#0000 70%),radial-gradient(60% 120% at 50% 120%,#ff5ca8,#0000 70%),#14142a}
+.thm[data-themepick=deep] i{background:radial-gradient(6% 18% at 20% 60%,#bff8ffa0,#0000 72%),radial-gradient(4% 12% at 30% 30%,#bff8ff80,#0000 72%),repeating-linear-gradient(100deg,#9feaff22 0 10px,#0000 10px 26px),linear-gradient(180deg,#0f6390,#031a2c)}
 @media(forced-colors:active){.thm[aria-pressed=true]{outline:3px solid Highlight}}
+#skinIcoT{margin-top:10px}

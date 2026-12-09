@@ -40,7 +40,7 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 #cafeMsg:empty{display:none}
 /* Aviso de computador sem placa de vídeo: entrar direto no estúdio ou ver o café mesmo assim. */
 .cafe-ask{position:absolute;left:50%;top:44%;z-index:3;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));display:grid;gap:10px;padding:20px 22px;
-  border:1px solid #efe8da40;border-radius:8px;background:#17181aeb;backdrop-filter:blur(8px);color:#efe8da;font:500 14.5px/1.5 "Schibsted Grotesk",system-ui,sans-serif;box-shadow:0 20px 60px #0005}
+  border:1px solid #efe8da40;border-radius:8px;background:#17181aeb;backdrop-filter:blur(8px);color:#efe8da;font:500 14.5px/1.5 var(--ui);box-shadow:0 20px 60px #0005}
 .cafe-ask[hidden]{display:none}
 .cafe-ask b{font:800 21px/1.15 var(--display);font-stretch:115%;color:#f6f0e2}
 .cafe-ask p{margin:0}
@@ -63,7 +63,7 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 .cafe-sit[hidden]{display:none}
 /* Cartão da capa clicada (pôster ou vinil): título, referência, notas e o botão de usar o andamento. */
 .cafe-card{position:absolute;right:max(4vw,16px);bottom:clamp(130px,19vh,170px);width:min(300px,calc(100vw - 32px));display:grid;gap:5px;padding:14px 16px 14px;
-  border:1px solid #efe8da40;border-radius:6px;background:#17181ae0;backdrop-filter:blur(8px);color:#efe8da;font:500 13px/1.45 "Schibsted Grotesk",system-ui,sans-serif}
+  border:1px solid #efe8da40;border-radius:6px;background:#17181ae0;backdrop-filter:blur(8px);color:#efe8da;font:500 13px/1.45 var(--ui)}
 .cafe-card[hidden]{display:none}
 .cafe-card .cc-k{margin:0;font:500 10.5px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#efe8da99}
 .cafe-card b{font:800 19px/1.1 var(--display);font-stretch:115%;color:#f6f0e2;padding-right:20px}
@@ -95,5 +95,5 @@ html.in-cafe{overflow:hidden;scrollbar-gutter:auto}
 .needle .label{position:absolute;inset:34%;border-radius:50%;background:var(--deep);box-shadow:0 0 0 calc(var(--d) * .012) var(--a);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;color:var(--a);text-align:center;font-size:calc(var(--d) * .018)}
 .needle .label b{font:900 2.6em/1 var(--display);font-stretch:130%;letter-spacing:-.02em;max-width:80%}
-.needle .label span{font:600 1em "Schibsted Grotesk",system-ui,sans-serif;opacity:.85}
+.needle .label span{font:600 1em var(--ui);opacity:.85}
 .needle .label i{position:absolute;width:3%;height:3%;border-radius:50%;background:#0a0a0b}

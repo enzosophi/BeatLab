@@ -14,7 +14,7 @@
 .hear:hover{background:radial-gradient(circle,var(--paper) 0 3px,var(--deep) 3.5px 15px,var(--ink) 15.5px 100%)}
 /* Guia: botões que abrem as Dicas na categoria certa (o papel é claro, então botão escuro) */
 .guidego{display:flex;flex-wrap:wrap;gap:8px}
-.guidego button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:700 15px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
+.guidego button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:700 15px var(--ui);cursor:pointer}
 .guidego button:hover{background:var(--deep)}
 footer{padding-block:24px 36px;color:var(--soft);font-size:14px}
 footer p{margin:0;max-width:100ch}

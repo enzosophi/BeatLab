@@ -16,12 +16,29 @@ export const THEMES = [
   { id: 'plastico', n: 'Plástico translúcido', d: 'Carcaça de plástico colorido e transparente, com brilho de bolha. A cor segue o neon.', neon: '#21c7c7', neon2: '#ff8a3d', finish: 'neon' },
   { id: 'aqua', n: 'Aqua gel', d: 'Botões de gel brilhante, listras finas no fundo e visor azul-claro.', neon: '#3a9bff', neon2: '#7fe0ff', finish: 'cromo' },
   { id: 'carbono', n: 'Carbono tuning', d: 'Fibra de carbono, borracha preta, LEDs vermelhos e visor âmbar, como som de carro tunado.', neon: '#ff2a2a', neon2: '#ffb020', finish: 'grafite' },
+  { id: 'frutiger', n: 'Frutiger Aero', d: 'Céu azul, vidro brilhante, bolhas e verde de natureza: o otimismo limpo do fim dos anos 2000.', neon: '#7ee04a', neon2: '#3fc2ff', finish: 'cromo' },
+  { id: 'neoaero', n: 'Neo Aero', d: 'A volta do Aero hoje: vidro fosco por cima de uma aurora roxa, rosa e verde-água.', neon: '#8b7bff', neon2: '#2ee6d0', finish: 'neon' },
+  { id: 'deep', n: 'Frutiger Deep', d: 'O Aero no fundo do mar: azul profundo, raios de luz na água, bolhas e brilho de água-viva.', neon: '#2ef2ff', neon2: '#7dffb0', finish: 'cromo' },
+];
+// Fontes: as do Google Fonts só carregam quando escolhidas; Tahoma, Verdana e Trebuchet já vêm no computador.
+export const FONTS = [
+  { id: 'padrao', n: 'Padrão', d: 'Schibsted Grotesk no texto e Anybody nos títulos.' },
+  { id: 'nunito', n: 'Arredondada', d: 'Nunito: letras redondas e macias, bem Frutiger Aero.', g: 'Nunito:wght@400..900', ui: '"Nunito"', disp: '"Nunito"' },
+  { id: 'tecno', n: 'Tecno', d: 'Orbitron nos títulos e Exo 2 no texto: ficção científica dos anos 2000.', g: 'Orbitron:wght@400..900&family=Exo+2:wght@400..800', ui: '"Exo 2"', disp: '"Orbitron"' },
+  { id: 'pixel', n: 'Pixel', d: 'Pixelify Sans: letras de videogame e de tela de baixa resolução.', g: 'Pixelify+Sans:wght@400..700', ui: '"Pixelify Sans"', disp: '"Pixelify Sans"' },
+  { id: 'tahoma', n: 'Tahoma e Verdana', d: 'As fontes de sistema dos computadores dos anos 2000.', ui: 'Tahoma,Verdana', disp: 'Verdana,Tahoma' },
+  { id: 'trebuchet', n: 'Trebuchet', d: 'Trebuchet MS, a fonte dos sites e blogs dos anos 2000.', ui: '"Trebuchet MS"', disp: '"Trebuchet MS"' },
+];
+// Ícones dos instrumentos (mesa e prateleira): o desenho é o mesmo, muda o jeito (css/themes.css, data-icons).
+export const ICONS = [
+  { id: 'traco', n: 'Traço' }, { id: 'grosso', n: 'Traço grosso' }, { id: 'cheio', n: 'Preenchido' },
+  { id: 'neon', n: 'Neon' }, { id: 'bolha', n: 'Bolha de vidro' }, { id: 'sem', n: 'Sem ícones' },
 ];
 export const SWATCHES = [
   ['#3dff7a', 'Verde'], ['#2de2ff', 'Ciano'], ['#3d7bff', 'Azul'], ['#a46bff', 'Roxo'],
   ['#ff3df2', 'Magenta'], ['#ff3b4d', 'Vermelho'], ['#ff8a1f', 'Laranja'], ['#ffe53b', 'Amarelo'],
 ];
-const DEF = { theme: null, neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
+const DEF = { theme: null, font: 'padrao', icons: 'traco', neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
 const HEX = /^#[0-9a-f]{6}$/i;
 const clamp = (v, a, b, d) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d);
 
@@ -30,6 +47,8 @@ function clean(s) {
   s = s && typeof s === 'object' ? s : {};
   return {
     theme: THEMES.some(t => t.id === s.theme) ? s.theme : null,
+    font: FONTS.some(f => f.id === s.font) ? s.font : DEF.font,
+    icons: ICONS.some(i => i.id === s.icons) ? s.icons : DEF.icons,
     neon: HEX.test(s.neon) ? s.neon.toLowerCase() : null,
     neon2: HEX.test(s.neon2) ? s.neon2.toLowerCase() : null,
     finish: FINISHES.some(f => f.id === s.finish) ? s.finish : DEF.finish,
@@ -102,12 +121,26 @@ async function shownImage() {
   return blurred.url;
 }
 
+// ---- fonte: troca as variáveis --ui (texto) e --display (títulos); a do Google Fonts entra na primeira vez.
+function useFont(f) {
+  const st = document.documentElement.style;
+  if (!f?.ui) { st.removeProperty('--ui'); st.removeProperty('--display'); return; }
+  if (f.g && !document.getElementById('font-' + f.id)) {
+    const l = Object.assign(document.createElement('link'), { id: 'font-' + f.id, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${f.g}&display=swap` });
+    document.head.append(l);
+  }
+  st.setProperty('--ui', `${f.ui},system-ui,sans-serif`);
+  st.setProperty('--display', `${f.disp},system-ui,sans-serif`);
+}
+
 // ---- aplica no <html> e avisa a caixa de discos para repintar as tintas.
 let applying = 0;
 async function apply() {
   const html = document.documentElement, run = ++applying;
   html.dataset.finish = skin.finish;
   if (skin.theme) html.dataset.theme = skin.theme; else delete html.dataset.theme;
+  if (skin.icons !== DEF.icons) html.dataset.icons = skin.icons; else delete html.dataset.icons;
+  useFont(FONTS.find(f => f.id === skin.font));
   html.dataset.gloss = skin.gloss ? 'on' : 'off';
   html.style.setProperty('--skin-dim', skin.dim);
   const url = await shownImage().catch(() => img);
@@ -149,6 +182,8 @@ function sync() {
   document.querySelectorAll('[data-swatch]').forEach(b => b.setAttribute('aria-pressed', b.dataset.swatch === s.neon));
   document.querySelectorAll('[data-fin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fin === s.finish));
   document.querySelectorAll('[data-themepick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themepick === (s.theme || '')));
+  document.querySelectorAll('[data-fontpick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fontpick === s.font));
+  document.querySelectorAll('[data-iconpick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.iconpick === s.icons));
   $('skinGloss').checked = s.gloss;
   document.querySelectorAll('[data-bgwhere]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.bgwhere === s.bg); b.disabled = !img; });
   $('skinDim').value = Math.round(s.dim * 100);
@@ -166,6 +201,8 @@ export function initSkin() {
   $('skinSw').innerHTML = SWATCHES.map(([h, n]) => `<button class="swatch" data-swatch="${h}" style="--sw:${h}" aria-pressed="false" aria-label="${n}" title="${n}"></button>`).join('');
   $('skinThm').innerHTML = [{ id: '', n: 'Dark Aero', d: 'O padrão: carcaça escura com borda de cromo e o neon do disco.' }, ...THEMES].map(t =>
     `<button class="thm" data-themepick="${t.id}" aria-pressed="false"><i aria-hidden="true"></i><b>${t.n}</b><small>${t.d}</small></button>`).join('');
+  $('skinFont').innerHTML = FONTS.map(f => `<button class="chip" data-fontpick="${f.id}" aria-pressed="false" title="${f.d}">${f.n}</button>`).join('');
+  $('skinIco').innerHTML = ICONS.map(i => `<button class="chip" data-iconpick="${i.id}" aria-pressed="false">${i.n}</button>`).join('');
   $('skinFin').innerHTML = FINISHES.map(f => `<button class="chip" data-fin="${f.id}" aria-pressed="false">${f.n}</button>`).join('');
   $('skinOpen').addEventListener('click', () => { sync(); $('skinImgSay').textContent = ''; dlg.showModal(); });
   $('skinClose').addEventListener('click', () => dlg.close());
@@ -174,6 +211,8 @@ export function initSkin() {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.themepick !== undefined) await setTheme(t.dataset.themepick);
+    else if (t.dataset.fontpick) await setSkin({ font: t.dataset.fontpick });
+    else if (t.dataset.iconpick) await setSkin({ icons: t.dataset.iconpick });
     else if (t.dataset.neonmode === 'disco') await setSkin({ neon: null, neon2: null });
     else if (t.dataset.neonmode === 'minha') await setSkin({ neon: $('skinA').value });
     else if (t.dataset.swatch) await setSkin({ neon: t.dataset.swatch });
