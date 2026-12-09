@@ -68,13 +68,17 @@
 .smpb.edited{color:#6fd3ff}
 .smpb[aria-expanded=true]{background:#6fd3ff;color:var(--ink)}
 .synb{color:var(--soft)}.synb.edited{color:var(--a)}.synb[aria-expanded=true]{background:var(--a);color:var(--ink)}
-.hassmp .keyb{grid-column:4;min-width:22px}.hassmp .smpb{min-width:22px}.hassmp .lab{padding:0 2px}.hassmp .out{grid-column:5}.hassmp .autosel{grid-column:2/6}
+.hassmp .keyb{grid-column:4;min-width:22px}.hassmp .smpb{min-width:22px}.hassmp .lab{padding:0 2px}.hassmp .out{grid-column:5}.hassmp .autosel{grid-column:2/5}
 .lowb{grid-column:2;grid-row:2;justify-self:start}
+/* borracha: apaga os passos da linha (embaixo do ×) */
+.clr{grid-column:4;grid-row:2;min-width:24px;display:grid;place-items:center;padding:0}
+.clr:disabled{opacity:.3;cursor:default;background:transparent}
+.hassmp .clr{grid-column:5}
 .tuneb{grid-column:2;grid-row:2;justify-self:start;margin-left:62px}
 .tuneb.edited{color:var(--a)}
 .tuneb[aria-expanded=true]{background:var(--paper);color:var(--ink)}
 .own .lab::after{content:" ↻";color:var(--a)} /* anda no próprio BPM */
-.autosel{grid-column:2/5;grid-row:2;justify-self:end;width:74px;padding:0 2px;appearance:none;-webkit-appearance:none;text-align:right;text-decoration:underline dotted;text-underline-offset:3px}
+.autosel{grid-column:2/4;grid-row:2;justify-self:end;width:66px;padding:0 2px;appearance:none;-webkit-appearance:none;text-align:right;text-decoration:underline dotted;text-underline-offset:3px}
 .autosel option{background:var(--body);color:var(--paper)}
 .autosel.edited{color:var(--a)}
 .lowb::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--edge)}

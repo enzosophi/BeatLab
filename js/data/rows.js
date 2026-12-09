@@ -43,12 +43,15 @@ export const ROWS = [
   { k: 'sologtr', n: 'Guitarra solo', g: 'mel', low: 200, mel: 'nota', base: 24, hold: true, art: true, amp: 1.9 }, // art: bend, slide e vibrato por passo
   { k: 'vibes', n: 'Vibrafone', g: 'mel', low: 400, mel: 'nota', base: 36, amp: 0.9 },
   { k: 'flute', n: 'Flauta', g: 'mel', low: 400, mel: 'nota', base: 36, hold: true, amp: 2.2 },
-  { k: 'lead', n: 'Sintetizador', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true, amp: 0.6 },
+  { k: 'lead', n: 'Synth lead', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true, amp: 0.6 },
   { k: 'supersaw', n: 'Supersaw', g: 'mel', low: 300, mel: 'nota', base: 36, hold: true, amp: 0.5 },
   { k: 'synthbass', n: 'Synth baixo', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12, hold: true, amp: 0.7 },
   { k: 'darkpad', n: 'Pad sombrio', g: 'mel', low: 250, mel: 'acorde', hold: true, amp: 4.8 },
   { k: 'rollbass', n: 'Baixo rolante', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12, amp: 0.8 },
   { k: 'hypnolead', n: 'Lead hipnótico', g: 'mel', low: 300, mel: 'nota', base: 36, amp: 1 },
+  { k: 'pluck', n: 'Pluck', g: 'mel', low: 300, mel: 'nota', base: 24, amp: 0.58 },
+  { k: 'vocalchop', n: 'Vocal chop', g: 'mel', low: 300, mel: 'nota', base: 24, hold: true, amp: 0.34 },
+  { k: 'bellsyn', n: 'Bell synth', g: 'mel', low: 400, mel: 'nota', base: 36, amp: 1 },
   { k: 'rbass', n: 'Baixo reverso', g: 'mel', role: 'baixo', low: 160, drive: true, mel: 'nota', base: 12, amp: 3.3 },
   // syn: o som é um Meu synth com o preset Baixo de órgão (dá para mexer no painel de knob e no Mixer)
   { k: 'housebass', n: 'House bass', g: 'mel', role: 'baixo', low: 160, mel: 'nota', base: 12, hold: true, syn: true, amp: 3 },

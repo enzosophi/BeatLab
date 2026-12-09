@@ -11,7 +11,7 @@ export const EN = {
   bass: '808 bass', upright: 'Upright bass', synthbass: 'Synth bass', housebass: 'House bass', tekkbass: 'Hardtekk bass', rollbass: 'Rolling bass', rbass: 'Reverse bass',
   keys: 'Electric piano', organ: 'Organ', pad: 'Strings', synthpad: 'Synth pad', darkpad: 'Dark pad',
   guitar: 'Acoustic guitar', eguitar: 'Electric guitar', sologtr: 'Lead guitar', vibes: 'Vibraphone', flute: 'Flute',
-  lead: 'Synth lead', supersaw: 'Supersaw', hypnolead: 'Hypnotic lead',
+  lead: 'Synth lead', supersaw: 'Supersaw', hypnolead: 'Hypnotic lead', pluck: 'Pluck', vocalchop: 'Vocal chop', bellsyn: 'Bell synth',
   scratch: 'Scratch', vox: 'Vocal shout',  crackle: 'Vinyl crackle', riser: 'Riser', snareroll: 'Snare roll',
   whitenoise: 'White noise', sidechain: 'Sidechain',
   laugh: 'Laugh', boing: 'Boing', boingeco: 'Delayed boing', superjump: 'Superjump', bellshot: 'Hardtekk bell shot',

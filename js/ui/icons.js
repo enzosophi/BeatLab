@@ -33,6 +33,9 @@ const D = {
   guitar: '<path d="M14 10 20.5 3.5M18.6 2.2l3.2 3.2"/><path d="M12.6 11.4c-1.5-1.6-4-1.7-5.3-.1-.6.8-.7 1.7-1.6 2.4-1.9 1.3-2 3.9-.3 5.5 1.6 1.7 4.2 1.6 5.5-.3.7-.9 1.6-1 2.4-1.6 1.6-1.3 1.5-3.8-.1-5.3z"/><circle cx="9.8" cy="15.2" r="1.5"/>',
   eguitar: '<path d="M14 10 20.5 3.5M18.6 2.2l3.2 3.2"/><path d="M12.6 11.4c-1.5-1.6-4-1.7-5.3-.1-.6.8-.7 1.7-1.6 2.4-1.9 1.3-2 3.9-.3 5.5 1.6 1.7 4.2 1.6 5.5-.3.7-.9 1.6-1 2.4-1.6 1.6-1.3 1.5-3.8-.1-5.3z"/><path d="M7.6 14.6l2 2M9.6 13l2 2"/>',
   solo: '<path d="M14 10 20.5 3.5M18.6 2.2l3.2 3.2"/><path d="M12.6 11.4c-1.5-1.6-4-1.7-5.3-.1-.6.8-.7 1.7-1.6 2.4-1.9 1.3-2 3.9-.3 5.5 1.6 1.7 4.2 1.6 5.5-.3.7-.9 1.6-1 2.4-1.6 1.6-1.3 1.5-3.8-.1-5.3z"/><path d="M7.6 14.6l2 2M9.6 13l2 2"/><path d="M4 2.5l.8 1.7 1.7.8-1.7.8L4 7.5l-.8-1.7L1.5 5l1.7-.8z" fill="currentColor"/>',
+  pluck: '<path d="M2 12h3l1.5-7 2 14 2-11 2 7 2-4 2 2.5 1.5-1H22"/>',
+  chop: '<rect x="8.5" y="2.5" width="7" height="11" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path d="M2 7h3M2 11h2M19 7h3M20 11h2"/>',
+  bellsyn: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l2 2H4z"/><path d="M10 21h4M12 3V5"/><path d="M20 3.5v3M18.5 5h3"/>',
   vibes: '<path d="M3.5 9v9M7.5 8v11M11.5 7v13M15.5 8v11M19.5 9v9" stroke-width="2.4"/><path d="M14 4.5 21 2"/><circle cx="13" cy="5" r="1.4" fill="currentColor"/>',
   flute: '<path d="M3 19.5 19.5 3" stroke-width="3.2"/><path d="M8 14.5h.01M10.5 12h.01M13 9.5h.01M15.5 7h.01" stroke="var(--deck,#000)" stroke-width="1.6"/>',
   square: '<path d="M2 16h3.5V8h5v8h5V8h5v8H22"/>',
@@ -65,7 +68,7 @@ const BY = {
   cow: 'cow', shaker: 'shaker', conga: 'conga', clave: 'clave', pand: 'pand', agogo: 'agogo', cuica: 'cuica',
   bass: 'speaker', upright: 'upright', keys: 'piano', organ: 'organ', pad: 'strings', synthpad: 'pad', darkpad: 'darkpad',
   guitar: 'guitar', eguitar: 'eguitar', sologtr: 'solo', vibes: 'vibes', flute: 'flute', lead: 'square', supersaw: 'saw',
-  synthbass: 'sawbass', housebass: 'organ', tekkbass: 'sawbass', rollbass: 'roll', rbass: 'rev', hypnolead: 'spiral',
+  synthbass: 'sawbass', housebass: 'organ', tekkbass: 'sawbass', rollbass: 'roll', rbass: 'rev', hypnolead: 'spiral', pluck: 'pluck', vocalchop: 'chop', bellsyn: 'bellsyn',
   scratch: 'scratch', vox: 'mic', crackle: 'crackle', riser: 'riser', snareroll: 'sroll', whitenoise: 'noise', sidechain: 'duck',
   laugh: 'laugh', boing: 'spring', boingeco: 'springeco', superjump: 'jump', bellshot: 'bell',
 };

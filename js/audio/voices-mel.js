@@ -176,7 +176,7 @@ function flute(t, s, semis, len) {
   one.flute.next(t, g, A.ch.flute.in);
 }
 
-// Sintetizador: serra e quadrada com o filtro fechando.
+// Synth lead: serra e quadrada com o filtro fechando.
 function lead(t, s, semis, len) {
   const f = hz(midiOf('lead', s, semis)), dur = len ? len + 0.1 : 0.42, g = gain(), lp = filter('lowpass', 3200, 5);
   lp.frequency.setValueAtTime(3400, t);
@@ -227,7 +227,62 @@ function rbass(t, s, semis, len) {
   one.rbass.next(t, g, A.ch.rbass.drive);
 }
 
-export const MEL = { upright, organ, pad, synthpad, guitar, eguitar, vibes, flute, lead, supersaw, synthbass, rbass };
+// Pluck: duas serras e uma quadrada uma oitava abaixo, num filtro que fecha muito rápido: o "plim" curto do
+// house, do future bass e do trap melódico. Sem sustentação: some sozinho.
+function plucksyn(t, s, semis) {
+  const f = hz(midiOf('pluck', s, semis)), dur = 0.42, g = gain(), lp = filter('lowpass', 6000, 3), sq = gain();
+  lp.frequency.setValueAtTime(Math.min(9000, f * 14), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(180, f * 1.1), t + 0.16);
+  osc('sawtooth', f, t, dur + 0.05, lp).detune.value -= 9;
+  osc('sawtooth', f, t, dur + 0.05, lp).detune.value += 9;
+  sq.gain.value = 0.45;
+  osc('square', f / 2, t, dur + 0.05, sq);
+  sq.connect(lp);
+  lp.connect(g).connect(A.ch.pluck.in);
+  env(g, t, 0.2, dur, 0.002);
+}
+
+// Vocal chop: uma voz sintética picotada. Uma serra passa por três filtros nas formantes de uma vogal (a, é, i, ó, u),
+// e cada nota da escala cai numa vogal, como os pedaços de voz cortados do house e do future bass. A nota entra
+// um pouco acima e escorrega para o tom, e corta seco no fim, como um sample picado.
+const VOWELS = [[800, 1150, 2900], [400, 1600, 2700], [350, 2000, 2800], [450, 800, 2830], [325, 700, 2700]];
+function vocalchop(t, s, semis, len) {
+  const f = hz(midiOf('vocalchop', s, semis)), dur = len ? len + 0.03 : 0.2, g = gain(), src = gain(), v = VOWELS[((Math.round(semis) % 5) + 5) % 5];
+  const o = osc('sawtooth', f, t, dur + 0.05, src), vib = gain();
+  o.frequency.setValueAtTime(f * 1.06, t);
+  o.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+  vib.gain.value = f * 0.006;
+  osc('sine', 5.5, t, dur + 0.05, vib);
+  vib.connect(o.frequency);
+  const air = gain();
+  air.gain.value = 0.05;
+  noise(t, dur).connect(air).connect(src);
+  v.forEach((fr, i) => {
+    const bp = filter('bandpass', fr, 9), lv = gain();
+    lv.gain.value = [1, 0.55, 0.28][i];
+    src.connect(bp).connect(lv).connect(g);
+  });
+  g.connect(A.ch.vocalchop.in);
+  if (len) sustain(g.gain, t, 1.9, 1.6, len, 0.004, 0.025); else env(g, t, 1.9, dur, 0.004);
+}
+
+// Bell synth: sino de FM, com o modulador em 3,5 vezes a nota (parciais fora da série harmônica, como metal)
+// e um segundo parcial em 2,76. O brilho do ataque cai logo e o corpo soa longo.
+function bellsyn(t, s, semis) {
+  const f = hz(midiOf('bellsyn', s, semis)), dur = 2.4, g = gain(), car = osc('sine', f, t, dur + 0.1, g), m = gain(), h = gain();
+  m.gain.setValueAtTime(f * 2.4, t);
+  m.gain.exponentialRampToValueAtTime(f * 0.15, t + 1.1);
+  osc('sine', f * 3.5, t, dur + 0.1, m);
+  m.connect(car.frequency);
+  h.gain.setValueAtTime(0.3, t);
+  h.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+  osc('sine', f * 2.76, t, dur + 0.1, h);
+  h.connect(g);
+  g.connect(A.ch.bellsyn.in);
+  env(g, t, 0.2, dur, 0.002);
+}
+
+export const MEL = { upright, organ, pad, synthpad, guitar, eguitar, vibes, flute, lead, supersaw, synthbass, rbass, pluck: plucksyn, vocalchop, bellsyn };
 export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, synthpad: one.synthpad.reset, flute: one.flute.reset, lead: one.lead.reset, supersaw: one.supersaw.reset, synthbass: one.synthbass.reset };
 export const resetMel = () => { if (A.ctx) Object.values(one).forEach(m => m.reset()); };
 

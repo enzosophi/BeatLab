@@ -684,12 +684,20 @@ export function resetPattern() {
   emit('style');
 }
 
+// Apaga os passos de um instrumento (notas, força, duração, rolls e o modo Contínuo); afinação e BPM ficam.
+function wipe(so, k) {
+  so.p[k].fill(isMel(k) ? null : 0);
+  delete so.auto[k]; delete so.cut[k];
+  [so.len, so.vel, so.art].forEach(m => { if (m) delete m[k]; });
+}
 export function clearPattern() {
-  const so = song(), { p, mesa, auto, cut } = so;
-  mesa.forEach(k => { // afinação e BPM ficam
-    p[k].fill(isMel(k) ? null : 0);
-    delete auto[k]; delete cut[k];
-    [so.len, so.vel, so.art].forEach(m => { if (m) delete m[k]; });
-  });
+  const so = song();
+  so.mesa.forEach(k => wipe(so, k));
+  emit('pattern');
+}
+export function clearTrack(k) {
+  const so = song();
+  if (!so.p[k]) return;
+  wipe(so, k);
   emit('pattern');
 }

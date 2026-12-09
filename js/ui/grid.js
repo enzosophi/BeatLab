@@ -1,5 +1,5 @@
 // A mesa: uma linha por instrumento, com os passos. Desenha, responde a cliques e acende a coluna que toca.
-import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, placeTrack, hasLow, STEP_OPTIONS, MAX_STEPS, SOFT,
+import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, clearTrack, placeTrack, hasLow, STEP_OPTIONS, MAX_STEPS, SOFT,
   autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setLen, heldLen, sizable, setIntro, INTRO_OPTIONS, songMode, canSyn,
   tuneOf, stepTuneAt, setStepTune, hasStepTune, STEP_TUNE_MAX } from '../state.js';
 import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
@@ -71,6 +71,9 @@ const WAVE_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="
 // Ícone do botão Teclado: três teclas brancas e duas pretas.
 const KEYS_ICON = '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect x=".5" y=".5" width="17" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M6.5 1v10M11.5 1v10" stroke="currentColor"/><rect x="4.6" y="1" width="3.2" height="6" fill="currentColor"/><rect x="10.2" y="1" width="3.2" height="6" fill="currentColor"/></svg>';
 
+// Ícone do botão de apagar os passos da linha: uma borracha.
+const ERASE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 3.5l5 5L10 19H5l-2-2 12.5-13.5z"/><path d="M9 10l5 5M13 19h8"/></svg>';
+
 function rowHTML(k) {
   const r = rowOf(k), p = pattern()[k], own = rateOf(k) !== 1 ? ' own' : ''; // own: anda no próprio BPM
   return `<div class="row${own}" data-k="${k}">
@@ -81,6 +84,7 @@ function rowHTML(k) {
       ${canSyn(k) ? `<button class="mini smpb synb${synEdited(k) ? ' edited' : ''}" data-syn-btn="${k}" aria-expanded="${isOpen(k, 'syn')}" aria-label="Synth de ${nameOf(r.k)}: preset, ondas, unison, glide e filtro" title="${synTitle(k)}">${KNOB_ICON}</button>` : ''}
       ${r.smp ? `<button class="mini smpb${sampleOf(k) ? ' edited' : ''}" data-smp-btn="${k}" aria-expanded="${isOpen(k, 'smp')}" aria-label="Sample de ${nameOf(r.k)}: carregar e cortar o áudio" title="${sampleOf(k) ? `Sample: ${sampleOf(k).name}` : 'Carregar um arquivo de áudio'}">${WAVE_ICON}</button>` : ''}
       <button class="mini out" data-out="${k}" aria-label="Tirar ${nameOf(r.k)} da mesa" title="Tirar da mesa">×</button>
+      <button class="mini clr" data-clr="${k}" aria-label="Apagar os passos de ${nameOf(r.k)}" title="Apagar os passos deste instrumento">${ERASE_ICON}</button>
       <button class="mini lowb${hasLow(k) ? ' edited' : ''}" data-lane-btn="${k}" aria-expanded="${isOpen(k, 'low')}" title="Grave de cada passo">Grave</button>
       <button class="mini tuneb${isTuned(k) ? ' edited' : ''}" data-tune-btn="${k}" aria-expanded="${isOpen(k, 'hz')}" aria-label="Hz e BPM de ${nameOf(r.k)}" title="Afinação (Hz) do instrumento e de cada passo, e BPM só deste instrumento">Hz</button>
       ${autoHTML(r)}
@@ -160,6 +164,7 @@ seq.addEventListener('click', e => {
   const d = b.dataset;
   if (d.a) return audition(d.a);
   if (d.out) return removeTrack(d.out);
+  if (d.clr) return clearTrack(d.clr);
   const panel = d.tuneBtn ? ['tune', 'hz'] : d.laneBtn ? ['lane', 'low'] : d.keysBtn ? ['keys', 'keys'] : d.smpBtn ? ['smp', 'smp'] : d.synBtn ? ['syn', 'syn'] : null;
   if (panel) {
     const k = d[panel[0] + 'Btn'];
