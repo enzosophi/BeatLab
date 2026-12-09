@@ -3,7 +3,7 @@
 // anda para o próximo, então dá para escrever uma melodia inteira só tocando. O painel em si (título, ×, fechar
 // ao clicar fora) fica em lane.js.
 import { steps, pattern, style, isOn, autoOf, isCut, setCut, emit, on, artAt, setArt, ARTS, ART_MARK, forgetNote } from '../state.js';
-import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
+import { rowOf, midiOf, noteName, NOTE_MAX, noteMin } from '../data/rows.js';
 import { chordsOf, chordIndex, rqOf, ROOTS, QUALITY_NAMES, QUALITY_GROUPS, MAX_CHORDS } from '../data/chords.js';
 import { audition } from '../audio/sequencer.js';
 import { openPiano } from './piano.js';
@@ -44,7 +44,7 @@ function stripHTML(k, own) {
 }
 
 function keyboardHTML(k) {
-  const s = style(), lo = midiOf(k, s, NOTE_MIN), hi = midiOf(k, s, NOTE_MAX), root = midiOf(k, s, 0), cur = pattern()[k][selOf(k)];
+  const s = style(), lo = midiOf(k, s, noteMin(k, s)), hi = midiOf(k, s, NOTE_MAX), root = midiOf(k, s, 0), cur = pattern()[k][selOf(k)];
   let h = '';
   for (let m = lo; m <= hi; m++) {
     const pc = m % 12, black = BLACK.includes(pc), lit = isOn(k, cur) && midiOf(k, s, cur) === m;

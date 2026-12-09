@@ -2,7 +2,7 @@
 import { style, song, pattern, steps, setSteps, isOn, on, emit, removeTrack, clearTrack, placeTrack, hasLow, STEP_OPTIONS, MAX_STEPS, SOFT,
   autoOf, setAuto, canHold, isCut, setCut, sourceOf, played, REPEATS, rateOf, artAt, ARTS, ART_MARK, introOf, forgetNote, lenAt, setLen, heldLen, sizable, setIntro, INTRO_OPTIONS, songMode, canSyn,
   tuneOf, stepTuneAt, setStepTune, hasStepTune, STEP_TUNE_MAX } from '../state.js';
-import { rowOf, noteName, midiOf, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
+import { rowOf, noteName, midiOf, NOTE_MAX, noteMin } from '../data/rows.js';
 import { chordsOf } from '../data/chords.js';
 import { nameOf } from '../data/names.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
@@ -379,7 +379,7 @@ function erase(r, s) {
 // ---- teclado do computador num passo: Delete ou Backspace apagam; nas notas, setas para cima e para baixo
 // mudam a altura (o mouse escolhe as notas pelo Teclado do instrumento).
 const tune = (b, v) => {
-  const k = b.dataset.r, n = Math.max(NOTE_MIN, Math.min(NOTE_MAX, v));
+  const k = b.dataset.r, n = Math.max(noteMin(k, style()), Math.min(NOTE_MAX, v));
   if (n === pattern()[k][+b.dataset.s]) return b;
   return put(b, n);
 };

@@ -6,7 +6,7 @@
 // do Teclado): o passo guarda a posição do acorde na lista da música, então mudar a linha troca a tônica.
 import { steps, pattern, style, song, isOn, emit, autoOf, setCut, lengthFrom, lenAt, setLen, velAt, setVel,
   forgetNote, artAt, setArt, scaleChoice, setScale, VEL_MIN } from '../state.js';
-import { rowOf, midiOf, noteName, NOTE_MIN, NOTE_MAX } from '../data/rows.js';
+import { rowOf, midiOf, noteName, NOTE_MAX, noteMin } from '../data/rows.js';
 import { SCALES, PT_NOTES, detectScale, scaleName, inScale, snapTo } from '../data/scales.js';
 import { audition, isPlaying } from '../audio/sequencer.js';
 import { chordsOf, chordIndex, rqOf, ROOTS, QUALITIES, QUALITY_NAMES, MAX_CHORDS } from '../data/chords.js';
@@ -36,7 +36,7 @@ const valueAt = (k, y, q) => (isChord(k) ? chordIndex(y, q ?? chordType(k)) : y)
 function loOf(k) {
   if (isChord(k)) return 0;
   if (view[k] == null) { const vs = notesOf(k).map(s => pattern()[k][s]); view[k] = vs.length ? Math.min(...vs) - 2 : -5; }
-  return (view[k] = Math.max(NOTE_MIN, Math.min(NOTE_MAX - SPAN, view[k])));
+  return (view[k] = Math.max(noteMin(k, style()), Math.min(NOTE_MAX - SPAN, view[k])));
 }
 
 // Quantos passos a nota ocupa na tela: a duração dela, até a próxima nota (que corta a anterior).
@@ -99,7 +99,7 @@ function headHTML(k) {
     </div>` : `<div class="rset" role="group" aria-label="Oitavas">
       <b>Ver</b>
       <button class="mini lz" data-rview="12"${lo >= NOTE_MAX - SPAN ? ' disabled' : ''} aria-label="Ver uma oitava acima">▲${above ? ` ${above}` : ''}</button>
-      <button class="mini lz" data-rview="-12"${lo <= NOTE_MIN ? ' disabled' : ''} aria-label="Ver uma oitava abaixo">▼${below ? ` ${below}` : ''}</button>
+      <button class="mini lz" data-rview="-12"${lo <= noteMin(k, style()) ? ' disabled' : ''} aria-label="Ver uma oitava abaixo">▼${below ? ` ${below}` : ''}</button>
       <b>Mover tudo</b>
       <button class="mini lz" data-rtrans="-12" title="Todas as notas uma oitava abaixo">−8ª</button>
       <button class="mini lz" data-rtrans="12" title="Todas as notas uma oitava acima">+8ª</button>
@@ -138,7 +138,7 @@ const fit = (k, v) => {
   if (!snap) return v;
   if (isChord(k)) return ((snapTo(scaleNow(), 60 + v) - 60) % 12 + 12) % 12;
   const st = style(), base = midiOf(k, st, 0);
-  return Math.max(NOTE_MIN, Math.min(NOTE_MAX, snapTo(scaleNow(), base + v) - base));
+  return Math.max(noteMin(k, st), Math.min(NOTE_MAX, snapTo(scaleNow(), base + v) - base));
 };
 
 function erase(k, s) {
@@ -229,7 +229,7 @@ seq.addEventListener('keydown', e => {
     const c = rqOf(chordAt(p[s])), v = valueAt(k, (c.r + up + 12) % 12, c.q);
     if (v === null) return full(k);
     p[s] = v;
-  } else if (up) p[s] = Math.max(NOTE_MIN, Math.min(NOTE_MAX, p[s] + up * (e.shiftKey ? 12 : 1)));
+  } else if (up) p[s] = Math.max(noteMin(k, style()), Math.min(NOTE_MAX, p[s] + up * (e.shiftKey ? 12 : 1)));
   else if (side && e.shiftKey && sized(k)) setLen(k, s, Math.max(1, (lenAt(k, s) || 1) + side));
   else if (e.key === 'Delete' || e.key === 'Backspace') erase(k, s);
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return audition(k, p[s], s); }
@@ -312,7 +312,7 @@ seq.addEventListener('click', e => {
   if (b.dataset.rview) { view[k] = loOf(k) + +b.dataset.rview; emit('panel'); return seq.querySelector(`[data-roll="${k}"] [data-rview="${b.dataset.rview}"]`)?.focus(); }
   if (b.dataset.rtrans) {
     const d = +b.dataset.rtrans, p = pattern()[k], on = notesOf(k);
-    if (on.some(s => p[s] + d < NOTE_MIN || p[s] + d > NOTE_MAX)) return say(k, `Não dá: alguma nota passaria do limite de ${d > 0 ? 'cima' : 'baixo'}`);
+    if (on.some(s => p[s] + d < noteMin(k, style()) || p[s] + d > NOTE_MAX)) return say(k, `Não dá: alguma nota passaria do limite de ${d > 0 ? 'cima' : 'baixo'}`);
     on.forEach(s => (p[s] += d));
     view[k] = loOf(k) + d;
     emit('pattern');

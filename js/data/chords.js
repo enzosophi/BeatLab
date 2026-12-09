@@ -38,6 +38,32 @@ export function build(r, q) {
   return { n: ROOTS[r] + q, r, q, m: [bass, ...[...up].sort((a, b) => a - b)] };
 }
 
+// ---- posição das notas (voicing). As notas ficam no teclado da tela do piano, de C2 a C5.
+export const V_LOW = 36, V_HIGH = 72, V_MAX = 8;
+// Fechada: as notas juntas, de baixo para cima a partir da tônica na oitava `oct` (Cm7 na 3: C3 D#3 G3 A#3).
+export function closeVoicing(r, q, oct = 3) {
+  let root = 12 * (oct + 1) + r;
+  const top = root + QUALITIES[q][QUALITIES[q].length - 1];
+  if (top > V_HIGH) root -= 12 * Math.ceil((top - V_HIGH) / 12);
+  if (root < V_LOW) root += 12;
+  return QUALITIES[q].map(i => root + i);
+}
+const fits = m => m.length && m[0] >= V_LOW && m[m.length - 1] <= V_HIGH;
+// Inversão: a nota de baixo sobe uma oitava (d = 1) ou a de cima desce (d = −1). Fora do teclado, não muda.
+export function invert(m, d) {
+  const x = [...m].sort((a, b) => a - b);
+  if (d > 0) x.push(x.shift() + 12); else x.unshift(x.pop() - 12);
+  x.sort((a, b) => a - b);
+  return fits(x) && new Set(x).size === x.length ? x : m;
+}
+export const shiftOct = (m, d) => { const x = m.map(n => n + 12 * d); return fits(x) ? x : m; };
+// Marcar uma nota no teclado: põe ou tira (o acorde fica com pelo menos uma nota e no máximo V_MAX).
+export function toggleNote(m, n) {
+  if (m.includes(n)) return m.length > 1 ? m.filter(x => x !== n) : m;
+  return m.length < V_MAX && n >= V_LOW && n <= V_HIGH ? [...m, n].sort((a, b) => a - b) : m;
+}
+export const noteLabel = n => ROOTS[n % 12] + (Math.floor(n / 12) - 1);
+
 // Lê nome como "Dm9" ou "G13" (os acordes que vêm prontos nos estilos).
 export function parse(name) {
   const k = /^([A-G]#?)(.*)$/.exec((name || '').replace(/^([A-G])b/, (_, n) => ROOTS[(ROOTS.indexOf(n) + 11) % 12])); // Bb vira A#

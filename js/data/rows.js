@@ -114,3 +114,6 @@ export const midiOf = (k, s, semis) => (s.root || 29) + (BY[k].base || 0) + semi
 // Os de synth (syn) já são feitos à mão; os Samplers e os sons de arquivo ficam com o próprio áudio.
 export const HAND_KEYS = ROWS.filter(r => r.g === 'mel' && r.mel && !r.syn && !r.mine).map(r => r.k);
 export const NOTE_MIN = -12, NOTE_MAX = 24; // alcance das notas na grade, em semitons
+// Nota mais grave de cada linha. Os baixos descem até o C1 (até duas oitavas abaixo do tom), senão, nos estilos
+// em tom alto (Lá, Fá#), não teriam o F1 e o G1. Os outros ficam em uma oitava abaixo do tom.
+export const noteMin = (k, s) => (BY[k]?.role === 'baixo' ? Math.min(NOTE_MIN, Math.max(-24, 24 - ((s.root || 29) + (BY[k].base || 0)))) : NOTE_MIN);
