@@ -1,4 +1,5 @@
-// Aparência da mesa: a pessoa escolhe a cor do neon (ou deixa seguir o disco), o acabamento da carcaça
+// Aparência da mesa: a pessoa escolhe um tema anos 2000 (Prata Y2K, Plástico translúcido, Aqua gel, Carbono tuning,
+// que trocam os materiais de tudo de uma vez; css/themes.css), a cor do neon (ou deixa seguir o disco), o acabamento da carcaça
 // (cromo, grafite, preto fosco, dourado, vidro neon), o brilho de vidro e uma imagem de fundo dela, atrás ou
 // dentro da mesa, com quanto escurecer e desfocar. Tudo fica só neste navegador (localStorage): a imagem não sai
 // do computador. O CSS está em css/aero.css (atributos data-finish, data-gloss e data-bg no <html>).
@@ -9,11 +10,18 @@ export const FINISHES = [
   { id: 'cromo', n: 'Cromo' }, { id: 'grafite', n: 'Grafite' }, { id: 'fosco', n: 'Preto fosco' },
   { id: 'ouro', n: 'Dourado' }, { id: 'neon', n: 'Vidro neon' },
 ];
+// Temas: os materiais ficam no CSS; aqui, o nome, a descrição e as cores e o acabamento que cada um sugere.
+export const THEMES = [
+  { id: 'prata', n: 'Prata Y2K', d: 'Alumínio escovado, botões de metal claro e visor azul retroiluminado.', neon: '#5ac8ff', neon2: '#a9b8ff', finish: 'cromo' },
+  { id: 'plastico', n: 'Plástico translúcido', d: 'Carcaça de plástico colorido e transparente, com brilho de bolha. A cor segue o neon.', neon: '#21c7c7', neon2: '#ff8a3d', finish: 'neon' },
+  { id: 'aqua', n: 'Aqua gel', d: 'Botões de gel brilhante, listras finas no fundo e visor azul-claro.', neon: '#3a9bff', neon2: '#7fe0ff', finish: 'cromo' },
+  { id: 'carbono', n: 'Carbono tuning', d: 'Fibra de carbono, borracha preta, LEDs vermelhos e visor âmbar, como som de carro tunado.', neon: '#ff2a2a', neon2: '#ffb020', finish: 'grafite' },
+];
 export const SWATCHES = [
   ['#3dff7a', 'Verde'], ['#2de2ff', 'Ciano'], ['#3d7bff', 'Azul'], ['#a46bff', 'Roxo'],
   ['#ff3df2', 'Magenta'], ['#ff3b4d', 'Vermelho'], ['#ff8a1f', 'Laranja'], ['#ffe53b', 'Amarelo'],
 ];
-const DEF = { neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
+const DEF = { theme: null, neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
 const HEX = /^#[0-9a-f]{6}$/i;
 const clamp = (v, a, b, d) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d);
 
@@ -21,6 +29,7 @@ const clamp = (v, a, b, d) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)
 function clean(s) {
   s = s && typeof s === 'object' ? s : {};
   return {
+    theme: THEMES.some(t => t.id === s.theme) ? s.theme : null,
     neon: HEX.test(s.neon) ? s.neon.toLowerCase() : null,
     neon2: HEX.test(s.neon2) ? s.neon2.toLowerCase() : null,
     finish: FINISHES.some(f => f.id === s.finish) ? s.finish : DEF.finish,
@@ -98,6 +107,7 @@ let applying = 0;
 async function apply() {
   const html = document.documentElement, run = ++applying;
   html.dataset.finish = skin.finish;
+  if (skin.theme) html.dataset.theme = skin.theme; else delete html.dataset.theme;
   html.dataset.gloss = skin.gloss ? 'on' : 'off';
   html.style.setProperty('--skin-dim', skin.dim);
   const url = await shownImage().catch(() => img);
@@ -117,6 +127,11 @@ export async function setSkin(patch) {
   try { localStorage.setItem(KEY, JSON.stringify(skin)); } catch { /* sem guardar: vale até fechar a página */ }
   await apply();
 }
+// Escolher um tema traz as cores e o acabamento dele (dá para mudar depois); sem tema, volta o Dark Aero com o neon do disco.
+export async function setTheme(id) {
+  const t = THEMES.find(x => x.id === id);
+  await setSkin(t ? { theme: t.id, neon: t.neon, neon2: t.neon2, finish: t.finish, gloss: true } : { theme: null, neon: null, neon2: null, finish: DEF.finish });
+}
 export async function resetSkin() {
   await clearImage();
   await setSkin({ ...DEF });
@@ -133,6 +148,7 @@ function sync() {
   $('skinB').value = s.neon2 || cur('b');
   document.querySelectorAll('[data-swatch]').forEach(b => b.setAttribute('aria-pressed', b.dataset.swatch === s.neon));
   document.querySelectorAll('[data-fin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fin === s.finish));
+  document.querySelectorAll('[data-themepick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themepick === (s.theme || '')));
   $('skinGloss').checked = s.gloss;
   document.querySelectorAll('[data-bgwhere]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.bgwhere === s.bg); b.disabled = !img; });
   $('skinDim').value = Math.round(s.dim * 100);
@@ -148,6 +164,8 @@ export function initSkin() {
   apply();
   const dlg = $('skinDlg');
   $('skinSw').innerHTML = SWATCHES.map(([h, n]) => `<button class="swatch" data-swatch="${h}" style="--sw:${h}" aria-pressed="false" aria-label="${n}" title="${n}"></button>`).join('');
+  $('skinThm').innerHTML = [{ id: '', n: 'Dark Aero', d: 'O padrão: carcaça escura com borda de cromo e o neon do disco.' }, ...THEMES].map(t =>
+    `<button class="thm" data-themepick="${t.id}" aria-pressed="false"><i aria-hidden="true"></i><b>${t.n}</b><small>${t.d}</small></button>`).join('');
   $('skinFin').innerHTML = FINISHES.map(f => `<button class="chip" data-fin="${f.id}" aria-pressed="false">${f.n}</button>`).join('');
   $('skinOpen').addEventListener('click', () => { sync(); $('skinImgSay').textContent = ''; dlg.showModal(); });
   $('skinClose').addEventListener('click', () => dlg.close());
@@ -155,7 +173,8 @@ export function initSkin() {
     if (e.target === dlg) return dlg.close(); // clique fora
     const t = e.target.closest('button');
     if (!t) return;
-    if (t.dataset.neonmode === 'disco') await setSkin({ neon: null, neon2: null });
+    if (t.dataset.themepick !== undefined) await setTheme(t.dataset.themepick);
+    else if (t.dataset.neonmode === 'disco') await setSkin({ neon: null, neon2: null });
     else if (t.dataset.neonmode === 'minha') await setSkin({ neon: $('skinA').value });
     else if (t.dataset.swatch) await setSkin({ neon: t.dataset.swatch });
     else if (t.dataset.fin) await setSkin({ finish: t.dataset.fin });
