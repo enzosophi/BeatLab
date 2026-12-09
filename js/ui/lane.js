@@ -99,13 +99,13 @@ function hzHead(k) {
 
 const HINT = {
   low: 'Arraste por cima das barras para subir ou baixar o grave de cada passo. Duplo clique zera um passo.',
-  hz: 'Em cima, a afinação e o BPM do instrumento inteiro. Embaixo, o Hz de cada passo: arraste a barra (com Shift, ajuste fino), use as setas ou digite o Hz do passo escolhido.',
-  nota: 'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima). Para apagar, clique na tecla acesa ou aperte Delete.',
-  roll: 'Cada linha é uma nota e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr a nota (arrastando para a direita já escolhe a duração), clique na nota para apagar e arraste para mudar a altura ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada nota.',
-  smp: 'Carregue um arquivo de áudio (ou solte aqui). Arraste as bordas na onda para escolher o trecho; One-shot toca o trecho uma vez, Loop repete enquanto a nota durar. As notas da linha mudam a altura do sample.',
-  syn: 'Comece por um preset e mexa à vontade: as ondas dos dois osciladores, o unison (vozes desafinadas e abertas, som largo), o glide (a nota escorrega da anterior) e o filtro. Duplo clique num controle volta ao valor do preset.',
-  acorde: 'Escolha o passo na faixa, o tipo do acorde e toque a tecla da tônica (no teclado do computador, Z S X D C… a partir do dó): o acorde entra no passo e a seleção anda para o próximo. Os acordes já usados ficam embaixo (1, 2, 3…). Para apagar, clique na tecla acesa ou aperte Delete.',
-  rollc: 'Cada linha é uma tônica e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr um acorde do tipo escolhido (arrastando para a direita já escolhe a duração), clique no acorde para apagar e arraste para mudar a tônica ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada acorde.',
+  hz: 'Em cima, o instrumento inteiro. Embaixo, cada passo: arraste a barra (Shift: ajuste fino).',
+  nota: 'Escolha o passo e toque uma tecla (ou Z S X D C… no teclado). Delete apaga.',
+  roll: 'Clique para pôr uma nota (arraste para a direita para alongar). Clique nela para apagar; arraste para mover.',
+  smp: 'Carregue ou solte um áudio aqui. Arraste as bordas da onda para escolher o trecho.',
+  syn: 'Escolha um preset e ajuste. Duplo clique num controle volta ao valor do preset.',
+  acorde: 'Escolha o passo e o tipo, depois toque a tônica (ou Z S X D C… no teclado). Delete apaga.',
+  rollc: 'Clique para pôr um acorde (arraste para a direita para alongar). Clique nele para apagar; arraste para mover.',
 };
 export function panelHTML(k, own) {
   if (!open || open.k !== k) return '';

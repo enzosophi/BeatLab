@@ -73,8 +73,11 @@
 <header class="top pad">
   <div class="wrap">
     <div class="head">
-      <h1>Beat Lab</h1>
-      <p class="lead">Treze estilos de batida e um disco em branco para começar do zero. Escolha uma capa, aperte Play e mexa nos passos: o desenho da capa é a própria batida e muda junto. Use fones ou caixa, porque o 808 é bem grave. <button class="link" id="toCafe">Voltar ao café</button></p>
+      <div class="brand"><h1>Beat Lab</h1><p class="tagline">Escolha um disco e aperte Play</p></div>
+      <div class="topnav">
+        <span class="tpill" title="O 808 é bem grave"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>Use fones</span>
+        <button class="tpill tlink" id="toCafe"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Café</button>
+      </div>
     </div>
     <div class="crate" id="styles" role="group" aria-label="Estilos de beat"></div>
   </div>
@@ -158,7 +161,7 @@
             <button class="btn fxb" data-fx="nightcore" aria-pressed="false" title="30% mais rápido e mais agudo, com mais brilho">Nightcore</button>
             <button class="btn fxb" data-fx="slowed" aria-pressed="false" title="18% mais lento e mais grave, com som mais escuro">Slowed</button>
             <button class="btn fxb" data-fx="speedup" aria-pressed="false" title="15% mais rápido e um pouco mais agudo">Speed up</button>
-            <button class="btn fxb macro" id="macro" aria-pressed="false" title="Um clique: Slowed (mais lento e mais grave) com reverb de salão longo e bem presente. Clique de novo para voltar ao que estava.">Slowed + Reverb</button>
+            <button class="btn fxb macro" id="macro" aria-pressed="false" title="Mais lento, mais grave e com reverb. Clique de novo para voltar.">Slowed + Reverb</button>
             <details class="fxset" id="fxSet">
               <summary class="btn" title="Dry/wet, tempo do eco e pré-delay do reverb">Ajustes</summary>
               <div class="fxpop" role="group" aria-label="Ajustes do reverb e do delay">
@@ -201,7 +204,7 @@
             <button class="btn fxb" id="djOn" aria-pressed="false" title="Mostra os pads e liga as teclas: letras tocam os pads, J liga e desliga o Repeat e K segura o Tape stop">Modo DJ</button>
             <label class="djf" title="Filtro de DJ: para a esquerda abafa (passa-baixas), para a direita tira o grave (passa-altas). Duplo clique volta ao meio.">
               <span>Filtro</span><input type="range" id="djFilter" min="-100" max="100" step="1" value="0" aria-label="Filtro de DJ"><output id="djFo">desl.</output></label>
-            <button class="btn fxb hold" id="djRep" aria-pressed="false" title="Clique para ligar e de novo para desligar: repete o último pedaço da batida (beat repeat), e os pads continuam tocando por cima. Segurando, vale só enquanto segura. Tecla J no Modo DJ.">Repeat <kbd>J</kbd></button>
+            <button class="btn fxb hold" id="djRep" aria-pressed="false" title="Repete o último pedaço da batida. Clique liga e desliga; segurando, vale só enquanto segura. Tecla J.">Repeat <kbd>J</kbd></button>
             <span class="smodes" role="group" aria-label="Tamanho do Repeat">
               <button class="chip smode" data-rep="4" title="Repete um tempo inteiro">1/4</button>
               <button class="chip smode" data-rep="8" title="Repete meio tempo">1/8</button>
@@ -248,7 +251,7 @@
     <div class="part">
       <div>
         <h2>Comece aqui</h2>
-        <p>O passo a passo do Beat Lab, do café até a música salva. Na caixinha de Dicas (o botão no canto) tem mais: dicas de sons e sites para baixar samples.</p>
+        <p>Do primeiro disco até a música salva. Mais no botão Dicas.</p>
         <p class="guidego"><button data-tips="start">Tutorial</button><button data-tips="sons">Dicas de sons</button><button data-tips="sites">Onde achar sons</button></p>
       </div>
       <ol class="tips tour" id="guideTour"></ol>
@@ -256,21 +259,21 @@
     <div class="part">
       <div><h2>Como ler a grade</h2></div>
       <ul class="tips">
-        <li><b>Passos</b> Cada coluna é uma semicolcheia e 4 colunas fazem um tempo; a cor troca a cada tempo. Em Passos você escolhe de 8 a 128; quando não cabem, a barra acima da mesa passa para o lado.</li>
-        <li><b>Mesa</b> Arraste os blocos da prateleira para a mesa, ou clique neles. A alça à esquerda troca a ordem e o × tira o instrumento, sem apagar o que você fez.</li>
-        <li><b>Notas e acordes</b> No baixo, violão, flauta e outros, arraste o passo aceso para cima ou para baixo (ou use as setas). No piano, órgão e cordas, cliques repetidos trocam de acorde.</li>
-        <li><b>Som contínuo</b> Ao lado de Grave, troque Normal por Contínuo (a nota segue até o próximo passo aceso) ou por uma repetição, como A cada 2. Clique num passo aceso para marcar silêncio ali.</li>
-        <li><b>Gravar</b> Na tela DJ: grava o que está tocando num arquivo WAV, com tudo o que você mexer. Com a música parada, a gravação fica armada e começa junto com o Play. Em Duração, escolha voltas para o arquivo começar e terminar certinho na virada, pronto para repetir. Baixe antes de fechar a página.</li>
-        <li><b>Grave por trecho</b> Em Grave, barras para cima aumentam e para baixo diminuem, passo a passo. Pinte vários passos de uma vez arrastando; duplo clique zera um passo.</li>
-        <li><b>Rolls</b> No bumbo, no chimbal e no shaker: botão direito no passo (ou segure o dedo) e escolha ×2, ×3 ou ×4. Shift+clique também passa pelos rolls.</li>
-        <li><b>Notas no bumbo</b> Num passo aceso do bumbo (ou do tom, da conga...), as setas ↑ e ↓ mudam a nota; o nome dela aparece no passo.</li>
-        <li><b>Teclado</b> <kbd>Espaço</kbd> toca e para. As mudanças em cada estilo ficam guardadas enquanto a página estiver aberta.</li>
+        <li><b>Passos</b> Cada coluna é um passo; 4 passos fazem um tempo. Escolha de 8 a 128.</li>
+        <li><b>Mesa</b> Arraste blocos da prateleira para a mesa. A alça muda a ordem; o × tira.</li>
+        <li><b>Notas e acordes</b> Abra o teclado da linha (ícone de piano) para escolher a nota ou o acorde.</li>
+        <li><b>Som contínuo</b> Troque Normal por Contínuo para a nota seguir até o próximo passo.</li>
+        <li><b>Gravar</b> Na tela DJ, grava o que toca em WAV. Baixe antes de fechar a página.</li>
+        <li><b>Grave por trecho</b> Em Grave, arraste as barras para mudar o grave passo a passo.</li>
+        <li><b>Rolls</b> Botão direito num passo do bumbo, chimbal ou shaker: ×2, ×3 ou ×4.</li>
+        <li><b>Notas no bumbo</b> Num passo aceso do bumbo, ↑ e ↓ mudam a nota.</li>
+        <li><b>Teclado</b> <kbd>Espaço</kbd> toca e para.</li>
       </ul>
     </div>
     <div class="part">
       <div>
         <h2>Os sons na mesa</h2>
-        <p>Clique no disquinho para ouvir. No banco Sintetizado, cada som é criado na hora, com as mesmas ideias de circuito da bateria eletrônica 808. Os outros bancos trocam bumbo, caixa, palmas, chimbais e cowbell por samples; o resto continua sintetizado.</p>
+        <p>Clique num som para ouvir. O visor SONS troca o kit da bateria.</p>
       </div>
       <ul class="tracks" id="kit"></ul>
     </div>
@@ -283,20 +286,20 @@
     <div class="xhead"><h2 id="skinTitle">Aparência</h2><button class="btn" id="skinClose">Fechar</button></div>
     <section class="xsec" aria-labelledby="skinThmT">
       <h3 id="skinThmT">Tema anos 2000</h3>
-      <p>Troca de uma vez a carcaça, os botões, os pads e os visores. Depois dá para mudar a cor do neon e o acabamento.</p>
+      <p>Muda a mesa inteira de uma vez.</p>
       <div class="thms" id="skinThm" role="group" aria-labelledby="skinThmT"></div>
     </section>
     <section class="xsec" aria-labelledby="skinFontT">
       <h3 id="skinFontT">Fonte</h3>
       <div class="xrow" id="skinFont" role="group" aria-labelledby="skinFontT"></div>
       <div class="xrow" id="skinMyFont" role="group" aria-label="Fontes importadas" hidden></div>
-      <p>Importe uma fonte sua (.ttf, .otf, .woff ou .woff2) ou use qualquer fonte do Google Fonts pelo nome.</p>
+      <p>Use um arquivo de fonte ou o nome de uma fonte do Google Fonts.</p>
       <div class="xrow"><label class="btn xfile">Importar arquivo de fonte<input type="file" id="skinFontFile" accept=".ttf,.otf,.woff,.woff2"></label></div>
       <div class="xrow"><input id="skinGName" class="gname" placeholder="Nome no Google Fonts (ex.: Comfortaa)" aria-label="Nome da fonte no Google Fonts" maxlength="40" autocomplete="off" spellcheck="false"><button class="btn" id="skinGAdd">Usar do Google Fonts</button></div>
       <p id="skinFontSay" role="status"></p>
       <h3 id="skinIcoT">Ícones dos instrumentos</h3>
       <div class="xrow" id="skinIco" role="group" aria-labelledby="skinIcoT"></div>
-      <p>Importe ícones SVG ou imagens, soltos ou num .zip. Cada arquivo vai para o instrumento com o mesmo nome, em português ou inglês (bumbo.svg, kick.svg, hihat.png…).</p>
+      <p>SVG ou imagens, soltos ou num .zip. O nome do arquivo diz o instrumento (kick.svg, bumbo.png…).</p>
       <div class="xrow"><label class="btn xfile">Importar ícones<input type="file" id="skinIcoFile" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.zip" multiple></label><button class="btn" id="skinIcoDrop">Tirar meus ícones</button></div>
       <label class="xrow"><input type="checkbox" id="skinIcoTint"> Pintar os ícones na cor da mesa (para ícones de uma cor só)</label>
       <details class="myicos"><summary>Trocar o ícone de um instrumento</summary><div class="icolist" id="skinIcoList"></div></details>
@@ -345,7 +348,7 @@
     </section>
     <section class="xsec" aria-labelledby="expProj">
       <h3 id="expProj">Projeto (.json)</h3>
-      <p>Guarda tudo o que você montou em todos os estilos: passos, partes, arranjo, Mixer, efeitos, Modo DJ, Meu synth e os samples do Sampler. Abra o arquivo aqui para continuar de onde parou.</p>
+      <p>Guarda tudo o que você montou, com os samples. Abra o arquivo aqui para continuar.</p>
       <div class="xrow"><button class="btn" id="projSave">Salvar projeto</button>
         <label class="btn xfile">Abrir projeto<input type="file" id="projFile" accept=".json,application/json"></label></div>
       <small class="xsay" id="projSay" aria-live="polite"></small>
@@ -357,7 +360,7 @@
     <div class="xhead"><h2 id="packTitle">Pacotes de sons</h2><button class="btn" id="packClose">Fechar</button></div>
     <section class="xsec pdrop" id="packDrop" aria-labelledby="packImp">
       <h3 id="packImp">Importar um pacote</h3>
-      <p>Escolha o .zip de um pacote de samples (ou a pasta dele, já descompactada). Pelo nome dos arquivos, o Beat Lab descobre o que é bumbo, caixa, chimbal, prato... e monta um kit com eles. Além disso, cada som vira um instrumento próprio, numa aba com o nome do pacote na prateleira de Instrumentos, separado por categoria (bumbos, vozes, loops…) e com o nome do arquivo, que dá para trocar. Tudo fica só no seu navegador: nada é enviado para fora.</p>
+      <p>Escolha um .zip ou uma pasta de samples. O Beat Lab monta um kit pelo nome dos arquivos, e cada som vira um instrumento na prateleira. Nada sai do seu computador.</p>
       <div class="xrow">
         <label class="btn xfile">Escolher .zip<input type="file" id="packZip" accept=".zip,application/zip,application/x-zip-compressed"></label>
         <label class="btn xfile">Escolher pasta<input type="file" id="packDir" webkitdirectory multiple></label>
@@ -395,7 +398,7 @@
     </div>
     <div>
       <h3>Acordes do estilo</h3>
-      <p class="phint">A linha Piano el. da mesa toca estes acordes: cada clique num passo passa para o próximo (A, B, C…). Escolha um para ouvir e mudar.</p>
+      <p class="phint">Os acordes que a linha Piano el. toca. Escolha um para ouvir e mudar.</p>
     </div>
     <div class="pchords" id="pchords"></div>
     <div class="pedit" id="pedit"></div>

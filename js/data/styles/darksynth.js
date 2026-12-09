@@ -10,7 +10,7 @@ export default {
   auto: { darkpad: 'hold' },
   piano: 'sinos', // timbre do piano (js/audio/keys.js)
   capa: 'prisma', cores: { deep: '#12060f', a: '#ff2a6d', b: '#05d9e8', paper: '#d1f7ff' },
-  desc: 'O synthwave escuro das trilhas neon de jogos e filmes que imitam os anos 80: bateria eletrônica da época, um baixo curto rolando entre os bumbos, metais sintetizados sombrios e um lead que repete a mesma frase e ecoa.',
+  desc: 'Synthwave escuro de trilha neon dos anos 80: baixo rolando, metais sombrios e um lead com eco.',
   rep: ['O baixo rolante toca as três semicolcheias depois de cada bumbo', 'O lead hipnótico repete a frase e o eco responde três passos depois', 'O pad sombrio segura Em7, Cmaj7, Am7 e B7 com chorus e reverb'],
   p: {
     kick:      'x...x...x...x...x...x...x...x...',

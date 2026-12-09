@@ -10,7 +10,7 @@ export default {
   auto: { synthpad: 'hold' }, // o pad fica sustentado e o Sidechain faz ele bombear
   piano: 'house', // timbre do piano (js/audio/keys.js)
   capa: 'neon', cores: { deep: '#1d1450', a: '#ff5fa8', b: '#46dcff', paper: '#fff0fa' },
-  desc: 'O four on the floor do house com cara de rádio: bumbo reto, palmas no 2 e no 4 e um synth pad largo que "bombeia" porque o sidechain abaixa o volume dele a cada bumbo. A virada é um snare roll que acelera até o ruído branco do começo.',
+  desc: 'House com cara de rádio: bumbo reto, palmas no 2 e no 4 e um pad que pulsa com o sidechain.',
   rep: ['O pad "respirando" a cada bumbo: é o sidechain', 'Baixo curto no contratempo, seguindo os acordes Am7, Fmaj7, Cadd9 e Gadd9', 'No último tempo, o snare roll acelera e estoura no ruído branco do 1'],
   p: {
     kick:      'x...x...x...x...x...x...x...x...',

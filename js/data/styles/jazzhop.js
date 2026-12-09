@@ -9,7 +9,7 @@ export default {
   ],
   piano: 'rhodes', // timbre do piano (js/audio/keys.js)
   capa: 'acordes', cores: { deep: '#0c4a52', a: '#f7bd5e', b: '#ff8f73', paper: '#dff0ea' },
-  desc: 'A linhagem de produtores como Nujabes: bateria de jazz tocada por gente, com caixa firme, bumbo redondo e notas-fantasma que fazem a batida respirar. É limpa e calorosa, menos abafada que o lo-fi.',
+  desc: 'Bateria de jazz tocada à mão, limpa e calorosa, com notas-fantasma que fazem a batida respirar.',
   rep: ['Notas-fantasma: batidas fraquinhas da caixa entre as fortes', 'Caixa um tico atrasada, o "laid back"', 'Acordes de piano elétrico com nonas e trezenas, entrando antes do tempo'],
   p: {
     kick:  'x......x.ox.....',

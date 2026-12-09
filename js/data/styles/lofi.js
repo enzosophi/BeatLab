@@ -9,7 +9,7 @@ export default {
   ],
   piano: 'fita', // timbre do piano (js/audio/keys.js)
   capa: 'morros', cores: { deep: '#4b3868', a: '#f6a9b8', b: '#f2d48a', paper: '#f3e4f0' },
-  desc: 'Um boom bap mais lento e abafado, feito para tocar ao fundo enquanto se estuda. O filtro corta os agudos como fita ou vinil gasto, e a caixa entra um pouco atrasada.',
+  desc: 'Boom bap lento e abafado, como vinil gasto, para tocar ao fundo enquanto se estuda.',
   rep: ['Filtro passa-baixa abafando o conjunto', 'Swing e caixa atrasada: a bateria "preguiçosa"', 'Chimbal baixinho e caixa macia'],
   p: {
     kick:  'x.....o.x.x.....',

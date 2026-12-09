@@ -12,11 +12,11 @@ export const SHELF = [
     has: r => r.role === 'baixo' },
   { id: 'acorde', n: 'Acordes', d: 'Várias notas juntas que dão o clima (alegre, triste, sombrio). Cada passo escolhe um acorde do estilo.',
     has: r => r.mel === 'acorde' },
-  { id: 'melodia', n: 'Melodias', d: 'Uma nota por vez, mais aguda: a parte que dá para cantarolar. Abra o Teclado da linha para escrever as notas. Em Meu synth 1 e 2 você monta o próprio som.',
+  { id: 'melodia', n: 'Melodias', d: 'A parte que dá para cantarolar. Em Meu synth 1 e 2 você monta o próprio som.',
     has: r => r.mel === 'nota' && r.role !== 'baixo' && !r.smp },
   { id: 'fx', n: 'Efeitos', d: 'Sons de transição e de clima: subidas antes do drop, chiado de vinil, scratch e o Sidechain.',
     has: r => r.g === 'fx' },
-  { id: 'smp', n: 'Sampler', d: 'Os seus próprios sons, até 12: ponha um Sampler na mesa (quando ele entra, aparece o próximo), abra o botão Sample e carregue um arquivo de áudio (voz, trecho de música, efeito). Dá para cortar, inverter, repetir em loop e tocar em várias notas.',
+  { id: 'smp', n: 'Sampler', d: 'Seus próprios sons (até 12). Ponha um na mesa e carregue um áudio no botão Sample.',
     has: r => r.g === 'smp' },
 ];
 export const shelfOf = k => SHELF.find(t => t.has(ROWS.find(r => r.k === k)));

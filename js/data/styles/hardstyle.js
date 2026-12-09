@@ -10,7 +10,7 @@ export default {
   auto: { synthpad: 'hold' },
   piano: 'stab', // timbre do piano (js/audio/keys.js)
   capa: 'raio', cores: { deep: '#16121c', a: '#ff3b3b', b: '#ffd23f', paper: '#f4f1ff' },
-  desc: 'Bumbo distorcido que "ruge" afinado, baixo reverso crescendo entre as batidas e um lead de supersaw épico em cima. Nasceu nas festas holandesas misturando techno, trance e hardcore.',
+  desc: 'Bumbo distorcido e afinado, baixo reverso e um lead de supersaw épico.',
   rep: ['O bumbo saturado: tem nota, não só pancada', 'O baixo reverso sobe entre um bumbo e outro e corta na batida', 'O supersaw canta a melodia sobre os acordes Am7, Fadd9, Dm7 e E7'],
   p: {
     kick:      'x...x...x...x...x...x...x...x...',

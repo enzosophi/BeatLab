@@ -76,8 +76,8 @@ function restText() {
   }
   if (group === 'sug') return style().prat?.hint ?? `Comece pelos sons que o ${style().nome} já usa e depois experimente os outros. Passe o mouse num bloco para saber o que ele faz.`;
   if (packTab()) return naming
-    ? 'Troque o nome (vale na mesa, no Mixer e na busca) e a categoria de cada som. Apagar o nome todo volta ao nome do arquivo.'
-    : 'Cada som do pacote é um instrumento, separado pelo que o Beat Lab descobriu no nome do arquivo. Arraste para a mesa ou clique; Renomear troca nome e categoria.';
+    ? 'Troque o nome e a categoria de cada som. Nome vazio volta ao do arquivo.'
+    : 'Cada som do pacote é um instrumento. Arraste para a mesa ou clique.';
   return SHELF.find(t => t.id === group).d;
 }
 const rest = () => { hint.textContent = restText(); };

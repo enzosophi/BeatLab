@@ -3,6 +3,15 @@
 .head{display:flex;flex-wrap:wrap;align-items:end;gap:10px 40px}
 h1{font-size:clamp(44px,6.6vw,84px);font-weight:900;font-stretch:150%;letter-spacing:-.035em;line-height:.86;white-space:nowrap}
 .lead{margin:0;max-width:56ch;flex:1 1 320px;color:var(--soft)}
+/* marca à esquerda (nome + uma linha), atalhos em pílula à direita */
+.top .head{align-items:center;justify-content:space-between}
+.brand{display:grid;gap:8px}
+.tagline{margin:0;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.topnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tpill{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:#ffffff0a;color:var(--soft);font:600 14px var(--ui);white-space:nowrap}
+.tpill.tlink{cursor:pointer;color:var(--paper)}
+.tpill.tlink:hover{border-color:var(--a);color:var(--a)}
+.tpill.tlink:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--paper);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .link:hover{color:var(--a)}
 .crate{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(98px,1fr);gap:clamp(8px,1.1vw,16px);margin-top:10px;padding:16px 4px 14px;overflow-x:auto;scroll-padding:8px}

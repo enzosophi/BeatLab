@@ -3,9 +3,7 @@
 // servir vale. Um molde também pode ser uma RegExp. Frases separadas por ", " ou " · " são traduzidas por pedaço.
 export const EXACT = {
   // ---- topo, painel e abas
-  'Treze estilos de batida e um disco em branco para começar do zero. Escolha uma capa, aperte Play e mexa nos passos: o desenho da capa é a própria batida e muda junto. Use fones ou caixa, porque o 808 é bem grave.':
-    'Thirteen beat styles and a blank record to start from scratch. Pick a cover, press Play and play with the steps: the cover art is the beat itself and changes with it. Use headphones or speakers, because the 808 is really deep.',
-  'Voltar ao café': 'Back to the café',
+  'Voltar ao café': 'Back to the café', 'Escolha um disco e aperte Play': 'Pick a record and press Play', 'Use fones': 'Use headphones', 'O 808 é bem grave': 'The 808 is very deep', 'Café': 'Café',
   'Estilos de beat': 'Beat styles',
   'Abrir a capa': 'Open the sleeve',
   'Piano': 'Piano',
@@ -43,8 +41,7 @@ export const EXACT = {
   '30% mais rápido e mais agudo, com mais brilho': '30% faster and higher, brighter',
   '18% mais lento e mais grave, com som mais escuro': '18% slower and lower, with a darker sound',
   '15% mais rápido e um pouco mais agudo': '15% faster and a bit higher',
-  'Um clique: Slowed (mais lento e mais grave) com reverb de salão longo e bem presente. Clique de novo para voltar ao que estava.':
-    'One click: Slowed (slower and lower) with a long, upfront hall reverb. Click again to go back to how it was.',
+  'Mais lento, mais grave e com reverb. Clique de novo para voltar.': 'Slower, deeper and with reverb. Click again to go back.',
   'Dry/wet do reverb': 'Reverb dry/wet', 'Dry/wet do delay': 'Delay dry/wet', 'Pré-delay': 'Pre-delay', 'Pré-delay do reverb': 'Reverb pre-delay',
   'Dry/wet: quanto do som vai pela sala. No meio, os dois cheios; no fim, só a sala.': 'Dry/wet: how much of the sound goes through the room. In the middle, both full; at the end, only the room.',
   'Dry/wet: no meio, o som e o eco cheios; no fim, só o eco.': 'Dry/wet: in the middle, the sound and the echo at full; at the end, only the echo.',
@@ -71,24 +68,19 @@ export const EXACT = {
   'Já está na mesa. Clique para ouvir': 'Already on the deck. Click to listen',
   'na mesa': 'on deck',
   'Renomear': 'Rename', 'Pronto': 'Done',
-  'Troque o nome (vale na mesa, no Mixer e na busca) e a categoria de cada som. Apagar o nome todo volta ao nome do arquivo.':
-    'Change the name (used on the deck, in the Mixer and in search) and the category of each sound. Deleting the whole name goes back to the file name.',
-  'Cada som do pacote é um instrumento, separado pelo que o Beat Lab descobriu no nome do arquivo. Arraste para a mesa ou clique; Renomear troca nome e categoria.':
-    'Each sound in the pack is an instrument, sorted by what Beat Lab figured out from the file name. Drag it to the deck or click; Rename changes name and category.',
+  'Troque o nome e a categoria de cada som. Nome vazio volta ao do arquivo.': 'Change each sound’s name and category. An empty name goes back to the file name.',
+  'Cada som do pacote é um instrumento. Arraste para a mesa ou clique.': 'Each sound in the pack is an instrument. Drag it to the desk or click it.',
   'Bateria': 'Drums', 'Percussão': 'Percussion', 'Baixos': 'Basses', 'Acordes': 'Chords', 'Melodias': 'Melodies', 'Sampler': 'Sampler',
   'A base do ritmo: o bumbo marca o chão, a caixa e as palmas respondem e o chimbal dá a velocidade.':
     'The base of the rhythm: the kick sets the floor, the snare and clap answer, and the hi-hat gives the speed.',
   'Tambores de mão, sinos e chocalhos que enfeitam a batida por cima da bateria.': 'Hand drums, bells and shakers that decorate the beat on top of the drums.',
   'Uma nota por vez, na região grave: seguram a música por baixo, junto com o bumbo. Use um por vez.': 'One note at a time, in the low range: they hold the song up from below, along with the kick. Use one at a time.',
   'Várias notas juntas que dão o clima (alegre, triste, sombrio). Cada passo escolhe um acorde do estilo.': 'Several notes together that set the mood (happy, sad, dark). Each step picks a chord from the style.',
-  'Uma nota por vez, mais aguda: a parte que dá para cantarolar. Abra o Teclado da linha para escrever as notas. Em Meu synth 1 e 2 você monta o próprio som.':
-    'One note at a time, higher up: the part you can hum. Open the row’s Keyboard to write the notes. In My synth 1 and 2 you build your own sound.',
+  'A parte que dá para cantarolar. Em Meu synth 1 e 2 você monta o próprio som.': 'The part you can hum. In My synth 1 and 2 you build your own sound.',
   'Sons de transição e de clima: subidas antes do drop, chiado de vinil, scratch e o Sidechain.': 'Transition and mood sounds: risers before the drop, vinyl crackle, scratch and the Sidechain.',
-  'Os seus próprios sons, até 12: ponha um Sampler na mesa (quando ele entra, aparece o próximo), abra o botão Sample e carregue um arquivo de áudio (voz, trecho de música, efeito). Dá para cortar, inverter, repetir em loop e tocar em várias notas.':
-    'Your own sounds, up to 12: put a Sampler on the deck (when it goes in, the next one shows up), open the Sample button and load an audio file (voice, a piece of a song, an effect). You can trim, reverse, loop and play it on different notes.',
+  'Seus próprios sons (até 12). Ponha um na mesa e carregue um áudio no botão Sample.': 'Your own sounds (up to 12). Add one to the desk and load audio with the Sample button.',
   'Para começar': 'To start', 'Já estão na mesa': 'Already on the deck', 'Combinam também': 'Also goes well',
-  'A mesa começa com o básico e nenhum passo aceso: acenda os passos e traga daqui o que quiser. Passe o mouse num bloco para saber o que ele faz.':
-    'The deck starts with the basics and no steps lit: light up the steps and bring in whatever you want from here. Hover a block to see what it does.',
+  'Acenda os passos e traga daqui o que quiser.': 'Light up the steps and bring in whatever you want from here.',
   'Bumbo': 'Kick', 'Caixa': 'Snare', 'Chimbal': 'Hi-hat', 'Ch. aberto': 'Open hi-hat',
 
   // ---- mesa (passos, linhas e gavetas)
@@ -118,22 +110,14 @@ export const EXACT = {
   'Teclado': 'Keyboard', 'Hz': 'Hz', 'Sample': 'Sample', 'Synth': 'Synth',
   'Fechar (Esc)': 'Close (Esc)',
   'Arraste por cima das barras para subir ou baixar o grave de cada passo. Duplo clique zera um passo.': 'Drag across the bars to raise or lower the low end of each step. Double-click resets a step.',
-  'Em cima, a afinação e o BPM do instrumento inteiro. Embaixo, o Hz de cada passo: arraste a barra (com Shift, ajuste fino), use as setas ou digite o Hz do passo escolhido.':
-    'At the top, the tuning and BPM of the whole instrument. Below, the Hz of each step: drag the bar (with Shift, fine-tune), use the arrows or type the Hz of the chosen step.',
-  'Escolha o passo na faixa e toque uma tecla: a nota entra nele e a seleção anda para o próximo. No teclado do computador, Z S X D C… tocam a partir do tom (Q 2 W 3… uma oitava acima). Para apagar, clique na tecla acesa ou aperte Delete.':
-    'Pick the step on the strip and play a key: the note goes in and the selection moves to the next one. On the computer keyboard, Z S X D C… play from the key (Q 2 W 3… an octave up). To delete, click the lit key or press Delete.',
-  'Cada linha é uma nota e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr a nota (arrastando para a direita já escolhe a duração), clique na nota para apagar e arraste para mudar a altura ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada nota.':
-    'Each row is a note and each column a step, lined up with the deck. Click an empty spot to add a note (dragging right already sets the length), click a note to delete it and drag to change its pitch or step. The light rows are the scale notes; below, the velocity of each note.',
-  'Carregue um arquivo de áudio (ou solte aqui). Arraste as bordas na onda para escolher o trecho; One-shot toca o trecho uma vez, Loop repete enquanto a nota durar. As notas da linha mudam a altura do sample.':
-    'Load an audio file (or drop it here). Drag the edges on the wave to pick the slice; One-shot plays the slice once, Loop repeats it while the note lasts. The row’s notes change the sample’s pitch.',
-  'Comece por um preset e mexa à vontade: as ondas dos dois osciladores, o unison (vozes desafinadas e abertas, som largo), o glide (a nota escorrega da anterior) e o filtro. Duplo clique num controle volta ao valor do preset.':
-    'Start from a preset and tweak freely: the waves of both oscillators, the unison (detuned, spread voices, a wide sound), the glide (the note slides from the previous one) and the filter. Double-click a control to return to the preset value.',
-  'Escolha o passo na faixa, o tipo do acorde e toque a tecla da tônica (no teclado do computador, Z S X D C… a partir do dó): o acorde entra no passo e a seleção anda para o próximo. Os acordes já usados ficam embaixo (1, 2, 3…). Para apagar, clique na tecla acesa ou aperte Delete.':
-    'Pick the step on the strip, the chord type, and play the root key (on the computer keyboard, Z S X D C… from C): the chord goes into the step and the selection moves to the next one. Chords already used are below (1, 2, 3…). To delete, click the lit key or press Delete.',
-  'Cada linha é uma tônica e cada coluna um passo, alinhados com a mesa. Clique num lugar vazio para pôr um acorde do tipo escolhido (arrastando para a direita já escolhe a duração), clique no acorde para apagar e arraste para mudar a tônica ou o passo. As linhas claras são as notas da escala; embaixo, a força de cada acorde.':
-    'Each row is a root and each column a step, lined up with the board. Click an empty spot to place a chord of the chosen type (dragging right also sets its length), click the chord to delete it and drag to change the root or the step. The light rows are the scale’s notes; below, each chord’s velocity.',
-  'Escolha o tipo e toque a tecla da tônica. Para trocar o tipo de um acorde já escrito, escolha o passo e clique no tipo.':
-    'Pick the type and play the root key. To change the type of a chord already written, pick the step and click the type.',
+  'Em cima, o instrumento inteiro. Embaixo, cada passo: arraste a barra (Shift: ajuste fino).': 'Top: the whole instrument. Bottom: each step, drag the bar (Shift: fine tuning).',
+  'Escolha o passo e toque uma tecla (ou Z S X D C… no teclado). Delete apaga.': 'Pick the step and play a key (or Z S X D C… on the keyboard). Delete erases.',
+  'Clique para pôr uma nota (arraste para a direita para alongar). Clique nela para apagar; arraste para mover.': 'Click to add a note (drag right to lengthen it). Click it to delete; drag to move it.',
+  'Carregue ou solte um áudio aqui. Arraste as bordas da onda para escolher o trecho.': 'Load or drop audio here. Drag the edges of the wave to pick the part.',
+  'Escolha um preset e ajuste. Duplo clique num controle volta ao valor do preset.': 'Pick a preset and tweak it. Double-click a control to reset it.',
+  'Escolha o passo e o tipo, depois toque a tônica (ou Z S X D C… no teclado). Delete apaga.': 'Pick the step and the type, then play the root (or Z S X D C… on the keyboard). Delete erases.',
+  'Clique para pôr um acorde (arraste para a direita para alongar). Clique nele para apagar; arraste para mover.': 'Click to add a chord (drag right to lengthen it). Click it to delete; drag to move it.',
+  'Escolha o tipo e toque a tônica. Para mudar um acorde, escolha o passo e clique no tipo.': 'Pick the type and play the root. To change a chord, pick its step and click a type.',
   'Tríades': 'Triads', 'Sextas e sétimas': 'Sixths and sevenths', 'Extensões': 'Extensions', 'Alterados': 'Altered',
   'aum': 'aug', '5 (quinta)': '5 (power)', 'Tipo de acorde': 'Chord type', 'Tipo dos acordes novos': 'Type of new chords', 'dos acordes novos': 'of new chords',
   'Clique apaga; arraste muda a nota e o passo; puxe a borda direita para a duração. Setas: altura (Shift: oitava); Shift+◀▶ duração; Delete apaga':
@@ -162,7 +146,7 @@ export const EXACT = {
   'Este som tem duração natural, como uma corda.': 'This sound has a natural length, like a string.',
   'No Contínuo cada nota segura até a próxima (troque para Normal para escolher a duração).': 'In Continuous each note holds until the next one (switch to Normal to choose the length).',
   'Escala': 'Scale', 'detectada': 'detected', 'Ver': 'View', 'Força': 'Velocity',
-  'Tema anos 2000': '2000s theme', 'Troca de uma vez a carcaça, os botões, os pads e os visores. Depois dá para mudar a cor do neon e o acabamento.': 'Swaps the casing, buttons, pads and displays all at once. You can still change the neon color and the finish afterwards.',
+  'Tema anos 2000': '2000s theme', 'Muda a mesa inteira de uma vez.': 'Changes the whole desk at once.',
   'Dark Aero': 'Dark Aero', 'O padrão: carcaça escura com borda de cromo e o neon do disco.': 'The default: dark casing with a chrome rim and the record’s neon.',
   'Prata Y2K': 'Y2K Silver', 'Alumínio escovado, botões de metal claro e visor azul retroiluminado.': 'Brushed aluminum, light metal buttons and a blue backlit display.',
   'Plástico translúcido': 'Translucent plastic', 'Carcaça de plástico colorido e transparente, com brilho de bolha. A cor segue o neon.': 'Colored see-through plastic casing with a bubbly shine. The color follows the neon.',
@@ -179,14 +163,14 @@ export const EXACT = {
   'Tahoma e Verdana': 'Tahoma and Verdana', 'As fontes de sistema dos computadores dos anos 2000.': 'The system fonts of 2000s computers.',
   'Trebuchet': 'Trebuchet', 'Trebuchet MS, a fonte dos sites e blogs dos anos 2000.': 'Trebuchet MS, the font of 2000s websites and blogs.',
   'Tirar a fonte': 'Remove the font', 'Meus ícones': 'My icons', 'Fontes importadas': 'Imported fonts', 'Google Fonts': 'Google Fonts', 'arquivo': 'file',
-  'Importe uma fonte sua (.ttf, .otf, .woff ou .woff2) ou use qualquer fonte do Google Fonts pelo nome.': 'Import a font of your own (.ttf, .otf, .woff or .woff2) or use any Google Fonts font by name.',
+  'Use um arquivo de fonte ou o nome de uma fonte do Google Fonts.': 'Use a font file or the name of a Google Fonts font.',
   'Importar arquivo de fonte': 'Import font file', 'Nome no Google Fonts (ex.: Comfortaa)': 'Name on Google Fonts (e.g. Comfortaa)', 'Nome da fonte no Google Fonts': 'Font name on Google Fonts',
   'Usar do Google Fonts': 'Use from Google Fonts', 'Digite o nome de uma fonte do Google Fonts.': 'Type the name of a Google Fonts font.', 'Procurando no Google Fonts…': 'Looking on Google Fonts…',
   'Use só letras, números e espaços no nome da fonte.': 'Use only letters, numbers and spaces in the font name.',
   'Não achei essa fonte no Google Fonts. Confira o nome como aparece no site.': 'I couldn’t find that font on Google Fonts. Check the name as it appears on the site.',
   'Escolha um arquivo de fonte .ttf, .otf, .woff ou .woff2.': 'Pick a .ttf, .otf, .woff or .woff2 font file.', 'Carregando a fonte…': 'Loading the font…',
   'Esse arquivo não abriu como fonte. Tente outro.': 'That file didn’t open as a font. Try another one.', 'Não deu para guardar a fonte neste navegador.': 'Couldn’t save the font in this browser.', 'Fonte tirada.': 'Font removed.',
-  'Importe ícones SVG ou imagens, soltos ou num .zip. Cada arquivo vai para o instrumento com o mesmo nome, em português ou inglês (bumbo.svg, kick.svg, hihat.png…).': 'Import SVG icons or images, loose or in a .zip. Each file goes to the instrument with the same name, in Portuguese or English (bumbo.svg, kick.svg, hihat.png…).',
+  'SVG ou imagens, soltos ou num .zip. O nome do arquivo diz o instrumento (kick.svg, bumbo.png…).': 'SVG or images, loose or in a .zip. The file name picks the instrument (kick.svg, bumbo.png…).',
   'Importar ícones': 'Import icons', 'Tirar meus ícones': 'Remove my icons', 'Pintar os ícones na cor da mesa (para ícones de uma cor só)': 'Paint the icons in the desk color (for single-color icons)',
   'Trocar o ícone de um instrumento': 'Change one instrument’s icon', 'Lendo os ícones…': 'Reading the icons…', 'Ícone trocado.': 'Icon changed.', 'Ícone tirado.': 'Icon removed.', 'Ícones importados tirados.': 'Imported icons removed.',
   'Esse .zip não abriu. Descompacte e escolha os arquivos.': 'That .zip didn’t open. Unzip it and pick the files.',
@@ -311,7 +295,7 @@ export const EXACT = {
   'Quanto o som é empurrado para dentro da saturação. Mais = mais quente e mais sujo.': 'How hard the sound is pushed into the saturation. More = warmer and dirtier.',
   'Quanto do som saturado entra; o resto é o som limpo (saturação paralela).': 'How much of the saturated sound comes in; the rest is the clean sound (parallel saturation).',
   'Volume depois da saturação.': 'Volume after the saturation.',
-  'Só na Fita: a velocidade da fita oscila (wow lento e flutter rápido) e a afinação balança de leve, como num toca-fitas velho.': 'Tape only: the tape speed wobbles (slow wow and fast flutter) and the pitch sways slightly, like an old tape deck.',
+  'Só na Fita: a afinação balança de leve, como num toca-fitas velho.': 'Tape only: the pitch wobbles gently, like an old tape deck.',
   'Quanto cada eco volta. Mais = mais repetições até sumir.': 'How much each echo comes back. More = more repeats before it fades.',
   'Volume dos ecos junto do som.': 'Volume of the echoes alongside the sound.',
   'Nos filtros, quanto do som sai pelo aparelho (100% = só ele). Nos espaços, quanto do ambiente soma ao som.': 'In filters, how much of the sound goes through the device (100% = only it). In spaces, how much of the room is added to the sound.',
@@ -319,8 +303,7 @@ export const EXACT = {
   'Quantas vezes por segundo o som é amostrado. Mais baixo = mais abafado e metálico.': 'How many times per second the sound is sampled. Lower = more muffled and metallic.',
   'Quanto do som esmagado entra; o resto é o som limpo.': 'How much of the crushed sound comes in; the rest is the clean sound.',
   'Fita': 'Tape', 'Soft clip': 'Soft clip', 'Distorção': 'Distortion',
-  'Fita (tape saturation): arredonda os picos aos poucos, abafa um pouco o agudo e reforça o grave perto de 90 Hz. Calor sem sujeira. O Wow faz a fita oscilar.':
-    'Tape (tape saturation): gradually rounds off the peaks, softens the highs a little and boosts the lows around 90 Hz. Warmth without grit. Wow makes the tape wobble.',
+  'Fita: arredonda os picos e esquenta o grave. O Wow faz a fita oscilar.': 'Tape: rounds off the peaks and warms the low end. Wow makes the tape wobble.',
   'Soft clip: limpo até perto do teto e só arredonda os picos. Mais Drive = mais alto, sem estourar.': 'Soft clip: clean until near the ceiling and only rounds off the peaks. More Drive = louder, without clipping.',
   'Distorção: corta os picos de vez. Agressivo, cheio de harmônicos.': 'Distortion: chops the peaks off outright. Aggressive, full of harmonics.',
   'MPC': 'MPC', 'Lo-fi': 'Lo-fi',
@@ -344,8 +327,7 @@ export const EXACT = {
   'Modo DJ': 'DJ mode', 'Pads': 'Pads', 'Filtro': 'Filter', 'Filtro de DJ': 'DJ filter',
   'Mostra os pads e liga as teclas: letras tocam os pads, J liga e desliga o Repeat e K segura o Tape stop': 'Shows the pads and turns on the keys: letters play the pads, J toggles the Repeat and K holds the Tape stop',
   'Filtro de DJ: para a esquerda abafa (passa-baixas), para a direita tira o grave (passa-altas). Duplo clique volta ao meio.': 'DJ filter: left muffles (low-pass), right removes the lows (high-pass). Double-click returns to center.',
-  'Clique para ligar e de novo para desligar: repete o último pedaço da batida (beat repeat), e os pads continuam tocando por cima. Segurando, vale só enquanto segura. Tecla J no Modo DJ.':
-    'Click to turn on and again to turn off: repeats the last slice of the beat (beat repeat), and the pads keep playing on top. If you hold it, it only lasts while held. J key in DJ mode.',
+  'Repete o último pedaço da batida. Clique liga e desliga; segurando, vale só enquanto segura. Tecla J.': 'Repeats the last bit of the beat. Click toggles it; hold for a momentary repeat. Key J.',
   'Tamanho do Repeat': 'Repeat size', 'Repete um tempo inteiro': 'Repeats a whole beat', 'Repete meio tempo': 'Repeats half a beat',
   'Repete uma semicolcheia: o stutter clássico': 'Repeats a sixteenth: the classic stutter', 'Repete meia semicolcheia: vira um zumbido rítmico': 'Repeats half a sixteenth: becomes a rhythmic buzz',
   'Segure: a música desacelera até parar, como fita perdendo a força. Solte e ela volta. Tecla K no Modo DJ.': 'Hold: the music slows down to a stop, like tape losing power. Release and it comes back. K key in DJ mode.',
@@ -390,8 +372,7 @@ export const EXACT = {
   'WAV é o som exato, bom para editar ou mandar para outro programa. MP3 é bem menor, bom para ouvir e compartilhar. O MP3 é feito com o':
     'WAV is the exact sound, good for editing or sending to another program. MP3 is much smaller, good for listening and sharing. The MP3 is made with',
   '(lamejs, licença LGPL).': '(lamejs, LGPL license).', 'Projeto (.json)': 'Project (.json)',
-  'Guarda tudo o que você montou em todos os estilos: passos, partes, arranjo, Mixer, efeitos, Modo DJ, Meu synth e os samples do Sampler. Abra o arquivo aqui para continuar de onde parou.':
-    'Saves everything you built in every style: steps, parts, arrangement, Mixer, effects, DJ mode, My synth and the Sampler samples. Open the file here to pick up where you left off.',
+  'Guarda tudo o que você montou, com os samples. Abra o arquivo aqui para continuar.': 'Saves everything you built, samples included. Open the file here to pick up where you left off.',
   'Salvar projeto': 'Save project', 'Abrir projeto': 'Open project', 'Salvando…': 'Saving…', 'Abrindo…': 'Opening…',
   'Preparando o som…': 'Preparing the sound…', 'Fazendo o MP3…': 'Making the MP3…', 'Montando o arquivo…': 'Building the file…',
   'já está exportando': 'already exporting', 'Arquivo grande demais para um projeto (mais de 200 MB).': 'File too big for a project (over 200 MB).',
@@ -399,8 +380,7 @@ export const EXACT = {
   'Este projeto foi salvo numa versão mais nova do Beat Lab.': 'This project was saved with a newer version of Beat Lab.',
   'O arquivo não é um projeto do Beat Lab (o JSON está quebrado).': 'The file is not a Beat Lab project (the JSON is broken).',
   'Pacotes de sons': 'Sound packs', 'Importar um pacote': 'Import a pack',
-  'Escolha o .zip de um pacote de samples (ou a pasta dele, já descompactada). Pelo nome dos arquivos, o Beat Lab descobre o que é bumbo, caixa, chimbal, prato... e monta um kit com eles. Além disso, cada som vira um instrumento próprio, numa aba com o nome do pacote na prateleira de Instrumentos, separado por categoria (bumbos, vozes, loops…) e com o nome do arquivo, que dá para trocar. Tudo fica só no seu navegador: nada é enviado para fora.':
-    'Choose the .zip of a sample pack (or its folder, already unzipped). From the file names, Beat Lab works out which is kick, snare, hi-hat, cymbal... and builds a kit with them. Each sound also becomes an instrument of its own, in a tab named after the pack on the Instruments shelf, sorted by category (kicks, vocals, loops…) and with the file name, which you can change. Everything stays only in your browser: nothing is sent out.',
+  'Escolha um .zip ou uma pasta de samples. O Beat Lab monta um kit pelo nome dos arquivos, e cada som vira um instrumento na prateleira. Nada sai do seu computador.': 'Pick a .zip or a folder of samples. Beat Lab builds a kit from the file names, and each sound becomes an instrument on the shelf. Nothing leaves your computer.',
   'Escolher .zip': 'Choose .zip', 'Escolher pasta': 'Choose folder', 'ou arraste o .zip para cá': 'or drag the .zip here',
   'Lendo o pacote…': 'Reading the pack…', 'Este arquivo não abriu no navegador.': 'This file did not open in the browser.',
   'Arraste um arquivo .zip (para uma pasta, use "Escolher pasta").': 'Drag a .zip file (for a folder, use “Choose folder”).',
@@ -409,8 +389,7 @@ export const EXACT = {
   'Teclado do piano': 'Piano keyboard', 'Timbre': 'Sound', 'Timbre anterior': 'Previous sound', 'Próximo timbre': 'Next sound',
   'Clique para trocar o timbre': 'Click to change the sound', 'Oitava −': 'Octave −', 'Oitava +': 'Octave +',
   'Uma oitava abaixo': 'An octave down', 'Uma oitava acima': 'An octave up', 'Toque com o mouse ou com as teclas': 'Play with the mouse or with the keys',
-  'A linha Piano el. da mesa toca estes acordes: cada clique num passo passa para o próximo (A, B, C…). Escolha um para ouvir e mudar.':
-    'The deck’s E. piano row plays these chords: each click on a step moves to the next one (A, B, C…). Pick one to hear and change it.',
+  'Os acordes que a linha Piano el. toca. Escolha um para ouvir e mudar.': 'The chords the Electric piano row plays. Pick one to hear and change it.',
   'Acrescentar acorde': 'Add chord', 'Tirar este acorde': 'Remove this chord', 'o do estilo': 'the style’s',
   'Piano elétrico': 'Electric piano', 'Piano de fita': 'Tape piano', 'Piano quente': 'Warm piano', 'Piano house': 'House piano', 'Sinos': 'Bells', 'Stab de synth': 'Synth stab',
   'Guardar o disco': 'Put the record away', 'Seguir o disco': 'Follow the record', 'BPM típico': 'Typical BPM', 'Repare em': 'Listen for',
@@ -423,70 +402,56 @@ export const EXACT = {
   'Nova York, anos 90': 'New York, 1990s', 'Holanda, anos 2000': 'Netherlands, 2000s', 'Chicago, anos 80': 'Chicago, 1980s',
   'Panamá e Porto Rico, anos 90': 'Panama and Puerto Rico, 1990s', 'Bélgica e Holanda, anos 2000': 'Belgium and Netherlands, 2000s',
   'Alemanha, anos 2010': 'Germany, 2010s',
-  'Bumbo reto distorcido em todos os tempos e um baixo pesado e rasgado no contratempo, que abaixa a cada batida. Saiu das festas de hard techno da Alemanha, mais cru e mais repetitivo.': 'A straight distorted kick on every beat and a heavy, ripping bass on the off-beat that ducks with each hit. It came out of Germany’s hard techno parties, rawer and more repetitive.',
+  'Bumbo distorcido em todo tempo e baixo rasgado no contratempo. Cru e repetitivo.': 'Distorted kick on every beat and a ripping off-beat bass. Raw and repetitive.',
   'O baixo toca D1 nos passos 3-4, 7-8, 11-12 e 15-16, sempre entre um bumbo e outro': 'The bass plays D1 on steps 3-4, 7-8, 11-12 and 15-16, always between kicks',
   'Cada nota do baixo dura dois passos e para antes do bumbo': 'Each bass note lasts two steps and stops before the kick',
   'O sidechain abaixa o baixo a cada batida e ele volta logo depois': 'The sidechain ducks the bass on every hit and it comes right back',
   'Afinação': 'Tuning', 'Afinação master: a frequência do Lá (A4). 440 Hz é o padrão; 453 Hz sobe tudo uns 50 cents. Duplo clique volta a 440.': 'Master tuning: the frequency of A (A4). 440 Hz is the standard; 453 Hz raises everything about 50 cents. Double-click goes back to 440.',
   'Internet, anos 2010': 'Internet, 2010s', 'França, anos 2010': 'France, 2010s', '≈130 (150 nos anos 2010)': '≈130 (150 in the 2010s)',
-  'Os bailes do Rio começaram tocando Miami bass, que já era feito com a 808. Daí veio uma batida própria, apoiada num bumbo sincopado em 3+3+2 e em percussões que conversam com a voz.':
-    'Rio’s baile parties started out playing Miami bass, which was already made with the 808. From there came a beat of its own, built on a kick syncopated in 3+3+2 and on percussion that talks with the vocals.',
+  'Dos bailes do Rio: bumbo sincopado em 3+3+2 e percussão que conversa com a voz.': 'From Rio’s baile parties: a 3+3+2 syncopated kick and percussion that talks with the vocals.',
   'Bumbo no padrão 3+3+2': 'Kick in the 3+3+2 pattern', 'Palmas e percussão preenchendo os contratempos': 'Claps and percussion filling the off-beats',
   'Quase sem chimbal: o groove está no grave': 'Almost no hi-hat: the groove is in the low end',
-  'A Roland TR-808 (1980) virou gênero por conta própria. O bumbo grave e comprido, as palmas secas e o cowbell metálico definiram o electro e o Miami bass, e depois quase todo o rap.':
-    'The Roland TR-808 (1980) became a genre of its own. The deep, long kick, the dry claps and the metallic cowbell defined electro and Miami bass, and later almost all of rap.',
+  'A bateria eletrônica de 1980 que virou gênero: bumbo comprido, palmas secas e cowbell.': 'The 1980 drum machine that became a genre: long kick, dry claps and cowbell.',
   'Bumbo longo, com uma cauda grave que faz o papel do baixo': 'Long kick, with a deep tail that plays the role of the bass',
   'Chimbal fechado constante em colcheias': 'Steady closed hi-hat in eighth notes', 'Cowbell e palmas como assinatura do timbre': 'Cowbell and claps as the signature sound',
-  'A linhagem de produtores como Nujabes: bateria de jazz tocada por gente, com caixa firme, bumbo redondo e notas-fantasma que fazem a batida respirar. É limpa e calorosa, menos abafada que o lo-fi.':
-    'The lineage of producers like Nujabes: jazz drums played by people, with a firm snare, a round kick and ghost notes that make the beat breathe. It is clean and warm, less muffled than lo-fi.',
+  'Bateria de jazz tocada à mão, limpa e calorosa, com notas-fantasma que fazem a batida respirar.': 'Hand-played jazz drums, clean and warm, with ghost notes that let the beat breathe.',
   'Acordes de piano elétrico com nonas e trezenas, entrando antes do tempo': 'Electric piano chords with ninths and thirteenths, coming in ahead of the beat',
   'Caixa um tico atrasada, o "laid back"': 'Snare a touch late, the “laid back” feel',
   'Notas-fantasma: batidas fraquinhas da caixa entre as fortes': 'Ghost notes: very soft snare hits between the strong ones',
-  'Herda o 808, mas o grave vira um baixo afinado e longo. A caixa cai no tempo 3, o que dá a sensação de metade da velocidade, enquanto o chimbal corre em semicolcheias cheias de rolls.':
-    'It inherits the 808, but the low end becomes a long, tuned bass. The snare lands on beat 3, which feels like half speed, while the hi-hat runs in sixteenths full of rolls.',
+  '808 longo e afinado, caixa no tempo 3 (meio-tempo) e chimbal correndo cheio de rolls.': 'Long tuned 808, snare on beat 3 (half-time) and racing hi-hats full of rolls.',
   '808 afinado tocando notas, com deslize entre elas': 'Tuned 808 playing notes, with slides between them', 'Caixa e palmas juntas no tempo 3': 'Snare and clap together on beat 3',
   'Rolls de chimbal (dobras e tercinas)': 'Hi-hat rolls (doubles and triplets)',
-  'Nasceu em Chicago e ganhou a forma mais conhecida no UK drill de Londres. Mantém o andamento em meio-tempo do trap, mas com caixas deslocadas, chimbal em grupos de três e 808 deslizando entre notas.':
-    'Born in Chicago, it took its best-known shape in London’s UK drill. It keeps trap’s half-time tempo, but with shifted snares, hi-hats in groups of three and an 808 sliding between notes.',
+  'De Chicago a Londres: meio-tempo do trap, caixas deslocadas e 808 deslizando.': 'From Chicago to London: trap half-time, shifted snares and a sliding 808.',
   '808 com glide marcando a melodia': '808 with glide carrying the melody', 'Caixa no tempo 3 e outra deslocada no fim': 'Snare on beat 3 and another shifted to the end',
   'Chimbal em grupos de três que atravessam o compasso': 'Hi-hat in groups of three that cut across the bar',
-  'O four on the floor do house com cara de rádio: bumbo reto, palmas no 2 e no 4 e um synth pad largo que "bombeia" porque o sidechain abaixa o volume dele a cada bumbo. A virada é um snare roll que acelera até o ruído branco do começo.':
-    'House’s four on the floor with a radio-friendly face: straight kick, claps on 2 and 4 and a wide synth pad that “pumps” because the sidechain ducks it on every kick. The fill is a snare roll that speeds up into the white noise at the start.',
+  'House com cara de rádio: bumbo reto, palmas no 2 e no 4 e um pad que pulsa com o sidechain.': 'Radio-friendly house: straight kick, claps on 2 and 4 and a pad that pumps with the sidechain.',
   'Baixo curto no contratempo, seguindo os acordes Am7, Fmaj7, Cadd9 e Gadd9': 'Short bass on the off-beat, following the chords Am7, Fmaj7, Cadd9 and Gadd9',
   'No último tempo, o snare roll acelera e estoura no ruído branco do 1': 'On the last beat, the snare roll speeds up and bursts into the white noise on the 1',
   'O pad "respirando" a cada bumbo: é o sidechain': 'The pad “breathing” on every kick: that is the sidechain',
-  'O som do rap nova-iorquino dos anos 90, montado em samplers. O nome vem do próprio som: "boom" do bumbo seco e "bap" da caixa estalada nos tempos 2 e 4, tudo com swing.':
-    'The sound of 1990s New York rap, built on samplers. The name comes from the sound itself: “boom” from the dry kick and “bap” from the cracking snare on beats 2 and 4, all with swing.',
+  'Rap de Nova York dos anos 90: boom do bumbo, bap da caixa no 2 e no 4, tudo com swing.': '1990s New York rap: the boom of the kick, the bap of the snare on 2 and 4, all with swing.',
   'Bumbo com uma nota extra antes da segunda caixa': 'Kick with an extra note before the second snare', 'Caixa forte e crocante nos tempos 2 e 4': 'Strong, crunchy snare on beats 2 and 4',
   'Swing: os passos pares atrasam e a batida balança': 'Swing: the even steps drag and the beat sways',
-  'Bumbo distorcido que "ruge" afinado, baixo reverso crescendo entre as batidas e um lead de supersaw épico em cima. Nasceu nas festas holandesas misturando techno, trance e hardcore.':
-    'A distorted kick that “roars” in tune, a reverse bass swelling between hits and an epic supersaw lead on top. It was born at Dutch parties mixing techno, trance and hardcore.',
+  'Bumbo distorcido e afinado, baixo reverso e um lead de supersaw épico.': 'A tuned distorted kick, reverse bass and an epic supersaw lead.',
   'O baixo reverso sobe entre um bumbo e outro e corta na batida': 'The reverse bass rises between kicks and cuts off on the hit',
   'O bumbo saturado: tem nota, não só pancada': 'The saturated kick: it has a note, not just a hit',
   'O supersaw canta a melodia sobre os acordes Am7, Fadd9, Dm7 e E7': 'The supersaw sings the melody over the chords Am7, Fadd9, Dm7 and E7',
-  'Quatro bumbos retos por compasso, o four on the floor, com palmas no 2 e no 4 e chimbal aberto no contratempo. Nasceu nas pistas de Chicago com baterias eletrônicas como a 808 e a 909.':
-    'Four straight kicks per bar, the four on the floor, with claps on 2 and 4 and an open hi-hat on the off-beat. It was born on Chicago dance floors with drum machines like the 808 and the 909.',
+  'Bumbo reto em todo tempo, palmas no 2 e no 4 e chimbal aberto no contratempo.': 'Straight kick on every beat, claps on 2 and 4 and an off-beat open hat.',
   'Bumbo em todos os tempos': 'Kick on every beat', 'Chimbal aberto no contratempo, o "tss"': 'Open hi-hat on the off-beat, the “tss”',
   'Palmas no 2 e no 4, com chimbal fraquinho preenchendo': 'Claps on 2 and 4, with a soft hi-hat filling in',
-  'Tudo gira em torno do dembow, que veio do dancehall jamaicano: bumbo em todos os tempos e a caixa entrando logo antes e logo depois do segundo tempo de cada par.':
-    'Everything revolves around the dembow, which came from Jamaican dancehall: kick on every beat and the snare coming in just before and just after the second beat of each pair.',
+  'Tudo gira em torno do dembow: bumbo em todo tempo e a caixa em volta do segundo tempo.': 'It all revolves around the dembow: kick on every beat and the snare around the second beat.',
   'Bumbo reto em todos os tempos': 'Straight kick on every beat', 'Caixa bem estalada, às vezes trocada por um aro': 'A really snappy snare, sometimes swapped for a rimshot',
   'Padrão dembow repetido o tempo todo': 'Dembow pattern repeated all the time',
-  'Feito para a dança de mesmo nome, com chutes e saltos no tempo: bumbo em todos os tempos, baixo no contratempo e um lead curto e repetido. Explodiu na Bélgica e na Holanda nos anos 2000.':
-    'Made for the dance of the same name, with kicks and jumps on the beat: kick on every beat, bass on the off-beat and a short, repeated lead. It blew up in Belgium and the Netherlands in the 2000s.',
+  'Feito para a dança de mesmo nome: bumbo em todo tempo, baixo no contratempo e lead curto.': 'Made for the dance of the same name: kick on every beat, off-beat bass and a short lead.',
   'Bumbo-baixo-bumbo-baixo: o "tum-pá" que marca o pulo': 'Kick-bass-kick-bass: the “boom-pah” that marks the jump',
   'O lead repete uma frase curta em semicolcheias': 'The lead repeats a short phrase in sixteenths', 'Palmas no 2 e no 4, chimbal no contratempo': 'Claps on 2 and 4, hi-hat on the off-beat',
-  'Um boom bap mais lento e abafado, feito para tocar ao fundo enquanto se estuda. O filtro corta os agudos como fita ou vinil gasto, e a caixa entra um pouco atrasada.':
-    'A slower, muffled boom bap, made to play in the background while studying. The filter cuts the highs like worn tape or vinyl, and the snare comes in a bit late.',
+  'Boom bap lento e abafado, como vinil gasto, para tocar ao fundo enquanto se estuda.': 'Slow, muffled boom bap like worn vinyl, to play in the background while you study.',
   'Chimbal baixinho e caixa macia': 'Quiet hi-hat and soft snare', 'Filtro passa-baixa abafando o conjunto': 'Low-pass filter muffling everything',
   'Swing e caixa atrasada: a bateria "preguiçosa"': 'Swing and a late snare: the “lazy” drums',
-  'O synthwave escuro das trilhas neon de jogos e filmes que imitam os anos 80: bateria eletrônica da época, um baixo curto rolando entre os bumbos, metais sintetizados sombrios e um lead que repete a mesma frase e ecoa.':
-    'The dark synthwave of neon game and movie soundtracks that imitate the 1980s: period drum machines, a short bass rolling between the kicks, dark synth brass and a lead that repeats the same phrase and echoes.',
+  'Synthwave escuro de trilha neon dos anos 80: baixo rolando, metais sombrios e um lead com eco.': 'Dark 80s neon soundtrack synthwave: rolling bass, gloomy brass and an echoing lead.',
   'O baixo rolante toca as três semicolcheias depois de cada bumbo': 'The rolling bass plays the three sixteenths after each kick',
   'O lead hipnótico repete a frase e o eco responde três passos depois': 'The hypnotic lead repeats the phrase and the echo answers three steps later',
   'O pad sombrio segura Em7, Cmaj7, Am7 e B7 com chorus e reverb': 'The dark pad holds Em7, Cmaj7, Am7 and B7 with chorus and reverb',
-  'Uma mesa limpa, sem batida pronta. O bumbo, a caixa, as palmas, os chimbais, o baixo e o piano já estão na mesa com todos os passos apagados: clique nos passos para acender, traga mais sons da prateleira e escolha o andamento.':
-    'A clean deck, with no ready-made beat. The kick, snare, clap, hi-hats, bass and piano are already on the deck with all steps off: click the steps to light them up, bring more sounds from the shelf and choose the tempo.',
+  'Uma mesa limpa, com os sons básicos e nenhum passo aceso.': 'A clean desk with the basic sounds and no steps lit.',
   'A capa começa com 16 quadros vazios e vai se pintando a cada passo que você acende': 'The cover starts with 16 empty squares and paints itself with every step you light up',
   'Troque o kit no visor SONS para mudar o timbre da bateria inteira': 'Change the kit on the SOUNDS display to change the sound of the whole drum kit',
 

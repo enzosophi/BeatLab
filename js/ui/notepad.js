@@ -77,7 +77,7 @@ function rootsHTML(k) {
   return `<div class="pkb kpad">
     <div class="ktypes" role="group" aria-label="Tipo de acorde">${QUALITY_GROUPS.map(([g, qs]) => `<div class="karts"><b>${g}</b>${qs.map(x =>
       `<button class="chip kart" data-kq="${x}" aria-pressed="${x === q}">${QUALITY_NAMES[x] || x}</button>`).join('')}</div>`).join('')}
-      <small class="ksay" data-o="kfull" aria-live="polite">Escolha o tipo e toque a tecla da tônica. Para trocar o tipo de um acorde já escrito, escolha o passo e clique no tipo.</small></div>
+      <small class="ksay" data-o="kfull" aria-live="polite">Escolha o tipo e toque a tônica. Para mudar um acorde, escolha o passo e clique no tipo.</small></div>
     <div class="pkeys kkeys kroots">${h}</div></div>`;
 }
 

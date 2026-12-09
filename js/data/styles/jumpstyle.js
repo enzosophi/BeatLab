@@ -9,7 +9,7 @@ export default {
   ],
   piano: 'stab', // timbre do piano (js/audio/keys.js)
   capa: 'saltos', cores: { deep: '#0c2340', a: '#3dffa2', b: '#8fd3ff', paper: '#eafff5' },
-  desc: 'Feito para a dança de mesmo nome, com chutes e saltos no tempo: bumbo em todos os tempos, baixo no contratempo e um lead curto e repetido. Explodiu na Bélgica e na Holanda nos anos 2000.',
+  desc: 'Feito para a dança de mesmo nome: bumbo em todo tempo, baixo no contratempo e lead curto.',
   rep: ['Bumbo-baixo-bumbo-baixo: o "tum-pá" que marca o pulo', 'Palmas no 2 e no 4, chimbal no contratempo', 'O lead repete uma frase curta em semicolcheias'],
   p: {
     kick:   'x...x...x...x...x...x...x...x...',

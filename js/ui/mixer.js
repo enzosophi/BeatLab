@@ -95,7 +95,7 @@ const DYN = {
     drive: { n: 'Drive', lim: SAT_LIM.drive, step: 0.5, fmt: v => sgn(v) + ' dB', tip: 'Quanto o som é empurrado para dentro da saturação. Mais = mais quente e mais sujo.' },
     mix: { n: 'Mix', lim: SAT_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto do som saturado entra; o resto é o som limpo (saturação paralela).' },
     out: { n: 'Saída', lim: SAT_LIM.out, step: 0.5, fmt: v => sgn(v) + ' dB', tip: 'Volume depois da saturação.' },
-    wow: { n: 'Wow', lim: SAT_LIM.wow, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Só na Fita: a velocidade da fita oscila (wow lento e flutter rápido) e a afinação balança de leve, como num toca-fitas velho.' },
+    wow: { n: 'Wow', lim: SAT_LIM.wow, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Só na Fita: a afinação balança de leve, como num toca-fitas velho.' },
   },
   dly: {
     fb: { n: 'Repetições', lim: DLY_LIM.fb, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto cada eco volta. Mais = mais repetições até sumir.' },
@@ -143,7 +143,7 @@ const knobsOf = (kind, k, on) => `<div class="dknobs fxk${on ? '' : ' off'}" dat
 
 const SAT_NAME = { tape: 'Fita', clip: 'Soft clip', dist: 'Distorção' };
 const SAT_TIP = {
-  tape: 'Fita (tape saturation): arredonda os picos aos poucos, abafa um pouco o agudo e reforça o grave perto de 90 Hz. Calor sem sujeira. O Wow faz a fita oscilar.',
+  tape: 'Fita: arredonda os picos e esquenta o grave. O Wow faz a fita oscilar.',
   clip: 'Soft clip: limpo até perto do teto e só arredonda os picos. Mais Drive = mais alto, sem estourar.',
   dist: 'Distorção: corta os picos de vez. Agressivo, cheio de harmônicos.',
 };
