@@ -5,7 +5,7 @@ import { on } from '../state.js';
 import { keys, resetKeys } from './keys.js';
 import { env, cuttable, cutAt, noise, osc, filter, sustain, stretch } from './synth.js';
 import { PERC, PERC_RELEASE } from './voices-perc.js';
-import { MEL, MEL_RELEASE } from './voices-mel.js';
+import { MEL, MEL_RELEASE, MEL_TIMBRES } from './voices-mel.js';
 import { SOLO, SOLO_RELEASE } from './voices-solo.js';
 import { SYN, SYN_RELEASE } from './voices-synth.js';
 import { SMP_VOICES, SMP_RELEASE } from './sampler.js';
@@ -72,6 +72,30 @@ function clap(t, s, lvl = 1) {
   [0, 0.012, 0.024].forEach(o => { G.setValueAtTime(0.8 * lvl, t + o); G.exponentialRampToValueAtTime(0.08 * lvl, t + o + 0.01); });
   G.setValueAtTime(0.6 * lvl, t + 0.034);
   G.exponentialRampToValueAtTime(0.0001, t + stretch(0.25));
+}
+
+// ---- Timbres de bateria estilo TR-909 (js/data/timbres.js): sintetizados, valem por cima do kit.
+// Caixa: dois tons afinados que caem rápido e um ruído chiado e estalado por cima.
+function snare909(t, s, lvl = 1) {
+  [[185, 0.5], [330, 0.28]].forEach(([f, a]) => {
+    const g = A.ctx.createGain(), o = osc('triangle', f * 1.3, t, 0.2, g);
+    o.frequency.setValueAtTime(f * 1.3, t);
+    o.frequency.exponentialRampToValueAtTime(f, t + 0.025);
+    env(g, t, a * lvl, 0.11);
+    g.connect(A.ch.snare.in);
+  });
+  const n = A.ctx.createGain();
+  noise(t, 0.3).connect(filter('highpass', 2200)).connect(filter('lowpass', 9500)).connect(n).connect(A.ch.snare.in);
+  env(n, t, 0.62 * lvl, 0.22, 0.001);
+}
+// Palmas: quatro rajadas de ruído bem juntas e uma cauda mais longa, mais clara e "espalhada" que a da 808.
+function clap909(t, s, lvl = 1) {
+  const g = A.ctx.createGain(), G = g.gain;
+  noise(t, 0.45).connect(filter('highpass', 700)).connect(filter('bandpass', 1150, 1.4)).connect(g).connect(A.ch.clap.in);
+  G.setValueAtTime(0.0001, t);
+  [0, 0.009, 0.018, 0.027].forEach(o => { G.setValueAtTime(0.9 * lvl, t + o); G.exponentialRampToValueAtTime(0.1 * lvl, t + o + 0.008); });
+  G.setValueAtTime(0.6 * lvl, t + 0.036);
+  G.exponentialRampToValueAtTime(0.0001, t + stretch(0.34));
 }
 
 // Chimbal: 6 quadradas desafinadas (mesmo truque da 808). O fechado corta o aberto (choke).
@@ -144,6 +168,9 @@ export const VOICES = {
   // Sons de arquivo (audio/mine.js): quem toca é o samples.js; sem o arquivo, ficam mudos.
   ...Object.fromEntries(ROWS.filter(r => r.mine).map(r => [r.k, () => {}])),
 };
+
+// Timbre escolhido no Mixer: instrumento -> timbre -> voz.
+export const TIMBRE_VOICES = { ...MEL_TIMBRES, snare: { '909': snare909 }, clap: { '909': clap909 } };
 
 // Solta a nota sustentada de um instrumento no tempo t.
 export const RELEASE = { bass: resetBass, keys: resetKeys, ...PERC_RELEASE, ...MEL_RELEASE, ...SOLO_RELEASE, ...SYN_RELEASE, ...SMP_RELEASE, ...SYN_RELEASE2 };

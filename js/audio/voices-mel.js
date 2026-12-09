@@ -282,6 +282,105 @@ function bellsyn(t, s, semis) {
   env(g, t, 0.2, dur, 0.002);
 }
 
+// ---- Timbres (js/data/timbres.js): o mesmo instrumento com outro som, escolhido no canal do Mixer. Usam o mesmo
+// "um por vez" do instrumento original, então a nota seguinte corta a anterior do mesmo jeito.
+
+// Chorus de dois atrasos que oscilam devagar, como o dos teclados Juno: alarga e faz o som "nadar".
+function chorus(t, dur, into) {
+  const inp = gain(), out = gain(), dry = gain();
+  dry.gain.value = 0.7;
+  inp.connect(dry).connect(out);
+  [[0.0072, 0.51], [0.0111, 0.83]].forEach(([base, rate]) => {
+    const d = A.ctx.createDelay(0.05), lfo = gain(), w = gain();
+    d.delayTime.value = base;
+    lfo.gain.value = 0.0024;
+    osc('sine', rate, t, dur + 0.2, lfo);
+    lfo.connect(d.delayTime);
+    w.gain.value = 0.45;
+    inp.connect(d).connect(w).connect(out);
+  });
+  into.connect(inp);
+  return out;
+}
+
+// Organ bass (estilo M1): o baixo de órgão do house dos anos 90. Senoides nas barras do órgão, a "percussão"
+// do terceiro harmônico que some logo e o clique da tecla, num filtro que tira o brilho.
+function m1bass(t, s, semis, len) {
+  const f = hz(midiOf('synthbass', s, semis)), dur = len ? len + 0.05 : 0.32, g = gain(), lp = filter('lowpass', 1500, 0.7);
+  [[1, 0.6], [2, 0.34], [3, 0.1], [4, 0.07]].forEach(([r, a]) => {
+    const h = gain();
+    h.gain.value = a;
+    osc('sine', f * r, t, dur + 0.1, h);
+    h.connect(lp);
+  });
+  const pc = gain();
+  osc('sine', f * 3, t, 0.2, pc);
+  env(pc, t, 0.3, 0.09, 0.002);
+  pc.connect(lp);
+  const ck = gain();
+  noise(t, 0.02).connect(filter('bandpass', 2600, 1)).connect(ck).connect(lp);
+  env(ck, t, 0.12, 0.012, 0.0005);
+  lp.connect(g);
+  if (len) sustain(g.gain, t, 0.55, 0.34, len, 0.003, 0.04); else env(g, t, 0.55, dur, 0.003);
+  one.synthbass.next(t, g, A.ch.synthbass.in);
+}
+
+// Pad Juno: serra e quadrada por nota, uma quadrada uma oitava abaixo na nota de baixo (o sub-oscilador), filtro
+// que abre devagar e o chorus por cima.
+function junopad(t, s, i, len) {
+  const c = chordsOf(s), g = gain(), lp = filter('lowpass', 2400, 2), dur = len ? len + 0.7 : 2.8, sub = gain();
+  c[i % c.length].m.forEach((m, k) => {
+    osc('sawtooth', hz(m), t, dur + 0.1, lp);
+    osc('square', hz(m), t, dur + 0.1, lp).detune.value += 6;
+    if (!k) osc('square', hz(m) / 2, t, dur + 0.1, sub);
+  });
+  sub.gain.value = 0.45;
+  sub.connect(lp);
+  lp.frequency.setValueAtTime(600, t);
+  lp.frequency.linearRampToValueAtTime(2600, t + 0.7);
+  lp.connect(g);
+  const G = g.gain, peak = 0.03, end = Math.max(0.6, len || 1.8);
+  G.setValueAtTime(0.0001, t);
+  G.linearRampToValueAtTime(peak, t + 0.3);
+  G.setValueAtTime(peak, t + end);
+  G.linearRampToValueAtTime(0.0001, t + dur);
+  one.synthpad.next(t, chorus(t, dur, g), A.ch.synthpad.in);
+}
+
+// Lead Juno: duas quadradas quase iguais (o batimento lembra o PWM) e uma serra, filtro que fecha e chorus.
+function junolead(t, s, semis, len) {
+  const f = hz(midiOf('lead', s, semis)), dur = len ? len + 0.1 : 0.45, g = gain(), lp = filter('lowpass', 3000, 3);
+  lp.frequency.setValueAtTime(3600, t);
+  lp.frequency.exponentialRampToValueAtTime(1100, t + 0.35);
+  osc('square', f, t, dur + 0.1, lp).detune.value -= 9;
+  osc('square', f, t, dur + 0.1, lp).detune.value += 9;
+  const sw = gain();
+  sw.gain.value = 0.5;
+  osc('sawtooth', f, t, dur + 0.1, sw);
+  sw.connect(lp);
+  lp.connect(g);
+  if (len) sustain(g.gain, t, 0.13, 0.095, len); else env(g, t, 0.13, dur, 0.006);
+  one.lead.next(t, chorus(t, dur, g), A.ch.lead.in);
+}
+
+// Jazz guitar (estilo JV-1080): uma corda só, limpa, com o captador do braço (sem agudo) e o corpo oco da
+// guitarra semiacústica. Sem distorção.
+function jazzgtr(t, s, semis) {
+  const midi = midiOf('eguitar', s, semis), n = A.ctx.createBufferSource(), g = gain(), body = filter('peaking', 220, 1.2);
+  body.gain.value = 5;
+  n.buffer = pluck(midi, 1.6, 0.9975);
+  n.connect(filter('lowpass', 1700, 0.6)).connect(body).connect(g);
+  n.start(t);
+  const th = gain();
+  osc('sine', hz(midi), t, 0.5, th);
+  env(th, t, 0.12, 0.35, 0.004);
+  th.connect(g);
+  g.gain.value = 0.7;
+  one.eguitar.next(t, g, A.ch.eguitar.in);
+}
+
+export const MEL_TIMBRES = { synthbass: { m1: m1bass }, synthpad: { juno: junopad }, lead: { juno: junolead }, eguitar: { jazz: jazzgtr } };
+
 export const MEL = { upright, organ, pad, synthpad, guitar, eguitar, vibes, flute, lead, supersaw, synthbass, rbass, pluck: plucksyn, vocalchop, bellsyn };
 export const MEL_RELEASE = { organ: one.organ.reset, pad: one.pad.reset, synthpad: one.synthpad.reset, flute: one.flute.reset, lead: one.lead.reset, supersaw: one.supersaw.reset, synthbass: one.synthbass.reset };
 export const resetMel = () => { if (A.ctx) Object.values(one).forEach(m => m.reset()); };

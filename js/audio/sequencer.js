@@ -1,12 +1,12 @@
 // Relógio do sequenciador. Agenda as notas ~120 ms à frente com o relógio do áudio
 // (preciso), e avisa a interface qual passo está tocando com o evento 'step'.
 import { A, initAudio } from './context.js';
-import { VOICES, RELEASE, resetBass } from './voices.js';
+import { VOICES, RELEASE, resetBass, TIMBRE_VOICES } from './voices.js';
 import { HAND_VOICES, HAND_RELEASE } from './mysynth.js';
 import { resetKeys } from './keys.js';
 import { playSample } from './samples.js';
 import { lowTo, velTo, duckFrom, chan } from './channels.js';
-import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, pitchCents, usesSyn, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, toneOf, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
+import { state, style, bank, bankOf, introOf, pattern, steps, onMesa, lowAt, isOn, autoOf, played, sourceOf, lengthFrom, stepDur, tuneOf, stepTuneAt, pitchCents, usesSyn, artAt, rateOf, lenAt, heldLen, sizable, velAt, smpOf, songMode, toneOf, timbreOf, keyShift, arrOf, curPart, partsOf, selectPart, on, emit } from '../state.js';
 import { ROWS, PACK_ROWS, isMel, rowOf } from '../data/rows.js';
 
 const LOOKAHEAD = 0.12; // segundos agendados à frente
@@ -82,6 +82,8 @@ function partEnd(i0) {
 // Usa o sample do banco escolhido; se não houver (ou ainda não carregou), sintetiza. Montado à mão: o synth do painel.
 function voice(row, t, s, v, len) {
   if (HAND_VOICES[row] && usesSyn(row)) return HAND_VOICES[row](t, s, v, len);
+  const tv = TIMBRE_VOICES[row]?.[timbreOf(row)]; // timbre do Mixer: vale por cima do kit
+  if (tv) return tv(t, s, v, len);
   if (!playSample(row, t, s, v, len)) VOICES[row](t, s, v, len);
 }
 
@@ -92,6 +94,7 @@ export function trigger(row, t, v, len, sd = stepDur(), step = -1) {
   const s = { ...style(), ...bankOf(row).syn }; // cada instrumento pode usar um kit diferente (Mixer)
   t += s.lag?.[row] || 0;
   A.cents = tuneOf(row) + stepTuneAt(row, step) + pitchCents(); // + afinação master e nightcore / slowed
+  if (rowOf(row).mel === 'acorde') A.cents += keyShift() * 100; // os acordes são notas fixas: o Tom entra na afinação
   A.art = artAt(row, step); // bend, slide ou vibrato da Guitarra solo
   velTo(row, velAt(row, step), t); // força da nota (piano roll)
   duckFrom(row, t, isMel(row) ? velAt(row, step) : Math.min(1, v)); // sidechain dos canais que usam este como gatilho

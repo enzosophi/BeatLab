@@ -69,6 +69,43 @@ export function convParams(ctx, u, c, smooth) {
   put(u.wet.gain, c.mix);
 }
 
+// ---- reverb do canal: a cauda é gerada aqui com o tamanho, o pré-delay e o brilho escolhidos. Um passa-altas
+// tira o grave só da cauda (o som seco continua inteiro).
+export function rvbUnit(ctx) {
+  const u = { in: ctx.createGain(), dry: ctx.createGain(), conv: ctx.createConvolver(), hp: ctx.createBiquadFilter(), wet: ctx.createGain(), out: ctx.createGain(), key: '', timer: 0 };
+  u.conv.normalize = false;
+  u.hp.type = 'highpass';
+  u.hp.Q.value = Math.SQRT1_2;
+  u.in.connect(u.dry).connect(u.out);
+  u.in.connect(u.conv).connect(u.hp).connect(u.wet).connect(u.out);
+  return u;
+}
+const tails = new Map(); // "taxa|tamanho|pré|brilho" -> AudioBuffer (os últimos usados)
+function tail(sr, size, pre, bright) {
+  const key = `${sr}|${size}|${pre}|${bright}`;
+  let b = tails.get(key);
+  if (!b) {
+    b = space(sr, { rt60: size, len: Math.min(9, size * 1.2 + pre + 0.05), pre, bright: 0.3 + 0.65 * bright, dark: 0.06 + 0.5 * bright,
+      early: [[7, 0.3], [13, 0.22], [21, 0.16]], seed: 13 });
+    tails.set(key, b);
+    if (tails.size > 24) tails.delete(tails.keys().next().value);
+  }
+  return b;
+}
+// smooth: mexendo no botão com o som tocando. Aí a cauda nova só é gerada quando o botão para (gerar uma cauda de
+// vários segundos a cada passo do arraste travaria o som); o resto desliza na hora.
+export function rvbParams(ctx, u, r, smooth) {
+  const now = ctx.currentTime, put = (p, v) => (smooth ? p.setTargetAtTime(v, now, 0.03) : (p.value = v));
+  const size = Math.round(r.size * 20) / 20, pre = Math.round(r.pre * 200) / 200, bright = Math.round(r.bright * 20) / 20, key = `${size}|${pre}|${bright}`;
+  if (u.key !== key) {
+    clearTimeout(u.timer);
+    const make = () => { u.conv.buffer = tail(ctx.sampleRate, size, pre, bright); u.key = key; };
+    if (smooth && u.key) u.timer = setTimeout(make, 140); else make();
+  }
+  put(u.hp.frequency, r.low);
+  put(u.wet.gain, r.mix * 1.6); // a cauda tem energia 0,5: 1,6 deixa o Mix em 100% com a cauda tão cheia quanto o som
+}
+
 // ---- respostas de impulso, geradas uma vez por taxa de amostragem
 const made = new Map(); // taxa -> { tipo: AudioBuffer }
 export function impulse(ctx, kind) {

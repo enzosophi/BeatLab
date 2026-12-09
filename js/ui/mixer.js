@@ -8,8 +8,9 @@
 //   synth (House bass, Meu synth 1 e 2) ele mexe no próprio synth, sem interruptor, e tem também a onda (os mesmos
 //   ajustes do painel de knob na mesa); nos outros, liga um filtro e um envelope por cima do som do instrumento.
 // Trocar o kit de um instrumento só deixa misturar kits (o bumbo do Jump 2000 com as palmas do Hardstyle, por exemplo).
+import { TIMBRES } from '../data/timbres.js';
 import { iconOf, iconSVG } from './icons.js';
-import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, VOL_MAX, isSolo, setSolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, CONV_KINDS, CONV_FILTERS, synOf, setSyn, toneOf, setTone, TONE_LIM, usesSyn } from '../state.js';
+import { song, bank, on, volOf, setVol, isMuted, setMute, kitOf, setKit, timbreOf, setTimbre, VOL_MAX, isSolo, setSolo, isSilenced, panOf, setPan, eqOf, setEq, hasEq, EQ_HP, EQ_LP, compOf, setComp, scOf, setSc, COMP_LIM, SC_LIM, satOf, setSat, SAT_LIM, SAT_KINDS, crushOf, setCrush, CRUSH_LIM, CRUSH_PRESETS, dlyOf, setDly, DLY_LIM, DLY_NOTES, convOf, setConv, CONV_LIM, rvbOf, setRvb, RVB_LIM, CONV_KINDS, CONV_FILTERS, synOf, setSyn, toneOf, setTone, TONE_LIM, usesSyn } from '../state.js';
 import { WAVES, SYN_LIMITS, presetOf } from '../data/synths.js';
 import { rowOf, HAND_KEYS } from '../data/rows.js';
 import { BANKS } from '../data/banks.js';
@@ -104,6 +105,13 @@ const DYN = {
   conv: {
     mix: { n: 'Mix', lim: CONV_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Nos filtros, quanto do som sai pelo aparelho (100% = só ele). Nos espaços, quanto do ambiente soma ao som.' },
   },
+  rvb: {
+    size: { n: 'Tamanho', lim: RVB_LIM.size, log: true, fmt: v => v.toFixed(1).replace('.', ',') + ' s', tip: 'Quanto tempo a cauda leva para sumir. Curto = sala; longo = salão, catedral.' },
+    pre: { n: 'Pré-delay', lim: RVB_LIM.pre, step: 0.005, fmt: v => Math.round(v * 1000) + ' ms', tip: 'Silêncio antes da cauda. Um pouco deixa o ataque limpo na frente do reverb.' },
+    bright: { n: 'Brilho', lim: RVB_LIM.bright, step: 0.05, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto agudo a cauda tem. Baixo = escuro e macio; alto = claro, como uma placa.' },
+    low: { n: 'Corte grave', lim: RVB_LIM.low, log: true, fmt: v => hzText(v), tip: 'Tira o grave só da cauda, abaixo desta frequência, para não embolar.' },
+    mix: { n: 'Mix', lim: RVB_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto da cauda entra junto do som.' },
+  },
   syn: {
     cut: { n: 'Low-pass', lim: SYN_LIMITS.cut, log: true, fmt: v => hzText(v), tip: 'Filtro passa-baixas: acima desta frequência o som é abafado. Mais baixo = mais escuro e redondo.' },
     res: { n: 'Ressonância', lim: SYN_LIMITS.res, step: 0.1, fmt: v => v.toFixed(1).replace('.', ','), tip: 'Reforça o som bem no corte do filtro. Alto = o “uiu” do acid.' },
@@ -126,11 +134,11 @@ const DYN = {
     mix: { n: 'Mix', lim: CRUSH_LIM.mix, step: 0.01, fmt: v => Math.round(v * 100) + '%', tip: 'Quanto do som esmagado entra; o resto é o som limpo.' },
   },
 };
-const SET = { tone: setTone, cp: setComp, sc: setSc, sat: setSat, crush: setCrush, dly: setDly, conv: setConv };
-const WHO = { syn: 'do som', tone: 'do som', cp: 'do compressor', sc: 'do sidechain', sat: 'da saturação', crush: 'do bitcrusher', dly: 'do delay', conv: 'da convolução' };
+const SET = { tone: setTone, cp: setComp, sc: setSc, sat: setSat, crush: setCrush, dly: setDly, conv: setConv, rvb: setRvb };
+const WHO = { syn: 'do som', tone: 'do som', cp: 'do compressor', sc: 'do sidechain', sat: 'da saturação', crush: 'do bitcrusher', dly: 'do delay', conv: 'da convolução', rvb: 'do reverb' };
 const dPos = (d, v) => (d.log ? Math.round((Math.log(v / d.lim[0]) / Math.log(d.lim[1] / d.lim[0])) * 1000) : v);
 const dVal = (d, p) => (d.log ? Math.round(d.lim[0] * (d.lim[1] / d.lim[0]) ** (p / 1000) * 1000) / 1000 : +p);
-const dynOf = (kind, k) => ({ syn: synOf, tone: toneOf, cp: compOf, sc: scOf, sat: satOf, crush: crushOf, dly: dlyOf, conv: convOf })[kind](k);
+const dynOf = (kind, k) => ({ syn: synOf, tone: toneOf, cp: compOf, sc: scOf, sat: satOf, crush: crushOf, dly: dlyOf, conv: convOf, rvb: rvbOf })[kind](k);
 const masterName = k => (k === 'master' ? 'Master' : nameOf(k));
 function dynKnob(kind, key, k) {
   const d = DYN[kind][key], v = dynOf(kind, k)[key];
@@ -175,6 +183,7 @@ function tagsOf(k) {
   if (CAN_CRUSH && crushOf(k).on) t.push('Bitcrusher');
   if (!m && dlyOf(k).on) t.push('Delay ' + NOTE_NAME[dlyOf(k).note]);
   if (!m && convOf(k).on) t.push(CONV_NAME[convOf(k).kind]);
+  if (!m && rvbOf(k).on) t.push('Reverb');
   return t;
 }
 const tagsHTML = k => { const t = tagsOf(k); return t.length ? t.map(x => `<span>${x}</span>`).join('') : '<em>sem efeitos</em>'; };
@@ -189,6 +198,7 @@ const ART = {
   sat: svg(Array.from({ length: 14 }, (_, j) => `<path d="${P(11, i => [8 + j * 14 + 3.2 * Math.sin(i * 1.4 + j), 4 + i * 3.3])}"/>`).join('')),
   crush: svg(`<path d="${P(40, i => [i * 5, 22 - Math.round(Math.sin(i / 3.2) * 3) * 5.5])}" style="stroke-linejoin:miter"/>`),
   dly: svg(Array.from({ length: 7 }, (_, i) => `<path d="M${4 + i * 28} 40Q${18 + i * 28} ${40 - 70 * 0.72 ** i} ${32 + i * 28} 40"/>`).join('')),
+  rvb: svg(`<path d="M4 40L4 6"/><path d="${P(96, i => [8 + i * 2, 40 - 30 * Math.exp(-i / 24) * Math.abs(Math.sin(i * 1.7))])}"/>`),
   conv: svg(Array.from({ length: 5 }, (_, r) => `<ellipse cx="100" cy="22" rx="${18 + r * 18}" ry="${5 + r * 4}"/>`).join('') + '<circle cx="100" cy="22" r="3" class="fill"/>'),
 };
 // Desenho da onda escolhida no cartão Som.
@@ -243,7 +253,9 @@ function cardsHTML(k) {
       chips(`Tempo do delay de ${who}`, DLY_NOTES.map(n => `<button class="chip smode" data-dlynote="${n}" data-k="${k}" aria-pressed="${n === d.note}" title="${esc(NOTE_TIP[n])}">${NOTE_NAME[n]}</button>`).join('')
         + `<button class="chip smode" data-dlyping data-k="${k}" aria-pressed="${d.ping}" title="Ping-pong: os ecos alternam entre a esquerda e a direita">Ping-pong</button>`) + knobsOf('dly', k, d.on), ART.dly)
     + card('conv', k, 'Convolução', cv.on, 'Convolução: o som passa pela resposta de um aparelho ou de um lugar',
-      chips(`Tipo de convolução de ${who}`, kinds('Filtros', CONV_FILTERS) + kinds('Espaços', CONV_KINDS.filter(x => !CONV_FILTERS.includes(x)))) + knobsOf('conv', k, cv.on), ART.conv);
+      chips(`Tipo de convolução de ${who}`, kinds('Filtros', CONV_FILTERS) + kinds('Espaços', CONV_KINDS.filter(x => !CONV_FILTERS.includes(x)))) + knobsOf('conv', k, cv.on), ART.conv)
+    + card('rvb', k, 'Reverb', rvbOf(k).on, 'Reverb só deste instrumento, com tamanho, pré-delay e brilho próprios',
+      knobsOf('rvb', k, rvbOf(k).on), ART.rvb);
 }
 
 // ---- atualizar o canal aberto quando algo muda (pela pessoa ou por fora: outro estilo, projeto aberto)
@@ -297,7 +309,8 @@ function showSpace(k) {
   s.querySelectorAll('[data-convkind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.convkind === c.kind));
   syncCard(s, 'dly', d.on);
   syncCard(s, 'conv', c.on);
-  ['dly', 'conv'].forEach(kind => syncKnobs(s, kind, k));
+  syncCard(s, 'rvb', rvbOf(k).on);
+  ['dly', 'conv', 'rvb'].forEach(kind => syncKnobs(s, kind, k));
   paintKnobs(s);
 }
 function showTone(k) {
@@ -359,9 +372,12 @@ function faders(k) {
       <output data-pano="${k}">${panText(p)}</output>
     </div>`;
 }
+// Timbre: o mesmo instrumento com outro som (js/data/timbres.js). Vale por cima do kit.
+const timbreHTML = k => (TIMBRES[k] ? `<select class="kitsel tmbsel${timbreOf(k) ? ' on' : ''}" data-timbre="${k}" aria-label="Timbre de ${nameOf(k)}" title="Timbre: o mesmo instrumento com outro som">
+    <option value="">Timbre original</option>${TIMBRES[k].map(o => `<option value="${o.id}"${o.id === timbreOf(k) ? ' selected' : ''}>${o.n}</option>`).join('')}</select>` : '');
 function kitHTML(k) {
   const r = rowOf(k), kit = kitOf(k), kits = kitsFor(k);
-  return `${kits.length > 1
+  return `${timbreHTML(k)}${kits.length > 1
     ? `<select class="kitsel" data-kit="${k}" aria-label="Kit de ${nameOf(k)}" title="De qual kit vem o som deste instrumento">
           <option value="">Kit geral (${bank().nome})</option>${kits.map(b => `<option value="${b.id}"${b.id === kit ? ' selected' : ''}>${b.nome}</option>`).join('')}</select>`
     : r.mine ? `<span class="kitsel only" title="Arquivo seu, em sons/meus/">Seu arquivo</span>`
@@ -542,7 +558,7 @@ export function initMixer() {
     if (kind === 'syn') { setSyn(k, { [key]: v }); return hearSoon(k); } // o painel e o cartão se acertam pelo evento 'syn'
     SET[kind](k, { [key]: v });
     if (kind === 'tone') return hearSoon(k); // o cartão se acerta pelo evento 'tone'
-    if (kind === 'sat' || kind === 'crush') { showSat(k); hearSoon(k); } else if (kind === 'dly' || kind === 'conv') { showSpace(k); hearSoon(k); } else showDyn(k);
+    if (kind === 'sat' || kind === 'crush') { showSat(k); hearSoon(k); } else if (kind === 'dly' || kind === 'conv' || kind === 'rvb') { showSpace(k); hearSoon(k); } else showDyn(k);
   });
   box.addEventListener('change', e => {
     const k = e.target.dataset.scsrc;
@@ -565,6 +581,8 @@ export function initMixer() {
     if (d.eq) { setEq(d.k, { [d.eq]: d.eq === 'hp' ? EQ_HP[0] : EQ_LP[1] }); showEq(d.k); }
   });
   box.addEventListener('change', e => {
+    const tk = e.target.dataset.timbre;
+    if (tk !== undefined) { setTimbre(tk, e.target.value); render(); return audition(tk); }
     const k = e.target.dataset.kit;
     if (k === undefined) return;
     setKit(k, e.target.value);
@@ -608,7 +626,7 @@ export function initMixer() {
       SET[kind](k, { on: !dynOf(kind, k).on });
       if (kind === 'tone') return hearSoon(k);
       if (kind === 'sat' || kind === 'crush') { showSat(k); return hearSoon(k); }
-      if (kind === 'dly' || kind === 'conv') { showSpace(k); return hearSoon(k); }
+      if (kind === 'dly' || kind === 'conv' || kind === 'rvb') { showSpace(k); return hearSoon(k); }
       showDyn(k);
       return hearSoon(kind === 'sc' && scOf(k).src !== 'lfo' ? scOf(k).src : k);
     }

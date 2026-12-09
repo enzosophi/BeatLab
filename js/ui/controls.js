@@ -1,5 +1,7 @@
 // Painel: nome do gênero, Play, controles, restaurar/limpar e atalho de teclado.
-import { state, style, on, emit, setA4, resetPattern, clearPattern, setFx, speedRate, setFxParam, NOTE_BEATS, beatSec, setMacro, macroOn } from '../state.js';
+import { STYLES } from '../data/styles/index.js';
+import { detectScale, scaleName, PT_NOTES } from '../data/scales.js';
+import { state, style, on, emit, song, keyShift, setKey, setA4, resetPattern, clearPattern, setFx, speedRate, setFxParam, NOTE_BEATS, beatSec, setMacro, macroOn } from '../state.js';
 import { toggle } from '../audio/sequencer.js';
 import { dial } from './dials.js';
 
@@ -26,6 +28,16 @@ function syncKnobs() {
   $('a4O').textContent = state.a4 + ' Hz';
   $('a4').setAttribute('aria-valuetext', `A4 = ${state.a4} Hz`); // igual nas duas línguas
   dial($('bpm')); dial($('swing')); dial($('a4'));
+  syncKey();
+}
+// Tom: o tom da música (o detectado no estilo original, andado n semitons) e quantos semitons andou.
+const semis = n => (n > 0 ? '+' : '−') + Math.abs(n);
+function syncKey() {
+  const n = keyShift(), sc = detectScale(STYLES[state.si], song()), name = scaleName({ ...sc, r: (sc.r + n + 12) % 12 });
+  $('key').value = n;
+  $('keyO').textContent = n ? `${name} (${semis(n)})` : name;
+  $('key').setAttribute('aria-valuetext', n ? `${name}, ${semis(n)} semitons` : `${name}, tom original`);
+  dial($('key'));
 }
 
 // ---- ajustes do reverb e do delay (a janelinha "Ajustes" do console de efeitos)
@@ -66,6 +78,10 @@ export function initControls() {
   on('tempo', syncKnobs); // tap tempo
   $('a4').addEventListener('input', e => setA4(e.target.value));
   $('a4').addEventListener('dblclick', () => setA4(440));
+  $('key').addEventListener('input', e => setKey(e.target.value));
+  $('key').addEventListener('dblclick', () => setKey(0));
+  on('key', syncKey);
+  on('pattern', syncKey); // notas novas podem mudar o tom detectado
   on('a4', syncKnobs);
   $('vol').addEventListener('input', e => {
     state.vol = e.target.value / 100;

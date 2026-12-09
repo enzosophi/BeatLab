@@ -1,4 +1,5 @@
 // Estado global + um mini "event bus" para os módulos conversarem sem se importar entre si.
+import { hasTimbre } from './data/timbres.js';
 import { STYLES } from './data/styles/index.js';
 import { ROWS, PACK_ROWS, isMel, rowOf, HAND_KEYS } from './data/rows.js';
 import { BANKS } from './data/banks.js';
@@ -10,11 +11,34 @@ const listeners = {};
 export const on = (evt, fn) => (listeners[evt] ||= []).push(fn);
 export const emit = (evt, data) => (listeners[evt] || []).forEach(fn => fn(data));
 
-export const style = () => STYLES[state.si];
+// Tom da música: cada estilo guarda quantos semitons a pessoa subiu ou desceu (song().key, de −6 a +6). O estilo é
+// visto já transposto: a nota raiz (que afina baixos e melodias) e o bumbo afinado andam junto. Os acordes
+// (Piano el., Órgão, Cordas, Synth pad) andam pela afinação, na hora de tocar (sequencer.js).
+export const KEY_LIM = [-6, 6];
+let keyed = null;
+export const style = () => {
+  const b = STYLES[state.si], n = state.songs[b.id]?.key || 0;
+  if (!n) return b;
+  if (keyed?.b !== b || keyed.n !== n) keyed = { b, n, s: { ...b, root: (b.root || 29) + n, kp: b.kp && b.kp * 2 ** (n / 12) } };
+  return keyed.s;
+};
+export const keyShift = () => state.songs[STYLES[state.si].id]?.key || 0;
+export function setKey(n) {
+  const so = song(), x = Math.round(Math.max(KEY_LIM[0], Math.min(KEY_LIM[1], +n || 0)));
+  if (x) so.key = x; else delete so.key;
+  emit('key');
+}
 // 'auto' segue o kit indicado pelo estilo; escolher um kit à mão vale para todos os estilos.
 export const bank = () => BANKS.find(b => b.id === (state.bank === 'auto' ? style().bank || 'synth' : state.bank)) || BANKS[0]; // um pacote apagado volta ao Sintetizado
 // Kit de um instrumento só (mistura de kits, no Mixer): sem escolha, segue o kit geral.
 export const kitOf = (k, so = song()) => so.kit?.[k] || '';
+// Timbre do instrumento (js/data/timbres.js), escolhido no Mixer; '' = o som original.
+export const timbreOf = (k, so = song()) => (hasTimbre(k, so.timbre?.[k]) ? so.timbre[k] : '');
+export function setTimbre(k, id) {
+  const so = song();
+  if (hasTimbre(k, id)) (so.timbre ||= {})[k] = id; else if (so.timbre) delete so.timbre[k];
+  emit('timbre', k);
+}
 export const bankOf = k => BANKS.find(b => b.id === kitOf(k)) || bank();
 export function setKit(k, id) {
   const m = (song().kit ||= {});
@@ -348,6 +372,16 @@ export function setConv(k, patch) {
   const o = tidy({ ...convOf(k), ...patch }, CONV_LIM);
   if (!CONV_KINDS.includes(o.kind)) o.kind = CONV_DEF.kind;
   (song().conv ||= {})[k] = o;
+  emit('space', k);
+}
+// Reverb do canal: um reverb só deste instrumento, por cima do reverb geral (o do FX). size = tamanho (quanto
+// tempo a cauda leva para sumir, em s); pre = pré-delay (o silêncio antes da cauda); bright = brilho da cauda;
+// low = corta o grave da cauda abaixo disto (Hz), para não embolar; mix = quanto da cauda entra junto do som.
+export const RVB_LIM = { size: [0.2, 8], pre: [0, 0.25], bright: [0, 1], low: [20, 1000], mix: [0, 1] };
+const RVB_DEF = { on: false, size: 1.6, pre: 0.02, bright: 0.6, low: 150, mix: 0.3 };
+export const rvbOf = (k, so = song()) => ({ ...RVB_DEF, ...so.rvb?.[k] });
+export function setRvb(k, patch) {
+  (song().rvb ||= {})[k] = tidy({ ...rvbOf(k), ...patch }, RVB_LIM);
   emit('space', k);
 }
 export function setPan(k, v) {
