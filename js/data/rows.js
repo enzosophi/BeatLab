@@ -117,3 +117,6 @@ export const NOTE_MIN = -12, NOTE_MAX = 24; // alcance das notas na grade, em se
 // Nota mais grave de cada linha. Os baixos descem até o C1 (até duas oitavas abaixo do tom), senão, nos estilos
 // em tom alto (Lá, Fá#), não teriam o F1 e o G1. Os outros ficam em uma oitava abaixo do tom.
 export const noteMin = (k, s) => (BY[k]?.role === 'baixo' ? Math.min(NOTE_MIN, Math.max(-24, 24 - ((s.root || 29) + (BY[k].base || 0)))) : NOTE_MIN);
+// Nota mais aguda. Os que não são baixo sobem até o C6 (até quatro oitavas acima do tom): a Guitarra, que começa
+// na oitava 2, só chegava ao F4 e não tinha as notas de uma melodia em C5 e D5.
+export const noteMax = (k, s) => (BY[k]?.role === 'baixo' ? NOTE_MAX : Math.max(NOTE_MAX, Math.min(48, 84 - ((s.root || 29) + (BY[k]?.base || 0)))));
