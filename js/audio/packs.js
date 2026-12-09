@@ -102,7 +102,8 @@ async function inflate(bytes) {
   const ds = new DecompressionStream('deflate-raw');
   return new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
 }
-export async function readZip(file, onFile) {
+// only: quais arquivos tirar do zip (os de som, se nada for dito; os ícones da Aparência usam o seu).
+export async function readZip(file, onFile, only = AUDIO) {
   const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
   let e = buf.length - 22;
   while (e >= Math.max(0, buf.length - 65557) && dv.getUint32(e, true) !== 0x06054b50) e--;
@@ -117,7 +118,7 @@ export async function readZip(file, onFile) {
     const local = dv.getUint32(p + 42, true), raw = buf.subarray(p + 46, p + 46 + nl);
     const path = (flags & 0x800 ? utf8 : latin).decode(raw).replace(/\\/g, '/');
     p += 46 + nl + xl + cl;
-    if (path.endsWith('/') || SKIP.test(path) || !AUDIO.test(path)) continue;
+    if (path.endsWith('/') || SKIP.test(path) || !only.test(path)) continue;
     if (flags & 1) continue; // com senha
     if (real > MAX_FILE_MB * 1048576) continue;
     const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true), data = buf.subarray(start, start + size);

@@ -289,8 +289,19 @@
     <section class="xsec" aria-labelledby="skinFontT">
       <h3 id="skinFontT">Fonte</h3>
       <div class="xrow" id="skinFont" role="group" aria-labelledby="skinFontT"></div>
+      <div class="xrow" id="skinMyFont" role="group" aria-label="Fontes importadas" hidden></div>
+      <p>Importe uma fonte sua (.ttf, .otf, .woff ou .woff2) ou use qualquer fonte do Google Fonts pelo nome.</p>
+      <div class="xrow"><label class="btn xfile">Importar arquivo de fonte<input type="file" id="skinFontFile" accept=".ttf,.otf,.woff,.woff2"></label></div>
+      <div class="xrow"><input id="skinGName" class="gname" placeholder="Nome no Google Fonts (ex.: Comfortaa)" aria-label="Nome da fonte no Google Fonts" maxlength="40" autocomplete="off" spellcheck="false"><button class="btn" id="skinGAdd">Usar do Google Fonts</button></div>
+      <p id="skinFontSay" role="status"></p>
       <h3 id="skinIcoT">Ícones dos instrumentos</h3>
       <div class="xrow" id="skinIco" role="group" aria-labelledby="skinIcoT"></div>
+      <p>Importe ícones SVG ou imagens, soltos ou num .zip. Cada arquivo vai para o instrumento com o mesmo nome, em português ou inglês (bumbo.svg, kick.svg, hihat.png…).</p>
+      <div class="xrow"><label class="btn xfile">Importar ícones<input type="file" id="skinIcoFile" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.zip" multiple></label><button class="btn" id="skinIcoDrop">Tirar meus ícones</button></div>
+      <label class="xrow"><input type="checkbox" id="skinIcoTint"> Pintar os ícones na cor da mesa (para ícones de uma cor só)</label>
+      <details class="myicos"><summary>Trocar o ícone de um instrumento</summary><div class="icolist" id="skinIcoList"></div></details>
+      <input type="file" id="skinIcoOne" accept=".svg,.png,.jpg,.jpeg,.webp,.gif" hidden>
+      <p id="skinIcoSay" role="status"></p>
     </section>
     <section class="xsec" aria-labelledby="skinNeonT">
       <h3 id="skinNeonT">Cor do neon</h3>

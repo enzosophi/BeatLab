@@ -4,6 +4,8 @@
 // dentro da mesa, com quanto escurecer e desfocar. Tudo fica só neste navegador (localStorage): a imagem não sai
 // do computador. O CSS está em css/aero.css (atributos data-finish, data-gloss e data-bg no <html>).
 import { emit } from '../state.js';
+import { refreshIcons } from './icons.js';
+import { loadMyLib, myFonts, validFont, familyOf, checkGoogle, addFontFile, dropFont, importIcons, setIcon, dropIcon, dropAllIcons, iconListHTML, iconCount } from './mylib.js';
 
 const KEY = 'beatlab.skin', IMG = 'beatlab.skinImg';
 export const FINISHES = [
@@ -32,13 +34,13 @@ export const FONTS = [
 // Ícones dos instrumentos (mesa e prateleira): o desenho é o mesmo, muda o jeito (css/themes.css, data-icons).
 export const ICONS = [
   { id: 'traco', n: 'Traço' }, { id: 'grosso', n: 'Traço grosso' }, { id: 'cheio', n: 'Preenchido' },
-  { id: 'neon', n: 'Neon' }, { id: 'bolha', n: 'Bolha de vidro' }, { id: 'sem', n: 'Sem ícones' },
+  { id: 'neon', n: 'Neon' }, { id: 'bolha', n: 'Bolha de vidro' }, { id: 'meus', n: 'Meus ícones' }, { id: 'sem', n: 'Sem ícones' },
 ];
 export const SWATCHES = [
   ['#3dff7a', 'Verde'], ['#2de2ff', 'Ciano'], ['#3d7bff', 'Azul'], ['#a46bff', 'Roxo'],
   ['#ff3df2', 'Magenta'], ['#ff3b4d', 'Vermelho'], ['#ff8a1f', 'Laranja'], ['#ffe53b', 'Amarelo'],
 ];
-const DEF = { theme: null, font: 'padrao', icons: 'traco', neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
+const DEF = { theme: null, font: 'padrao', gfonts: [], icons: 'traco', icoTint: true, neon: null, neon2: null, finish: 'cromo', gloss: true, bg: 'fora', dim: 0.55, blur: 0 };
 const HEX = /^#[0-9a-f]{6}$/i;
 const clamp = (v, a, b, d) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d);
 
@@ -47,7 +49,9 @@ function clean(s) {
   s = s && typeof s === 'object' ? s : {};
   return {
     theme: THEMES.some(t => t.id === s.theme) ? s.theme : null,
-    font: FONTS.some(f => f.id === s.font) ? s.font : DEF.font,
+    font: FONTS.some(f => f.id === s.font) || validFont(s.font) ? s.font : DEF.font,
+    gfonts: (Array.isArray(s.gfonts) ? s.gfonts : []).filter(n => validFont('g:' + n)).slice(-8),
+    icoTint: s.icoTint !== false,
     icons: ICONS.some(i => i.id === s.icons) ? s.icons : DEF.icons,
     neon: HEX.test(s.neon) ? s.neon.toLowerCase() : null,
     neon2: HEX.test(s.neon2) ? s.neon2.toLowerCase() : null,
@@ -122,8 +126,18 @@ async function shownImage() {
 }
 
 // ---- fonte: troca as variáveis --ui (texto) e --display (títulos); a do Google Fonts entra na primeira vez.
-function useFont(f) {
+// Importada ('g:Nome' ou 'arq:id', js/ui/mylib.js): a mesma fonte no texto e nos títulos.
+async function useFont(v) {
   const st = document.documentElement.style;
+  if (validFont(v)) {
+    const fam = await familyOf(v);
+    if (v !== skin.font) return; // trocou de novo enquanto carregava
+    if (!fam) return setSkin({ font: DEF.font }); // a fonte foi tirada
+    st.setProperty('--ui', `${fam},system-ui,sans-serif`);
+    st.setProperty('--display', `${fam},system-ui,sans-serif`);
+    return;
+  }
+  const f = FONTS.find(x => x.id === v);
   if (!f?.ui) { st.removeProperty('--ui'); st.removeProperty('--display'); return; }
   if (f.g && !document.getElementById('font-' + f.id)) {
     const l = Object.assign(document.createElement('link'), { id: 'font-' + f.id, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${f.g}&display=swap` });
@@ -140,7 +154,9 @@ async function apply() {
   html.dataset.finish = skin.finish;
   if (skin.theme) html.dataset.theme = skin.theme; else delete html.dataset.theme;
   if (skin.icons !== DEF.icons) html.dataset.icons = skin.icons; else delete html.dataset.icons;
-  useFont(FONTS.find(f => f.id === skin.font));
+  html.dataset.icotint = skin.icoTint ? '1' : '0';
+  refreshIcons();
+  useFont(skin.font);
   html.dataset.gloss = skin.gloss ? 'on' : 'off';
   html.style.setProperty('--skin-dim', skin.dim);
   const url = await shownImage().catch(() => img);
@@ -172,6 +188,25 @@ export async function resetSkin() {
 
 // ---- o painel
 const $ = id => document.getElementById(id);
+const say = (id, s) => ($(id).textContent = s);
+let pending = null; // instrumento esperando o arquivo do ícone
+async function addGoogle() {
+  const raw = $('skinGName').value;
+  if (!raw.trim()) return say('skinFontSay', 'Digite o nome de uma fonte do Google Fonts.');
+  say('skinFontSay', 'Procurando no Google Fonts…');
+  const r = await checkGoogle(raw);
+  if (r.v) {
+    const n = r.v.slice(2);
+    await setSkin({ font: r.v, gfonts: [...skin.gfonts.filter(x => x !== n), n] });
+    $('skinGName').value = '';
+  }
+  say('skinFontSay', r.say);
+}
+async function delFont(v) {
+  if (v.startsWith('arq:')) await dropFont(v.slice(4));
+  await setSkin({ gfonts: skin.gfonts.filter(n => 'g:' + n !== v), ...(skin.font === v ? { font: DEF.font } : {}) });
+  say('skinFontSay', 'Fonte tirada.');
+}
 const pct = v => `${Math.round(v * 100)}%`;
 function sync() {
   const s = skin, cs = getComputedStyle(document.documentElement);
@@ -183,7 +218,14 @@ function sync() {
   document.querySelectorAll('[data-fin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fin === s.finish));
   document.querySelectorAll('[data-themepick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themepick === (s.theme || '')));
   document.querySelectorAll('[data-fontpick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fontpick === s.font));
+  const mine = [...s.gfonts.map(n => ({ v: 'g:' + n, n, d: 'Google Fonts' })), ...myFonts().map(f => ({ v: 'arq:' + f.id, n: f.name, d: 'arquivo' }))];
+  $('skinMyFont').innerHTML = mine.map(f => `<span class="myfont"><button class="chip" data-fontpick="${f.v}" aria-pressed="false" title="${f.d}"><span data-notr>${f.n}</span></button><button class="icodel" data-fontdel="${f.v}" aria-label="Tirar a fonte" title="Tirar a fonte">✕</button></span>`).join('');
+  $('skinMyFont').hidden = !mine.length;
+  document.querySelectorAll('[data-fontpick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fontpick === s.font));
   document.querySelectorAll('[data-iconpick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.iconpick === s.icons));
+  $('skinIcoTint').checked = s.icoTint;
+  $('skinIcoDrop').disabled = !iconCount();
+  if ($('skinIcoList').closest('details').open) $('skinIcoList').innerHTML = iconListHTML();
   $('skinGloss').checked = s.gloss;
   document.querySelectorAll('[data-bgwhere]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.bgwhere === s.bg); b.disabled = !img; });
   $('skinDim').value = Math.round(s.dim * 100);
@@ -197,6 +239,7 @@ function sync() {
 
 export function initSkin() {
   apply();
+  loadMyLib().then(() => refreshIcons());
   const dlg = $('skinDlg');
   $('skinSw').innerHTML = SWATCHES.map(([h, n]) => `<button class="swatch" data-swatch="${h}" style="--sw:${h}" aria-pressed="false" aria-label="${n}" title="${n}"></button>`).join('');
   $('skinThm').innerHTML = [{ id: '', n: 'Dark Aero', d: 'O padrão: carcaça escura com borda de cromo e o neon do disco.' }, ...THEMES].map(t =>
@@ -212,6 +255,11 @@ export function initSkin() {
     if (!t) return;
     if (t.dataset.themepick !== undefined) await setTheme(t.dataset.themepick);
     else if (t.dataset.fontpick) await setSkin({ font: t.dataset.fontpick });
+    else if (t.dataset.fontdel) await delFont(t.dataset.fontdel);
+    else if (t.id === 'skinGAdd') await addGoogle();
+    else if (t.dataset.icoset) { pending = t.dataset.icoset; return $('skinIcoOne').click(); }
+    else if (t.dataset.icodel) { await dropIcon(t.dataset.icodel); say('skinIcoSay', 'Ícone tirado.'); }
+    else if (t.id === 'skinIcoDrop') { await dropAllIcons(); say('skinIcoSay', 'Ícones importados tirados.'); if (skin.icons === 'meus') await setSkin({ icons: DEF.icons }); }
     else if (t.dataset.iconpick) await setSkin({ icons: t.dataset.iconpick });
     else if (t.dataset.neonmode === 'disco') await setSkin({ neon: null, neon2: null });
     else if (t.dataset.neonmode === 'minha') await setSkin({ neon: $('skinA').value });
@@ -230,6 +278,39 @@ export function initSkin() {
   $('skinDim').addEventListener('input', async e => { await setSkin({ dim: e.target.value / 100 }); sync(); });
   $('skinBlur').addEventListener('change', async e => { await setSkin({ blur: +e.target.value }); sync(); });
   $('skinBlur').addEventListener('input', e => ($('skinBlurO').textContent = `${e.target.value} px`));
+  $('skinGName').addEventListener('keydown', async e => { if (e.key === 'Enter') { e.preventDefault(); await addGoogle(); sync(); } });
+  $('skinFontFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    say('skinFontSay', 'Carregando a fonte…');
+    const r = await addFontFile(f);
+    if (r.v) await setSkin({ font: r.v });
+    say('skinFontSay', r.say);
+    sync();
+  });
+  $('skinIcoFile').addEventListener('change', async e => {
+    const fs = [...e.target.files];
+    e.target.value = '';
+    if (!fs.length) return;
+    say('skinIcoSay', 'Lendo os ícones…');
+    const r = await importIcons(fs);
+    if (r.n) await setSkin({ icons: 'meus' });
+    say('skinIcoSay', r.say);
+    sync();
+  });
+  $('skinIcoOne').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f || !pending) return;
+    const r = await setIcon(pending, f);
+    pending = null;
+    if (r.n) await setSkin({ icons: 'meus' });
+    say('skinIcoSay', r.say);
+    sync();
+  });
+  $('skinIcoTint').addEventListener('change', async e => { await setSkin({ icoTint: e.target.checked }); sync(); });
+  $('skinIcoList').closest('details').addEventListener('toggle', sync);
   $('skinFile').addEventListener('change', async e => {
     const f = e.target.files[0];
     e.target.value = '';

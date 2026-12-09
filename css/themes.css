@@ -170,3 +170,17 @@ html[data-icons=sem] :is(.lab,.block) .ico{display:none}
 .thm[data-themepick=deep] i{background:radial-gradient(6% 18% at 20% 60%,#bff8ffa0,#0000 72%),radial-gradient(4% 12% at 30% 30%,#bff8ff80,#0000 72%),repeating-linear-gradient(100deg,#9feaff22 0 10px,#0000 10px 26px),linear-gradient(180deg,#0f6390,#031a2c)}
 @media(forced-colors:active){.thm[aria-pressed=true]{outline:3px solid Highlight}}
 #skinIcoT{margin-top:10px}
+
+/* ---- ícones importados (js/ui/mylib.js): a imagem pintada na cor do texto (máscara) ou como ela é */
+.icoimg{display:block;flex:none;width:20px;height:20px;background:var(--ii) center/contain no-repeat}
+html[data-icotint="1"] .icoimg{background:currentColor;-webkit-mask:var(--ii) center/contain no-repeat;mask:var(--ii) center/contain no-repeat}
+.myfont{display:inline-flex;align-items:center;gap:2px}
+.gname{flex:1;min-width:180px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--edge);background:#0a0d13;color:var(--paper);font:inherit}
+.myicos summary{cursor:pointer;font-weight:600;padding:6px 0}
+.icolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
+.icoit{display:flex;align-items:center;gap:2px}
+.icopick{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 8px;border-radius:8px;border:1px solid var(--edge);background:#0a0d13;color:var(--paper);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.icopick:hover{border-color:var(--a)}
+.icopick .ico{width:20px;height:20px;color:var(--a)}
+.icodel{min-width:30px;min-height:30px;border-radius:8px;border:1px solid var(--edge);background:transparent;color:var(--soft);cursor:pointer}
+.icodel:hover{color:var(--paper);border-color:var(--a)}

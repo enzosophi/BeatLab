@@ -81,5 +81,20 @@ export function iconName(k) {
   return BY[k] || 'wave';
 }
 
+export const ICON_NAMES = Object.keys(D);
+
+// Ícones importados (js/ui/mylib.js): instrumento, ou 'd:' + desenho, -> endereço blob: da imagem. Só aparecem com o
+// estilo "Meus ícones" da Aparência. Entram como imagem (máscara na cor do texto, ou a imagem como é), nunca como SVG na página.
+const MY = new Map();
+const myOf = k => MY.get(k) || MY.get('d:' + iconName(k));
+export function setMyIcons(map) { MY.clear(); map.forEach((u, k) => MY.set(k, u)); refreshIcons(); }
+// Redesenha os ícones que já estão na tela (ao trocar o estilo ou importar).
+export function refreshIcons() { document.querySelectorAll('[data-ik]').forEach(el => { if (!el.closest('#skinIcoList')) el.outerHTML = iconOf(el.dataset.ik); }); }
+
 export const iconSVG = name => `<svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${D[name] || D.wave}</svg>`;
-export const iconOf = k => iconSVG(iconName(k));
+// any: mostra o importado mesmo sem o estilo "Meus ícones" (a lista do painel).
+export function iconOf(k, any = false) {
+  const u = (any || document.documentElement.dataset.icons === 'meus') && myOf(k);
+  if (u) return `<span class="ico icoimg" data-ik="${k}" style="--ii:url('${u}')" aria-hidden="true"></span>`;
+  return iconSVG(iconName(k)).replace('<svg class="ico"', `<svg class="ico" data-ik="${k}"`);
+}
